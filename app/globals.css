@@ -187,3 +187,52 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .wheelbox .row{flex-wrap:wrap;justify-content:center}
 .wheelbox .draftInfo{overflow-wrap:anywhere;max-width:100%}
 @media(max-width:540px){.formatChoices,.teamFields{grid-template-columns:1fr}.formatChoices button{height:110px}}
+
+.finale{padding-top:14px}
+.returnBar,.awardBanner{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border-radius:22px;box-shadow:0 6px 20px #12244945}
+.returnBar{position:sticky;top:0;background:#192754;z-index:8;flex-wrap:wrap}
+.awardBanner{position:fixed;left:50%;transform:translateX(-50%);top:12vh;z-index:9;background:#fff3bc;color:#172944;font:clamp(22px,4vw,55px) Fred;pointer-events:none;text-align:center;width:max-content;max-width:95vw;overflow-wrap:anywhere}
+.roundPicker,.arcade,.buzzqueue{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px}
+.roundPicker,.arcade{flex-direction:column}
+.roundPicker{border-radius:20px;padding:16px;background:#e0edff}
+.roundPicker button[aria-pressed=true]{background:#5de1bb}
+.buzzqueue>div{display:flex;gap:10px;align-items:center;justify-content:center;border-radius:18px;background:#e1edff;padding:9px 16px;animation:enter .32s}
+.buzzqueue .face{width:50px;height:50px}
+.buzzqueue strong{display:block;font:24px Fred}
+.buzzqueue>div:first-child{width:100%;background:linear-gradient(130deg,#ffda57,#fff6ce);box-shadow:inset 0 -4px #f4b145}
+.buzzqueue>div:first-child strong{font-size:clamp(28px,5vw,68px)}
+.buzzqueue>div:first-child .face{width:min(18vw,17vh);height:min(18vw,17vh)}
+.showtime main .grid{display:block}
+.showtime main .grid aside{display:none}
+.showtime .board{min-height:72vh;justify-content:center}
+.showtime .play h2{font-size:clamp(28px,4.6vh,70px)}
+.showtime .buzzqueue>div:first-child .face{width:22vh;height:22vh}
+.showtime .buzzqueue>div:first-child strong{font-size:min(9vh,6vw)}
+.showtime .buzzqueue>div:first-child{font-size:3vh}
+.showtime .play:has(.buzzqueue>div) .roster{display:none}
+.arcade .actions b{padding:6px 14px;border-radius:16px}
+.arcade>strong,.roundPicker>strong{font:23px Fred}
+.tiles,.links,.market{width:min(100%,390px,48vh);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:7px}
+.arcade .tiles button,.arcade .links button{min-width:0!important;width:100%;height:100%;padding:0;opacity:1;min-height:0;box-shadow:none;font:clamp(32px,7vh,64px)/1 Fred;color:#172749}
+.links{grid-template:22% 17% 22% 17% 22%/22% 17% 22% 17% 22%;gap:0;background:#f1f6ff;border-radius:24px}
+.links i{width:32%;aspect-ratio:1;place-self:center;background:#152955;border-radius:50%}
+.links b{display:grid;place-items:center;border-radius:10px;font:32px Fred}
+.arcade .links button{border:none;background:none;overflow:visible}
+.links button span{display:block;border-radius:20px;background:#b2c6dd;width:170%;height:18%;flex-shrink:0}
+.links button:nth-child(10n+6) span,.links button:nth-child(10n+8) span,.links button:nth-child(10n+10) span{height:170%;width:18%}
+.links button:enabled:hover span{background:#ffcf40}
+.market{width:min(100%,480px,52vh);grid-template:repeat(4,1fr)/repeat(4,1fr);gap:4px;font-size:clamp(11px,1.6vh,16px)}
+.market>div,.market section{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e5effc;border-radius:12px;font-weight:900}
+.market section{grid-area:2 / 2 / 4 / 4;background:#182851;color:white;gap:10px}
+.market b{display:inline-block;border-radius:50%;width:20px;line-height:18px;border:1px solid #152955}
+.market button{background:#ffda55}
+@media(max-width:550px){.play:has(.arcade){padding:12px}.roundPicker button{font-size:14px;padding:6px}.market b{width:15px;line-height:14px}.links button span{pointer-events:none}}
+.arcade .links button{display:flex;align-items:center;justify-content:center}
+.arcade .tiles button:enabled:hover{background:#fff3a5}
+.roundPicker .actions button{max-width:100%;overflow-wrap:anywhere;white-space:normal;min-width:0!important}
+.tv.showtime .play:has(.arcade){gap:1vh;padding:1vh}
+.tv.showtime .play:has(.arcade) .teams{display:none}
+.tv.showtime .arcade{gap:1vh}
+.tv.showtime .arcade .tiles,.tv.showtime .arcade .links,.tv.showtime .arcade .market{width:min(46vh,80vw)}
+.tv.showtime .arcade .market{font-size:clamp(11px,1.65vh,24px)}
+.tv.showtime .arcade small{font-size:1.75vh}

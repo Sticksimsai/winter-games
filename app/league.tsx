@@ -19,7 +19,7 @@ export function League({players,admin,edit,tv}:{tv:boolean,players:Player[],admi
 export function Results({game,save}:{game:Game,save:(act:string,data:Record<string,unknown>)=>void}){
  const [round]=useState(game.round),[results,set]=useState<Record<string,Outcome>>({})
  const teams=!!game.names?.length
- const rows=teams?game.teams.map((ids,i)=>({ids,name:game.names![i],face:undefined})):game.players.map(p=>({ids:[p.id],name:p.name,face:p.face}))
+ const rows=teams?game.teams.map((ids,i)=>({ids,name:game.names![i],face:undefined})):game.players.filter(p=>!game.session||game.session.ids.includes(p.id)).map(p=>({ids:[p.id],name:p.name,face:p.face}))
  return <><p>Round {round} · {teams?'Each teammate gets the team result.':'Leave anyone who sat out unselected.'}</p>
  <div className="picks">{rows.map(({ids,name,face})=><div key={ids[0]}>{face!==undefined?<Face n={face}/>:<b>★</b>}<span>{name}</span>{(['W','D','L'] as const).map((v,i)=><button key={v} aria-pressed={results[ids[0]]===v} className={results[ids[0]]===v?v:''} onClick={()=>{
  const next={...results}

@@ -5,6 +5,7 @@ import {Face,Snow} from './art'
 import {initial,Player,Game} from './game'
 import {Night,Meter,Confetti,Reactions,icons as emojis} from './festive'
 import {League,Results} from './league'
+import {useShowAudio} from './sound'
 import {Teams} from './teams'
 import {Play} from './play'
 import qr from './qr'
@@ -34,10 +35,20 @@ export default function Page(){
  const [g,set]=useState<Game>({...initial,players:[]}),[me,identify]=useState(''),[role,roleSet]=useState('loading'),[offset,sync]=useState(0),[admin,grant]=useState(false),[online,live]=useState(false),[modal,show]=useState(''),[name,rename]=useState(''),[face,change]=useState(0),[pid,select]=useState(''),[notice,msg]=useState(''),[sound,mute]=useState(true),[tv,full]=useState(false)
  const auth=useRef({version:0,pending:false,proof:''})
  const [signing,setSigning]=useState(false)
- const enabled=useRef(sound);enabled.current=sound;const ctx=useRef({id:'',key:'',rev:-1}),audio=useRef<AudioContext|null>(null),timer=useRef(0)
+ const ctx=useRef({id:'',key:'',rev:-1}),timer=useRef(0)
  const host=role==='admin'&&admin,phone=role==='phone',ps=g.players,ranked=[...ps].sort((a,b)=>b.score-a.score),winner=ps.find(x=>x.id===g.winner),self=ps.find(x=>x.id===me),selected=ps.find(x=>x.id===pid)
  function notify(s:string){msg(s);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),2800)}
- function tone(f=630){if(!enabled.current)return;try{const a=audio.current??=new AudioContext();a.resume();const o=a.createOscillator(),v=a.createGain();o.frequency.value=f;o.connect(v);v.connect(a.destination);v.gain.value=.14;v.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);o.start();o.stop(a.currentTime+.36)}catch{}}
+ const {tone,music,toggle,ready,enable}=useShowAudio(g,tv,sound,offset)
+ const [clock,tick]=useState(Date.now)
+ useEffect(()=>{
+ const until=g.finale?g.finalUntil:g.award?.until
+ if(!until)return
+ tick(Date.now())
+ const id=setInterval(()=>{tick(Date.now());if(Date.now()+offset>=until)clearInterval(id)},250)
+ return()=>clearInterval(id)
+ },[g.finalUntil,g.award?.until])
+ const fast=useRef(false)
+ fast.current=tv&&g.open&&g.session?.kind==='buzz'
  async function go(act:string,extra:Record<string,unknown>={}){
  const c=ctx.current,session=auth.current
  if(session.pending)return
@@ -86,10 +97,10 @@ export default function Page(){
  roleSet(type);const key=localStorage.aminPlayer||crypto.randomUUID();localStorage.aminPlayer=key
  ctx.current={id,key,rev:-1}
  let stop=false
- async function loop(){if(stop)return;await go('read');if(!stop)window.setTimeout(loop,document.hidden?4000:650)}
+ async function loop(){if(stop)return;await go('read');if(!stop)window.setTimeout(loop,document.hidden?4000:fast.current?200:550)}
  loop();return()=>{stop=true}
  },[])
- useEffect(()=>{if(g.winner){tone(390);setTimeout(()=>tone(780),140)}},[g.winner])
+ useEffect(()=>{if(g.winner&&!tv){tone(390);setTimeout(()=>tone(780),140)}},[g.winner])
  useEffect(()=>{if(g.finale){const notes=[523,659,784,1047,784,1047].map((n,i)=>setTimeout(()=>tone(n),i*140));return()=>notes.forEach(clearTimeout)}},[g.finale])
  useEffect(()=>{if(!g.spin||g.mode!==1)return;const ticks=Array.from({length:16},(_,i)=>setTimeout(()=>tone(i===15?1030:420+i*17),i===15?3040:60*i+8*i*i));return()=>ticks.forEach(clearTimeout)},[g.spin])
  function edit(p?:Player){rename(p?.name||'');change(p?.face??Math.floor(Math.random()*400));select(p?.id||'');show(p?'Edit player':'Add player')}
@@ -130,17 +141,18 @@ export default function Page(){
  const scores=<League tv={tv} players={ranked} admin={host} edit={edit}/>
  const game=<Play key={g.epoch} g={g} self={phone?self:undefined} host={host} go={go} online={online} offset={offset}/>
  if(role==='loading')return <div className="connecting">The Amin Games</div>
- return <div className={tv?'tv':''}>
+ return <div className={tv?(g.session?'tv showtime':'tv'):''}>
  <Night/><Reactions items={g.cheers}/><header><div className="bar"><div className="brand"><Gift fill="#ffcc39" size={39}/><span>The Amin <em>Games</em></span></div>
  {host&&<nav>{labels.map((s,i)=>{if(i===1)return null;const Icon=icons[i];return <button key={s} className={(g.mode===i||i===2&&g.mode===1)?'active':''} onClick={()=>{if(i!==(g.mode===1?2:g.mode)&&(!g.session||window.confirm('Leave this game and clear its answers?')))go('mode',{mode:i})}}><Icon/>{s}</button>})}</nav>}
- <div className="row">{!phone&&!tv&&<a href={host?'/':'/?admin'}><ShieldCheck/>{host?'Public view':'Admin'}</a>}<button className="icon" aria-label="Toggle sound" onClick={()=>{mute(!sound);tone()}}>{sound?<Volume2/>:<VolumeX/>}</button>{!phone&&(tv?<><button onClick={screen}><Maximize/>{expanded?'Window':'Full screen'}</button><a href="/">Exit TV</a></>:<button onClick={()=>show('TV mode')}><Monitor/>TV mode</button>)}</div></div></header>
+ <div className="row">{!phone&&!tv&&<a href={host?'/':'/?admin'}><ShieldCheck/>{host?'Public view':'Admin'}</a>}<button className="icon" aria-label="Toggle sound" onClick={()=>{enable();mute(!sound)}}>{sound?<Volume2/>:<VolumeX/>}</button>{!phone&&(tv?<>{!ready?<button className="yellow" onClick={()=>{enable();mute(true)}}>Enable audio</button>:<button aria-pressed={music} onClick={()=>toggle(!music)}>♫ {music?'On':'Off'}</button>}<button onClick={screen}><Maximize/>{expanded?'Window':'Full screen'}</button><a href="/">Exit TV</a></>:<button onClick={()=>show('TV mode')}><Monitor/>TV mode</button>)}</div></div></header>
   {role==='admin'&&!host?<section className="panel join"><ShieldCheck size={48}/><h2>Admin portal</h2><form onSubmit={e=>{e.preventDefault();go('login',{code:String(new FormData(e.currentTarget).get('code')).trim()})}}><input type="password" name="code" placeholder="Admin code" aria-label="Admin code" autoComplete="current-password" required/><button className="yellow" disabled={signing}>{signing?'Signing in…':'Sign in'}</button></form><a href="/">View live table</a></section>:phone&&ctx.current.rev<0?<div className="connecting">Connecting…</div>:phone&&!self?<section className="panel join"><h1>Join the game</h1>{ps.some(p=>!p.key)&&<><p>Pick your player</p>{ps.filter(p=>!p.key).map(p=><button key={p.id} onClick={()=>go('claim',{pid:p.id})}><Face n={p.face}/>{p.name}</button>)}</>}<p>New player</p>{form}</section>:phone?<main className="controller"><div className="roundline"><span>{g.session?'Round '+g.round:'Waiting room'}</span><b>{online?'Connected':'Reconnecting…'}</b></div><div className="panel">{game}</div>{cheers}</main>:
  <main><div className="title"><h1><Trophy fill="#ffce44"/>{labels[g.mode]}</h1><span className="round">Round {g.round}</span><div className="row">{host&&<><button className="yellow" disabled={!ps.length||g.mode===1} onClick={()=>show('Record results')}>Record results</button><button className="red" onClick={()=>edit()}><Plus/>Add player</button><button className="icon" aria-label="Game settings" onClick={()=>show('Game settings')}><Settings/></button></>}{!phone&&!tv&&!host&&<a className="phoneJoin" href={url}><Smartphone size={17}/>Join on phone</a>}</div></div>
  <div className="grid"><section className={"panel board"+(host?"":" view")} key={g.mode}>{g.mode===0?scores:g.mode===1&&g.names?.length?<Wheel g={g} host={host} go={go}/>:game}</section>
  {!phone&&<aside className="panel"><div className="status"><i style={{background:online?'#39e6a0':'orange'}}/>{online?'LIVE':'CONNECTING'}</div><h2>Join the game</h2><p>Scan to play on your phone</p><button className="code" onClick={()=>show('Scan to join')} aria-label="Enlarge QR code"><QR url={url}/></button><button className="copy" onClick={()=>copy(url)}><Link2/>Copy join link</button><Snow/></aside>}</div>
- {host&&<footer><div className="row"><button className="flat" disabled={!g.history.length} onClick={()=>{select(g.history.at(-1)!.id);show('Undo last result?')}}><Undo2/>Undo round</button><button className="flat" onClick={()=>show('Reset game')}><RotateCcw/>Reset game</button></div><div className="row"><button className="finish" disabled={!ps.length} onClick={()=>go('finale')}><Flag/>Show winners</button><button className="finish" onClick={()=>go('logout')}>Sign out</button></div></footer>}
+ {host&&<footer><div className="row"><button className="flat" disabled={!g.history.length} onClick={()=>{select(g.history.at(-1)!.id);show('Undo last result?')}}><Undo2/>Undo round</button><button className="flat" onClick={()=>show('Reset game')}><RotateCcw/>Reset game</button></div><div className="row"><button className="finish" disabled={!g.history.length||!!g.session} onClick={()=>go('finale')}><Flag/>League winners</button><button className="finish" onClick={()=>go('logout')}>Sign out</button></div></footer>}
  </main>}
- {g.finale&&(role!=='admin'||host)&&(!phone||self)&&<div className="finale"><Confetti/><Trophy size={80} fill="#ffcd33"/><h1>{ranked.length>1&&ranked[0].score===ranked[1].score?'Joint winners!':'We have a winner!'}</h1><div className="podium">{ranked.filter(p=>p.score===ranked[0].score).map(p=><div key={p.id}><Face n={p.face}/><h2>{p.name}</h2><strong>{p.score} pts</strong></div>)}</div>{cheers}{host&&<button className="yellow" onClick={()=>go('resume')}>Back to league</button>}</div>}
+ {g.award&&clock+offset<g.award.until&&<div className="awardBanner" role="status"><Confetti/><Trophy fill="#ffcd33"/>{g.award.label}</div>}
+ {g.finale&&!!g.finalUntil&&clock+offset<g.finalUntil&&(role!=='admin'||host)&&(!phone||self)&&<div className="finale"><Confetti/><div className="returnBar">{host&&<button className="yellow" onClick={()=>go('resume')}>Back to league</button>}Returning in {Math.ceil((g.finalUntil-clock-offset)/1000)}s</div><Trophy size={80} fill="#ffcd33"/><h1>{ranked.length>1&&ranked[0].score===ranked[1].score?'Joint winners!':'We have a winner!'}</h1><div className="podium">{ranked.filter(p=>p.score===ranked[0].score).map(p=><div key={p.id}><Face n={p.face}/><h2>{p.name}</h2><strong>{p.score} pts</strong></div>)}</div>{cheers}</div>}
  {modal&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)show('')}}><section role="dialog" aria-label={modal} className="panel dialog"><button className="x" aria-label="Close" onClick={()=>show('')}><X/></button><h2>{modal}</h2>
  {modal==='Record results'&&<Results game={g} save={go}/>}
  {modal==='Undo last result?'&&<><p>This removes the latest round for all players.</p><button className="red" onClick={()=>go('undo',{match:pid})}>Undo round</button></>}

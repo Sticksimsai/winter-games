@@ -2,10 +2,10 @@ import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
 import {eq,and} from 'drizzle-orm'
 import {env} from 'cloudflare:workers'
-import {initial,Game,standings,Outcome,PlayKind} from '../../game'
+import {newBoard,current,move,initial,Game,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -46,9 +46,10 @@ export async function POST(req:Request){
  else if(g.players.length<24)g.players.push({id:'family-11',name:roster[11],face:48011,score:0,form:[]})
  g.rosterVersion=12
  }
+ if(g.finale&&(!g.finalUntil||g.finalUntil<=Date.now())){g.finale=false;delete g.finalUntil}
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
- function reset(){delete g.session;g.epoch++;g.open=false;g.winner=''}
+ function reset(){g.finale=false;delete g.finalUntil;delete g.award;delete g.session;g.epoch++;g.open=false;g.winner=''}
  const named=!!g.names?.length
  const drafted=g.teams.flat()
  function clear(){g.teams=g.names?.length?g.names.map(()=>[]):[[],[]];g.pick='';g.spin=0}
@@ -70,15 +71,22 @@ export async function POST(req:Request){
  if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
  delete mine.key
  if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
+ }else if(act==='move'){
+ const s=g.session,board=s?.board
+ if(!mine||!s||!board||!g.open||s.stopped||Date.now()>=s.ends||g.epoch!==b.epoch||board.moves!==b.moves||current(board)!==mine.id||!move(s,b.index))return err('Move unavailable')
+ if(s.stopped)g.open=false
  }else if(act==='buzz'||act==='answer'){
  const session=g.session
  if(!mine||!session||!session.ids.includes(mine.id)||!g.open||g.epoch!==b.epoch||Date.now()>=session.ends)return err('Round closed')
  if(act==='buzz'){
  if(session.kind!=='buzz')return err('No buzzer this round')
- g.winner=mine.id;g.open=false;session.stopped=true
+ if(session.submitted.includes(mine.id))return err('Already buzzed')
+ session.submitted.push(mine.id)
+ if(!g.winner)g.winner=mine.id
+ if(session.submitted.length===session.ids.length){g.open=false;session.stopped=true}
  }else{
  const answer=typeof b.answer==='string'?b.answer.trim():''
- if(session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
+ if(session.board||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
  if(session.submitted.includes(mine.id))return err('Answer already submitted')
  session.answers[mine.id]=answer
  session.submitted.push(mine.id)
@@ -91,20 +99,36 @@ export async function POST(req:Request){
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
  case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
  case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
- case 'record':{
+ case 'award':case 'record':{
+ const active=g.session
+ if(active&&b.epoch!==g.epoch)return err('The round has changed')
+ if(act==='award'){
+ if(!active||!active.ids.includes(pid)&&pid!=='draw')return err('Select a player in this round')
+ const winners=named?g.teams.find(t=>t.includes(pid)):[pid]
+ b.results=Object.fromEntries(active.ids.map(id=>[id,pid==='draw'?'D':winners?.includes(id)?'W':'L'])) as Record<string,Outcome>
+ }
+ if(active&&Object.keys(b.results||{}).some(id=>!active.ids.includes(id)))return err('Only active players can score')
  if(g.round!==b.round)return err('Round changed. Reopen the result form.')
  if(named&&(g.mode!==2||b.epoch!==g.epoch||Object.keys(b.results||{}).length!==drafted.length||g.teams.some(t=>!t.length||t.some(id=>!b.results?.[id]||b.results[id]!==b.results[t[0]]))))return err('Choose one result per team')
  const entries=Object.entries(b.results||{})
  if(!entries.length||entries.some(([id,v])=>!ps.some(x=>x.id===id)||!['W','D','L'].includes(v)))return err('Choose valid results')
  g.history.push({id:crypto.randomUUID(),round:g.round,results:b.results})
- g.round++;reset();delete g.names;clear();g.mode=0;break
+ g.round++;reset()
+ if(active){
+ const label=pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
+ if(act==='award')g.award={label:pid==='draw'?'Round drawn!':label+' wins!',until:Date.now()+5500}
+ g.mode=2
+ }else{delete g.names;clear();g.mode=0}
+ break
  }
  case 'undo':{
  const last=g.history.at(-1)
  if(!last||last.id!==b.match)return err('Results have changed')
  g.round=last.round;g.history.pop();reset();break
  }
- case 'finale':delete g.names;clear();g.finale=true;g.mode=0;reset();break
+ case 'finale':
+ if(g.session||!g.history.length)return err('Finish and score a round first')
+ delete g.names;clear();g.mode=0;reset();g.finale=true;g.finalUntil=Date.now()+15000;break
  case 'resume':g.finale=false;break
  case 'mode':
  if(![0,2].includes(b.mode)||b.epoch!==g.epoch)return err('Game changed')
@@ -124,21 +148,24 @@ export async function POST(req:Request){
  g.mode=1;reset();break
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
- if(!['buzz','text','choice'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!['buzz','text','choice','grid','dots','market'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
+ const sides=named?g.teams:b.ids.map(id=>[id])
+ const mini=['grid','dots','market'].includes(b.kind)
+ if(mini&&(sides.length<2||sides.length>(b.kind==='market'?4:2)))return err('Check the number of sides')
  reset();g.mode=2;g.open=true
- g.session={kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
+ g.session={board:mini?newBoard(sides):undefined,kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
  break
  }
  case 'stop':if(g.session&&b.epoch===g.epoch){g.session.stopped=true;g.open=false}break
  case 'replay':{
  if(!g.session||b.epoch!==g.epoch)return err('Game changed')
  const session=g.session
- reset();g.open=true;g.session={...session,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
+ reset();g.open=true;g.session={...session,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break

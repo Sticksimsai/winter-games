@@ -33,13 +33,61 @@ await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
 const settings={kind:'buzz',duration:30,question:'Ready?',ids:['1','2'],epoch:(await call('read')).g.epoch}
 assert.ok((await call('start',a,settings)).error)
 const {epoch}=(await call('start',host,settings)).g
-assert.equal((await Promise.all([call('buzz',a,{epoch}),call('buzz',b,{epoch})])).filter(r=>r.error).length,1)
+const queue=await Promise.all([call('buzz',a,{epoch}),call('buzz',b,{epoch})])
+assert.ok(queue.every(x=>!x.error))
+const buzzed=(await call('read')).g
+assert.equal(buzzed.winner,buzzed.session.submitted[0])
+assert.equal(new Set(buzzed.session.submitted).size,2)
+assert.ok((await call('buzz',a,{epoch})).error)
 assert.equal((await call('read')).g.players[1].score,0)
 assert.ok((await call('read')).g.winner)
 await call('close',host,{epoch})
 async function start(kind,ids=settings.ids){
  return (await call('start',host,{...settings,kind,ids,epoch:(await call('read')).g.epoch,options:['a','b','c','d']})).g.epoch
 }
+assert.ok((await call('finale')).error)
+const gridEpoch=await start('grid')
+const play=(key,moves,index,epoch=gridEpoch)=>call('move',key,{moves,index,epoch})
+assert.ok((await play(b,0,0)).error)
+assert.ok((await play(a,0,0)).g)
+assert.ok((await play(b,0,1)).error)
+assert.ok((await play(b,1,0)).error)
+await play(b,1,3);await play(a,2,1);await play(b,3,4)
+const won=(await play(a,4,2)).g
+assert.deepEqual(won.session.board.winners,[0])
+assert.ok((await call('award',a,{epoch:gridEpoch,round:1,pid:'1'})).error)
+const award={epoch:gridEpoch,round:1,pid:'1'}
+const paid=(await call('award',host,award)).g
+assert.equal(paid.players[1].score,3)
+assert.equal(paid.players[2].form[0],'L')
+assert.equal(paid.players[0].form.length,0)
+assert.ok((await call('award',host,award)).error)
+const end=(await call('finale')).g
+assert.ok(end.finale)
+const now=Date.now
+Date.now=()=>end.finalUntil+1
+assert.equal((await call('read')).g.finale,false)
+Date.now=now
+assert.equal((await call('resume')).g.finale,false)
+await call('undo',host,{match:paid.history[0].id})
+for(const kind of ['dots','market']){
+ const e=await start(kind)
+ let board=(await call('read')).g.session.board
+ for(let m=0;m<12;m++){
+ const index=kind==='dots'?[0,2,6,7,1,3,8,4,5,9,10,11][m]:0
+ const before=board.turn
+ const result=await play(before?b:a,m,index,e)
+ assert.ifError(result.error)
+ board=result.g.session.board
+ if(kind==='dots'&&m===3)assert.equal(before,board.turn)
+ }
+ assert.ok(board.winners.length)
+ if(kind==='dots')assert.equal(board.points.reduce((a,b)=>a+b),4)
+ const replayed=(await call('replay',host,{epoch:e})).g
+ assert.equal(replayed.session.board.moves,0)
+ await call('close',host,{epoch:replayed.epoch})
+}
+console.log('Buzz order, round awards, podium timeout, turn validation and all three board games passed')
 const textEpoch=await start('text')
 assert.ok((await call('buzz',a,{epoch:textEpoch})).error)
 const post={epoch:textEpoch,answer:'a private answer'}
@@ -91,6 +139,12 @@ lobby=await admin('ready')
 assert.deepEqual(lobby.teams.map(t=>t.length),[2,2,2])
 assert.equal(new Set(lobby.teams.flat()).size,6)
 assert.ok((await call('start',host,{...settings,epoch:lobby.epoch})).error)
+await start('buzz',lobby.teams.flat())
+const teamAward=await admin('award',{pid:lobby.teams[1][0],round:lobby.round})
+assert.deepEqual(teamAward.teams,lobby.teams)
+assert.equal(teamAward.mode,2)
+assert.ok(teamAward.teams[1].every(id=>teamAward.players.find(p=>p.id===id).score===3))
+await admin('undo',{match:teamAward.history.at(-1).id})
 await start('buzz',lobby.teams.flat())
 const results={}
 lobby.teams.forEach((t,i)=>t.forEach(id=>results[id]=['W','D','L'][i]))
