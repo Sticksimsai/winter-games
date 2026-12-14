@@ -1,0 +1,39 @@
+const fs=require('fs'), ts=require('typescript'),assert=require('assert')
+function load(file,modules){let out={};new Function('exports','require',ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(out,x=>modules[x]);return out}
+let row
+const db={insert:()=>({values:x=>({onConflictDoNothing(){row??=x}})}),select:()=>({from:()=>({where:()=>row?[{...row}]:[]})}),update:()=>({set:x=>({where:([id,rev])=>{if(row.rev!==rev)return {meta:{changes:0}}; Object.assign(row,x);return {meta:{changes:1}}}})})}
+const hostCode=crypto.randomUUID()
+const api=load('app/api/game/route.ts',{'cloudflare:workers':{env:{AMIN_ADMIN:hostCode}},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
+let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
+let cookie=''
+async function call(act,key=host,data={}){
+ const r=await api.POST({headers:new Headers({cookie:key===host?cookie:''}),json:()=>({key,act,...data})})
+ if(key===host&&r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0]
+ return r.json()
+}
+;(async()=>{
+assert.equal((await call('read')).g.players[0].score,0)
+const match={round:1,results:{'0':'W','1':'D','2':'L'}}
+assert.ok((await call('record',a,match)).error)
+assert.ok((await call('login',a,{code:'test'})).error)
+assert.ok((await call('login',host,{code:hostCode})).host)
+for(const act of ['score','award','undo','restart','mode','empty','record'])assert.ok((await call(act,a,match)).error)
+for(const act of ['score','award'])assert.ok((await call(act)).error)
+assert.ok((await call('record',host,{round:1,results:{'0':33}})).error)
+let pair=await Promise.all([call('record',host,match),call('record',host,match)])
+assert.equal(pair.filter(r=>r.error).length,1)
+let g=(await call('read',a)).g
+assert.deepEqual(g.players.map(p=>p.score),[3,1,0,0,0,0])
+assert.equal(g.players[2].form.length,1)
+assert.equal(g.players[3].form.length,0)
+assert.equal((await call('undo',host,{match:g.history[0].id})).g.players[0].score,0)
+await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
+const {epoch}=(await call('open')).g
+assert.equal((await Promise.all([call('buzz',a,{epoch}),call('buzz',b,{epoch})])).filter(r=>r.error).length,1)
+assert.equal((await call('read')).g.players[1].score,0)
+for(let spin=0;spin<6;spin++)await call('spin',host,{spin})
+assert.equal(new Set((await call('read')).g.teams.flat()).size,6)
+await call('logout')
+assert.ok((await call('record',host,match)).error)
+console.log('League scoring, permissions, undo, concurrent results, buzzers, wheel and logout passed')
+})()
