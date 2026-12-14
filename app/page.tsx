@@ -7,6 +7,8 @@ import {Night,Meter,Confetti,Reactions,icons as emojis} from './festive'
 import {League,Results} from './league'
 import {Play} from './play'
 import qr from './qr'
+const url='https://the-amin-games.onrender.com/?room=aminleague01'
+const tvUrl='https://the-amin-games.onrender.com/?tv'
 const labels=['League table','Team wheel','Games'],icons=[ChartNoAxesColumn,Disc3,BellRing]
 function QR({url}:{url:string}){
  const path=useMemo(()=>{if(!url)return '';const q=qr(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:5,margin:17,scalable:true})},[url])
@@ -23,7 +25,7 @@ function Wheel({g,go,host}:{g:Game,go:(s:string)=>void,host:boolean}){
  <div className="teams">{g.teams.map((t,i)=><div key={i}><b>{i?'Snow':'Holly'}</b><br/>{t.filter(x=>!busy||x!==g.pick).map(x=>g.players.find(p=>p.id===x)?.name).join(', ')||'—'}</div>)}</div></div>
 }
 export default function Page(){
- const [g,set]=useState<Game>({...initial,players:[]}),[me,identify]=useState(''),[role,roleSet]=useState('loading'),[offset,sync]=useState(0),[admin,grant]=useState(false),[online,live]=useState(false),[url,link]=useState(''),[modal,show]=useState(''),[name,rename]=useState(''),[face,change]=useState(0),[pid,select]=useState(''),[notice,msg]=useState(''),[sound,mute]=useState(true),[tv,full]=useState(false)
+ const [g,set]=useState<Game>({...initial,players:[]}),[me,identify]=useState(''),[role,roleSet]=useState('loading'),[offset,sync]=useState(0),[admin,grant]=useState(false),[online,live]=useState(false),[modal,show]=useState(''),[name,rename]=useState(''),[face,change]=useState(0),[pid,select]=useState(''),[notice,msg]=useState(''),[sound,mute]=useState(true),[tv,full]=useState(false)
  const auth=useRef({version:0,pending:false,proof:''})
  const [signing,setSigning]=useState(false)
  const enabled=useRef(sound);enabled.current=sound;const ctx=useRef({id:'',key:'',rev:-1}),audio=useRef<AudioContext|null>(null),timer=useRef(0)
@@ -76,7 +78,7 @@ export default function Page(){
  const params=new URLSearchParams(location.search),id='aminleague01'
  full(params.has('tv'));const type=params.has('tv')?'watch':params.has('admin')?'admin':params.has('room')?'phone':'watch'
  roleSet(type);const key=localStorage.aminPlayer||crypto.randomUUID();localStorage.aminPlayer=key
- ctx.current={id,key,rev:-1};link(location.origin+'/?room='+id)
+ ctx.current={id,key,rev:-1}
  let stop=false
  async function loop(){if(stop)return;await go('read');if(!stop)window.setTimeout(loop,document.hidden?4000:650)}
  loop();return()=>{stop=true}
@@ -143,7 +145,7 @@ export default function Page(){
  {modal==='Clear all players?'&&<><p>This removes all players, phone pairings, scores and teams.</p><button className="red" onClick={()=>go('empty')}>Start empty game</button></>}
  {modal==='TV mode'&&<>
  <p>Show the live game without admin controls. Use another device for scoring.</p>
- <div className="tvlinks"><a href="/?tv" target="_blank" rel="noopener noreferrer"><Monitor/>Open TV view</a><button onClick={()=>copy(location.origin+'/?tv')}><Link2/>Copy TV link</button></div>
+ <div className="tvlinks"><a href={tvUrl} target="_blank" rel="noopener noreferrer"><Monitor/>Open TV view</a><button onClick={()=>copy(tvUrl)}><Link2/>Copy TV link</button></div>
  <div className="mirror"><h3>Mirror to Sony or Samsung</h3>
  <p>Connect both devices to the same Wi-Fi. Open TV view, then choose your TV using a supported option below.</p>
  <details><summary>iPhone or iPad · AirPlay</summary>Enable AirPlay on your TV. Open Control Centre, tap Screen Mirroring and select the TV. Enter the code if prompted.</details>
