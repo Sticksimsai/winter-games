@@ -16,7 +16,12 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  active.current=sound
  function enable(){
  try{
- const a=ctx.current??=new AudioContext()
+ if(!ctx.current||ctx.current.state==='closed'){
+ const Audio=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+ if(!Audio)return
+ ctx.current=new Audio()
+ }
+ const a=ctx.current
  a.resume().then(()=>unlock(true)).catch(()=>unlock(false))
  }catch{unlock(false)}
  }
@@ -24,14 +29,29 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  window.addEventListener('click',enable)
  return ()=>{window.removeEventListener('click',enable);ctx.current?.close();ctx.current=null}
  },[])
- function note(freq:number,level=.095,duration=.28,type:OscillatorType='sine',delay=0){
+ function note(freq:number,level=.095,duration=.28,type:OscillatorType='sine',delay=0,allowResume=false){
  const a=ctx.current
- if(!active.current||!a||a.state!=='running')return
+ if(!active.current||!a||(!allowResume&&a.state!=='running'))return
  const o=a.createOscillator(),v=a.createGain(),start=a.currentTime+delay
  o.type=type;o.frequency.value=freq;o.connect(v);v.connect(a.destination)
  v.gain.setValueAtTime(0,start);v.gain.linearRampToValueAtTime(level,start+.012)
  v.gain.exponentialRampToValueAtTime(.0001,start+duration)
  o.start(start);o.stop(start+duration)
+ }
+ function playSignature(slot:number,delay=0,allowResume=false){
+ const {base,voice,riff,bank}=signature(slot)
+ note(82,.16,.2,'triangle',delay,allowResume)
+ riff.forEach((r,k)=>note(base*r,bank<2?.088:.22,.2,voice,delay+k*.079,allowResume))
+ }
+ function phoneBuzz(slot:number){
+ // Touch feedback must start in the user gesture, independently of network latency.
+ try{navigator.vibrate?.([100,40,90])}catch{}
+ if(!active.current||slot<0)return
+ try{
+ enable()
+ // Schedule even during resume. The audio clock starts once the context runs.
+ playSignature(slot,0,true)
+ }catch{unlock(false)}
  }
  function preview(){
  enable()
@@ -69,10 +89,8 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  // Keep each family member's sound independent of team order and selection.
  const slot=g.players.findIndex(p=>p.id===id)
  if(slot<0)continue
- const {base,voice,riff,bank}=signature(slot)
  const delay=Math.max(0,soundTail.current-now)
- note(82,.16,.2,'triangle',delay)
- riff.forEach((r,k)=>note(base*r,bank<2?.088:.22,.2,voice,delay+k*.079))
+ playSignature(slot,delay)
  soundTail.current=now+delay+.245
  }
  },[g.epoch,s?.submitted.length,passed,tv,ready,sound])
@@ -107,5 +125,5 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  ;[523,659,784,1046].forEach((n,i)=>note(n,.105,.46,'sine',1.35+i*.1))
  }},[g.award?.until])
  useEffect(()=>{if(tv&&s?.board?.moves)note(440+s.board.turn*130)},[s?.board?.moves])
- return {music,toggle,ready,enable,preview,tone:(f=630)=>note(f)}
+ return {music,toggle,ready,enable,preview,phoneBuzz,tone:(f=630)=>note(f)}
 }

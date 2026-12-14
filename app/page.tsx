@@ -39,7 +39,7 @@ export default function Page(){
  const ctx=useRef({id:'',key:'',rev:-1}),timer=useRef(0)
  const host=role==='admin'&&admin,phone=role==='phone',ps=g.players,ranked=[...ps].sort((a,b)=>b.score-a.score),winner=ps.find(x=>x.id===g.winner),self=ps.find(x=>x.id===me),selected=ps.find(x=>x.id===pid)
  function notify(s:string){msg(s);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),2800)}
- const {tone,preview,music,toggle,ready,enable}=useShowAudio(g,tv||host,sound,offset)
+ const {tone,preview,phoneBuzz,music,toggle,ready,enable}=useShowAudio(g,tv||host,sound,offset)
  const [clock,tick]=useState(Date.now)
  useEffect(()=>{
  const until=g.finale?g.finalUntil:g.award?.until
@@ -56,7 +56,8 @@ export default function Page(){
  const changing=act==='login'||act==='logout'
  if(changing){session.pending=true;session.version++;setSigning(true)}
  const version=session.version
- if(!['read','create','incorrect','award','continue'].includes(act))tone(act==='buzz'?240:620)
+ if(act==='buzz')phoneBuzz(ps.findIndex(p=>p.id===me))
+ else if(!['read','create','incorrect','award','continue'].includes(act))tone()
  const adminView=new URLSearchParams(location.search).has('admin')
  async function send(action:string,data:Record<string,unknown>={}){
  const res=await fetch('/api/game',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView,act:action,epoch:g.epoch,spin:g.spin,...data,...(session.proof?{memoryOnly:true,sessionProof:session.proof}:{})}),signal:AbortSignal.timeout(8000)})

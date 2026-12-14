@@ -5,6 +5,31 @@ const db={insert:()=>({values:x=>({onConflictDoNothing(){row??=x}})}),select:()=
 const {signature}=load('app/sound.ts',{react:{}})
 const sounds=Array.from({length:24},(_,i)=>signature(i))
 assert.equal(new Set(sounds.map(x=>[x.base,x.voice,...x.riff].join(','))).size,24)
+// Simulate a mobile browser whose audio clock is suspended on the first tap.
+{
+ const notes=[],pulses=[]
+ class Audio {
+  state='suspended';currentTime=0
+  async resume(){await Promise.resolve();this.state='running'}
+  createOscillator(){return {frequency:{},connect(){},start(){notes.push(this.frequency.value)},stop(){}}}
+  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+ }
+ const hooks={useRef:current=>({current}),useEffect(){},useState:x=>[x,()=>{}]}
+ const output={}
+ const browser={AudioContext:Audio}
+ const device={vibrate:v=>pulses.push(v)}
+ new Function('exports','require','window','navigator',ts.transpile(fs.readFileSync('app/sound.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(output,()=>hooks,browser,device)
+ const tap=enabled=>output.useShowAudio({epoch:0},false,enabled,0).phoneBuzz(1)
+ tap(true)
+ assert.deepEqual(notes,[82,...sounds[1].riff.map(x=>x*sounds[1].base)])
+ assert.deepEqual(pulses,[[100,40,90]])
+ tap(false)
+ assert.equal(notes.length,4)
+ browser.AudioContext=undefined
+ device.vibrate=()=>{throw Error('unsupported')}
+ assert.doesNotThrow(()=>tap(true))
+ console.log('Mobile first-tap sound, haptics, mute and unsupported-device fallback passed')
+}
 const hostCode=crypto.randomUUID()
 const env={AMIN_ADMIN:hostCode}
 const api=load('app/api/game/route.ts',{'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
@@ -39,6 +64,7 @@ const {epoch}=(await call('start',host,settings)).g
 const queue=await Promise.all([call('buzz',a,{epoch}),call('buzz',b,{epoch})])
 assert.ok(queue.every(x=>!x.error))
 const buzzed=(await call('read')).g
+assert.equal(buzzed.buzzNumber,1)
 assert.equal(buzzed.winner,buzzed.session.submitted[0])
 assert.equal(new Set(buzzed.session.submitted).size,2)
 assert.ok((await call('buzz',a,{epoch})).error)
@@ -70,6 +96,8 @@ assert.ok(!emptyQueue.g.winner&&emptyQueue.g.open)
 const secondBuzz=await call('buzz',b,{epoch:delayed})
 assert.equal(secondBuzz.g.winner,'2')
 const replayBuzz=await call('replay',host,{epoch:delayed})
+assert.equal(secondBuzz.g.buzzNumber,2)
+assert.equal(replayBuzz.g.buzzNumber,2)
 assert.equal(replayBuzz.g.session.passed,0)
 assert.equal(replayBuzz.g.session.submitted.length,0)
 await call('close',host,{epoch:replayBuzz.g.epoch})
@@ -168,6 +196,7 @@ assert.equal(new Set(lobby.teams.flat()).size,6)
 assert.ok((await call('start',host,{...settings,epoch:lobby.epoch})).error)
 const teamEpoch=await start('buzz',lobby.teams.flat())
 await call('buzz',a,{epoch:teamEpoch})
+assert.equal((await call('read')).g.buzzNumber,1)
 const winningSide=lobby.teams.find(t=>t.includes('1'))
 const teamAward=await admin('award',{pid:'1',round:lobby.round})
 assert.deepEqual(teamAward.teams,lobby.teams)

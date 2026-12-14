@@ -129,7 +129,7 @@ export async function POST(req:Request){
  const label=pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
  g.award={label:act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!',until:Date.now()+11000}
  g.mode=2
- }else{delete g.names;clear();g.mode=0}
+ }else{delete g.buzzNumber;delete g.names;clear();g.mode=0}
  break
  }
  case 'undo':{
@@ -139,17 +139,17 @@ export async function POST(req:Request){
  }
  case 'finale':
  if(g.session||!g.history.length)return err('Finish and score a round first')
- delete g.names;clear();g.mode=0;reset();g.finale=true;g.finalUntil=Date.now()+15000;break
+ delete g.buzzNumber;delete g.names;clear();g.mode=0;reset();g.finale=true;g.finalUntil=Date.now()+15000;break
  case 'resume':g.finale=false;break
  case 'mode':
  if(![0,2].includes(b.mode)||b.epoch!==g.epoch)return err('Game changed')
- delete g.names;clear();reset();g.mode=b.mode;break
+ delete g.buzzNumber;delete g.names;clear();reset();g.mode=b.mode;break
  case 'configure':{
  if(g.session||b.epoch!==g.epoch||(g.mode!==2&&!(g.mode===1&&!named)))return err('Reopen Games')
  if(!Array.isArray(b.names)||b.names.length===1||b.names.length>12||b.names.some(n=>typeof n!=='string'||!n.trim()||n.length>22))return err('Check the team names')
  const names=b.names.map(n=>n.trim())
  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return err('Use different team names')
- g.names=names;clear();reset();g.mode=names.length?1:2;break
+ delete g.buzzNumber;g.names=names;clear();reset();g.mode=names.length?1:2;break
  }
  case 'ready':
  if(!named||g.mode!==1||b.epoch!==g.epoch||g.teams.some(t=>!t.length)||ps.some(p=>p.key&&!drafted.includes(p.id)))return err('Finish picking teams first')
@@ -169,6 +169,7 @@ export async function POST(req:Request){
  const mini=['grid','dots','market'].includes(b.kind)
  if(mini&&(sides.length<2||sides.length>(b.kind==='market'?4:2)))return err('Check the number of sides')
  reset();g.mode=2;g.open=true
+ if(b.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  g.session={board:mini?newBoard(sides):undefined,kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
  break
  }
@@ -180,7 +181,7 @@ export async function POST(req:Request){
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
- case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>x.score=0);g.finale=false;g.history=[];g.round=1;delete g.names;g.mode=0;clear();reset();break
+ case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>x.score=0);g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;g.mode=0;clear();reset();break
  case 'clear':case 'spin':{
  if(!named||g.mode!==1||g.session||g.spin!==b.spin||g.epoch!==b.epoch)return err('Draw already updated')
  if(act==='clear'){clear();reset();break}

@@ -63,7 +63,7 @@ export function Play(props:Props){
  </section>
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)
  const ended=!!s.stopped||!seconds||!g.open
- const buzzed=self&&s.submitted.includes(self.id)
+ const place=self?s.submitted.indexOf(self.id)+1:0
  const answer=self?s.answers[self.id]:undefined
  const disabled=ended||!online||busy||!!answer
  async function send(value?:string){
@@ -75,11 +75,12 @@ export function Play(props:Props){
  {self&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
  <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended&&s.kind==='buzz'&&g.winner?'Judging':ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
  <div className="track"><div style={{width:ended?0:Math.min(100,100*ms/(s.duration*1000))+'%'}}/></div>
- <h2>{s.question||({...arcade,buzz:'Who’s fastest?',text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
+ <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended} go={go}/>
  :s.kind==='buzz'?<>
- {self&&!ended&&!buzzed&&<button className="strike" disabled={disabled} onClick={()=>send()}><Zap fill="white"/>BUZZ!</button>}
+ {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>
+ :self&&!ended&&<button className="strike" disabled={disabled} aria-busy={busy} onClick={()=>send()}><Zap fill="white"/>{busy?'Sending…':'BUZZ!'}</button>}
  <BuzzQueue g={g} self={self} ended={ended} host={host} go={go}/>
  </>
  :<>
