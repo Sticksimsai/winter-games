@@ -28,12 +28,19 @@ export async function POST(req:Request){
  for(let i=0;i<8;i++){
  const [r]=await db.select().from(rooms).where(eq(rooms.id,id))
  if(!r){await db.insert(rooms).values({id,owner:'league',data:JSON.stringify(initial),rev:0}).onConflictDoNothing();continue}
- const g:Game=JSON.parse(r.data)
+ const g:Game & {rosterVersion?:number}=JSON.parse(r.data)
  // Replace only the untouched, unpaired demo league. Never reset a live game.
  const roster=(env as unknown as {AMIN_ROSTER?:string}).AMIN_ROSTER?.split(',').map(n=>n.trim())
- const seed=roster?.length===11 && !g.history.length && !g.spin && !g.open && !g.winner &&
+ const seed=roster?.length===12 && !g.history.length && !g.spin && !g.open && !g.winner &&
    g.players.length===initial.players.length && g.players.every((x,j)=>!x.key&&!x.score&&x.id===initial.players[j].id&&x.name===initial.players[j].name&&x.face===j)
  if(seed)g.players=roster.map((name,i)=>({id:'family-'+i,name,face:48000+i,score:0,form:[]}))
+ const extend=roster?.length===12 && g.rosterVersion!==12 && g.players.some(x=>x.id.startsWith('family-'))
+ if(extend){
+ const existing=g.players.find(x=>x.id==='family-11'||x.name.toLowerCase()===roster[11].toLowerCase())
+ if(existing)existing.face=48011
+ else if(g.players.length<24)g.players.push({id:'family-11',name:roster[11],face:48011,score:0,form:[]})
+ g.rosterVersion=12
+ }
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
  function reset(){g.epoch++;g.open=false;g.winner=''}
@@ -84,7 +91,7 @@ export async function POST(req:Request){
  default:return err('Unknown action')
  }}
  standings(g)
- const changed=!passive||seed
+ const changed=!passive||seed||extend
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
  return Response.json({g:{...g,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
