@@ -1,4 +1,5 @@
-import {Arcade,BuzzQueue,RoundPicker} from './arcade'
+import {Arcade} from './boards'
+import {BuzzQueue,RoundPicker} from './arcade'
 import {Format,Teams} from './teams'
 import {useState,useEffect} from 'react'
 import {BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Grid3x3,Waypoints,Store} from 'lucide-react'
@@ -24,7 +25,7 @@ function Setup({g,go,online}:Props){
  {!!g.names?.length&&<button type="button" onClick={()=>go('draft')}>Back to wheel</button>}</div>
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
- <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} aria-pressed={kind===id} onClick={()=>{pick(id)}}><Icon/>{label}</button>)}</div>
+ <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id)}}><Icon/>{label}</button>)}</div>
  {mini?<strong>{kind==='market'?'2–4':'2'} {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':kind==='dots'?'Complete the most boxes':'Roll, claim shops and collect rent'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <label>Round time in seconds<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max="300" required value={duration} onChange={e=>time(e.target.value)}/></label>
@@ -71,13 +72,13 @@ export function Play(props:Props){
  lock(true)
  try{await go(value===undefined?'buzz':'answer',{answer:value})}finally{lock(false)}
  }
- return <section className={s.kind==='buzz'?'play liveBuzz':'play'}>
- {self&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
+ return <section className={s.kind==='buzz'?'play liveBuzz':s.board?'play gaming':'play'}>
+ {self&&!s.board&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
  <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended&&s.kind==='buzz'&&g.winner?'Judging':ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
  <div className="track"><div style={{width:ended?0:Math.min(100,100*ms/(s.duration*1000))+'%'}}/></div>
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
- {s.board?<Arcade g={g} self={self} ended={ended} go={go}/>
+ {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
  :s.kind==='buzz'?<>
  {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>
  :self&&!ended&&<button className="strike" disabled={disabled} aria-busy={busy} onClick={()=>send()}><Zap fill="white"/>{busy?'Sending…':'BUZZ!'}</button>}
@@ -89,9 +90,9 @@ export function Play(props:Props){
  {self?<p role="status">{answer?'Answer locked in · '+answer:ended?'No answer submitted':s.kind==='choice'?'Tap once to lock in your choice.':''}</p>:<b>{s.submitted.length} of {playing.length} answered</b>}
  </>}
  {host&&s.kind!=='buzz'&&<RoundPicker g={g} go={go}/>}
- {host&&<div className="actions">{!ended?<button className="red" onClick={()=>go('stop')}>{s.kind==='buzz'?'Close buzzers':'End round'}</button>:<><button onClick={()=>go('replay')}>Play again</button><button className="yellow" onClick={()=>go('close')}>Next question</button><button onClick={()=>go('mode',{mode:2})}>New game</button></>}</div>}
+ {host&&<div className="actions">{!ended?<button className="red" onClick={()=>go('stop')}>{s.kind==='buzz'?'Close buzzers':'End round'}</button>:<><button onClick={()=>go('replay')}>Play again</button><button className="yellow" onClick={()=>go('close')}>{s.board?'Next game':'Next question'}</button><button onClick={()=>go('mode',{mode:2})}>New game</button></>}</div>}
  {ended&&self&&s.kind!=='buzz'&&<p>Waiting for the host…</p>}
- {s.kind!=='buzz'&&<Teams g={g} self={self?.id}/>}
- {s.kind!=='buzz'&&(!s.board||host)&&<People players={playing} g={g} host={host&&ended}/>}
+ {s.kind!=='buzz'&&!s.board&&<Teams g={g} self={self?.id}/>}
+ {s.kind!=='buzz'&&!s.board&&<People players={playing} g={g} host={host&&ended}/>}
  </section>
 }

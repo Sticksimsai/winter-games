@@ -30,6 +30,26 @@ assert.equal(new Set(sounds.map(x=>[x.base,x.voice,...x.riff].join(','))).size,2
  assert.doesNotThrow(()=>tap(true))
  console.log('Mobile first-tap sound, haptics, mute and unsupported-device fallback passed')
 }
+{
+ const {newBoard,move,winningLine,current}=load('app/game.ts')
+ const session=kind=>({kind,board:newBoard([['a','b'],['c','d']])})
+ const grid=session('grid')
+ for(const i of [0,1,2,4,3,5,7,6,8])assert.ok(move(grid,i))
+ assert.deepEqual(grid.board.winners,[0,1])
+ assert.equal(winningLine(grid.board.cells),undefined)
+ const dots=session('dots')
+ for(const i of [0,1,2,3,6,8,7])assert.ok(move(dots,i))
+ assert.equal(dots.board.closedBoxes,2)
+ assert.equal(dots.board.points[0],2)
+ assert.equal(current(dots.board),'a')
+ const market=session('market')
+ move(market,0,3)
+ assert.deepEqual(market.board.lastRoll,{side:0,value:3})
+ assert.equal(market.board.cells[3],0)
+ move(market,0,3)
+ assert.deepEqual(market.board.points,[5,-2])
+ console.log('Draw, double box, teammate rotation and Market Dash roll and rent passed')
+}
 const hostCode=crypto.randomUUID()
 const env={AMIN_ADMIN:hostCode}
 const api=load('app/api/game/route.ts',{'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
@@ -110,6 +130,7 @@ assert.ok((await play(b,1,0)).error)
 await play(b,1,3);await play(a,2,1);await play(b,3,4)
 const won=(await play(a,4,2)).g
 assert.deepEqual(won.session.board.winners,[0])
+assert.deepEqual(load('app/game.ts').winningLine(won.session.board.cells),[0,1,2])
 assert.ok((await call('award',a,{epoch:gridEpoch,round:1,pid:'1'})).error)
 const award={epoch:gridEpoch,round:1,pid:'1'}
 const paid=(await call('award',host,award)).g

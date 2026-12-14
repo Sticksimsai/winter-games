@@ -28,3 +28,19 @@ export function Results({game,save}:{game:Game,save:(act:string,data:Record<stri
  }}>{['Win','Draw','Loss'][i]}</button>)}</div>)}</div>
  <button className="yellow" disabled={!Object.keys(results).length||teams&&rows.some(r=>!results[r.ids[0]])} onClick={()=>save('record',{results,round})}><Check/>Save results</button></>
 }
+
+export function LiveTally({players,round}:{players:Player[],round:number}){
+ const [limit,setLimit]=useState(5)
+ return <section className="panel liveTally" aria-label="Live standings">
+ <div className="tallyHead"><Crown fill="#ffd859"/><h2>Leaderboard</h2></div>
+ <div className="tallyTabs">{[5,10].map(n=><button key={n} aria-pressed={limit===n} onClick={()=>setLimit(n)}>Top {n}</button>)}</div>
+ <div className="tallyLine"><span>Round {round}</span><span>Pts</span></div>
+ <ol aria-live="polite">{players.slice(0,limit).map(p=>{
+ const rank=players.findIndex(x=>x.score===p.score)+1
+ return <li key={p.id} data-player={p.id} className={rank===1&&p.score>0?'leading':''}>
+ <b>{p.form.length?rank:'–'}</b><Face n={p.face}/><strong>{p.name}</strong><span key={p.score}>{p.score}</span>
+ </li>
+ })}</ol>
+ {!players.length&&<p>Waiting for players</p>}
+ </section>
+}

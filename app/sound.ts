@@ -124,6 +124,18 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  [392,494,587,784,988,1175,1568].forEach((n,i)=>note(n,.14,.52,'triangle',i*.125))
  ;[523,659,784,1046].forEach((n,i)=>note(n,.105,.46,'sine',1.35+i*.1))
  }},[g.award?.until])
- useEffect(()=>{if(tv&&s?.board?.moves)note(440+s.board.turn*130)},[s?.board?.moves])
+ useEffect(()=>{
+ const board=s?.board
+ if(!tv||!s||!board?.moves)return
+ if(s.kind==='market'){
+ const roll=board.lastRoll?.value||1
+ for(let i=0;i<roll;i++)note(300+55*i,.06,.09,'square',.2+i*.085)
+ note(1175,.11,.36,'triangle',.22+roll*.085)
+ }else{
+ note(board.turn?440:660,.14,.19,'triangle')
+ if(s.kind==='dots'&&board.closedBoxes)note(880,.12,.24,'sine',.12)
+ }
+ if(board.winners)[523,659,784,1047].forEach((n,i)=>note(n,.11,.5,'triangle',(s.kind==='market'?.85:.2)+i*.11))
+ },[s?.board?.moves])
  return {music,toggle,ready,enable,preview,phoneBuzz,tone:(f=630)=>note(f)}
 }
