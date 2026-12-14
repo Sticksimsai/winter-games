@@ -4,7 +4,7 @@ export function Face({n}:{n:number}){
  if(tile>=0&&tile<12){
  const x=(tile%4)*160,y=Math.floor(tile/4)*160
  return <svg className="face portrait" aria-hidden="true" viewBox="0 0 160 160">
- <image href="https://merry-games-club-84.sticksimsai.chatgpt.site/league-faces.webp?v=2" x={-x} y={-y} width="640" height="480"/>
+ <image href="https://merry-games-club-84.sticksimsai.chatgpt.site/league-faces.webp?v=3" x={-x} y={-y} width="640" height="480"/>
  </svg>
  }
  const i=n%8,skin=['#ffc391','#e89862','#f8b37c','#975030','#ffd5af','#ffbc86','#bd6b44'][(i+Math.floor(n/8))%7],hair=['#884026','#512822','#f99d23','#35212a','#e1e6f3','#b54722','#34283b','#563122'][(i+Math.floor(n/56))%8],hat=['#fa4350','#18baa2','#aa79ff','#ffb927','#ec628c'][Math.floor(n/3)%5]
