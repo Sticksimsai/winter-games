@@ -173,3 +173,17 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .controller .roundline{gap:8px}
 .controller .roundline b{font-size:13px}
 @media(max-width:470px){.setup .people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.setup .people button{padding:4px;font-size:13px}.setup .people button svg:last-child:not(.face){width:14px;flex:none}}
+
+.formatChoices,.teamFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(100%,560px)}
+.formatChoices button{height:156px;flex-direction:column;font:24px Fred;background:#d1ecff}
+.formatChoices button+button{background:#ffdc67}
+.formatChoices small{font:700 14px sans-serif}
+.counter{display:flex;align-items:center;gap:22px;font:34px Fred}
+.teamFields label{text-align:left;font-weight:bold;min-width:0}
+.teamFields input{width:100%;min-width:0}
+.teams{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.teams div:nth-child(3n){background:#ffe6a0}
+.teams div:nth-child(4n){background:#f4dcff}
+.wheelbox .row{flex-wrap:wrap;justify-content:center}
+.wheelbox .draftInfo{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:540px){.formatChoices,.teamFields{grid-template-columns:1fr}.formatChoices button{height:110px}}

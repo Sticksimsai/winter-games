@@ -6,7 +6,7 @@ export type Session={
  kind:PlayKind, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], stopped?:boolean
 }
-export type Game=typeof initial & {session?:Session}
+export type Game=typeof initial & {names?:string[],session?:Session}
 export function standings(g:Game){
  for(const p of g.players){
  p.form=g.history.map(m=>m.results[p.id]).filter(Boolean)

@@ -5,7 +5,7 @@ import {env} from 'cloudflare:workers'
 import {initial,Game,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -49,7 +49,9 @@ export async function POST(req:Request){
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
  function reset(){delete g.session;g.epoch++;g.open=false;g.winner=''}
- function clear(){g.teams=[[],[]];g.pick='';g.spin=0}
+ const named=!!g.names?.length
+ const drafted=g.teams.flat()
+ function clear(){g.teams=g.names?.length?g.names.map(()=>[]):[[],[]];g.pick='';g.spin=0}
  if(act==='cheer'){
  if(!mine||![0,1,2,3].includes(b.face))return err('Join to cheer')
  const at=Date.now()
@@ -67,6 +69,7 @@ export async function POST(req:Request){
  }else if(act==='leave'){
  if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
  delete mine.key
+ if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
  }else if(act==='buzz'||act==='answer'){
  const session=g.session
  if(!mine||!session||!session.ids.includes(mine.id)||!g.open||g.epoch!==b.epoch||Date.now()>=session.ends)return err('Round closed')
@@ -86,27 +89,44 @@ export async function POST(req:Request){
  if(g.session?.ids.includes(pid)&&['remove','release'].includes(act))return err('Finish the game before removing a player')
  switch(act){
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
- case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();clear();break
- case 'release':if(p)delete p.key;break
+ case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
+ case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
  case 'record':{
  if(g.round!==b.round)return err('Round changed. Reopen the result form.')
+ if(named&&(g.mode!==2||b.epoch!==g.epoch||Object.keys(b.results||{}).length!==drafted.length||g.teams.some(t=>!t.length||t.some(id=>!b.results?.[id]||b.results[id]!==b.results[t[0]]))))return err('Choose one result per team')
  const entries=Object.entries(b.results||{})
  if(!entries.length||entries.some(([id,v])=>!ps.some(x=>x.id===id)||!['W','D','L'].includes(v)))return err('Choose valid results')
  g.history.push({id:crypto.randomUUID(),round:g.round,results:b.results})
- g.round++;reset();g.mode=0;break
+ g.round++;reset();delete g.names;clear();g.mode=0;break
  }
  case 'undo':{
  const last=g.history.at(-1)
  if(!last||last.id!==b.match)return err('Results have changed')
  g.round=last.round;g.history.pop();reset();break
  }
- case 'finale':g.finale=true;g.mode=0;reset();break
+ case 'finale':delete g.names;clear();g.finale=true;g.mode=0;reset();break
  case 'resume':g.finale=false;break
- case 'mode':if([0,1,2].includes(b.mode)){g.mode=b.mode;if(g.mode!==2)reset()}break
+ case 'mode':
+ if(![0,2].includes(b.mode)||b.epoch!==g.epoch)return err('Game changed')
+ delete g.names;clear();reset();g.mode=b.mode;break
+ case 'configure':{
+ if(g.session||b.epoch!==g.epoch||(g.mode!==2&&!(g.mode===1&&!named)))return err('Reopen Games')
+ if(!Array.isArray(b.names)||b.names.length===1||b.names.length>12||b.names.some(n=>typeof n!=='string'||!n.trim()||n.length>22))return err('Check the team names')
+ const names=b.names.map(n=>n.trim())
+ if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return err('Use different team names')
+ g.names=names;clear();reset();g.mode=names.length?1:2;break
+ }
+ case 'ready':
+ if(!named||g.mode!==1||b.epoch!==g.epoch||g.teams.some(t=>!t.length)||ps.some(p=>p.key&&!drafted.includes(p.id)))return err('Finish picking teams first')
+ g.mode=2;reset();break
+ case 'draft':
+ if(!named||g.session||b.epoch!==g.epoch)return err('Game changed')
+ g.mode=1;reset();break
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(!['buzz','text','choice'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
+ if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
@@ -122,9 +142,17 @@ export async function POST(req:Request){
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
- case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>x.score=0);g.finale=false;g.history=[];g.round=1;clear();reset();break
- case 'clear':clear();break
- case 'spin':{const pool=ps.filter(x=>!g.teams.flat().includes(x.id));if(!pool.length||g.spin!==b.spin)return err('Draw already updated');g.pick=pool[Math.floor(Math.random()*pool.length)].id;g.spin++;g.teams[(g.spin-1)%2].push(g.pick);break}
+ case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>x.score=0);g.finale=false;g.history=[];g.round=1;delete g.names;g.mode=0;clear();reset();break
+ case 'clear':case 'spin':{
+ if(!named||g.mode!==1||g.session||g.spin!==b.spin||g.epoch!==b.epoch)return err('Draw already updated')
+ if(act==='clear'){clear();reset();break}
+ const joined=ps.filter(p=>p.key)
+ const pool=joined.filter(p=>!drafted.includes(p.id))
+ if(!pool.length||joined.length<g.teams.length)return err('Wait for more players')
+ const sizes=g.teams.map(t=>t.length)
+ g.pick=pool[Math.floor(Math.random()*pool.length)].id
+ g.teams[sizes.indexOf(Math.min(...sizes))].push(g.pick);g.spin++;break
+ }
  default:return err('Unknown action')
  }}
  standings(g)
