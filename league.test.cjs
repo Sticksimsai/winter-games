@@ -3,7 +3,8 @@ function load(file,modules){let out={};new Function('exports','require',ts.trans
 let row
 const db={insert:()=>({values:x=>({onConflictDoNothing(){row??=x}})}),select:()=>({from:()=>({where:()=>row?[{...row}]:[]})}),update:()=>({set:x=>({where:([id,rev])=>{if(row.rev!==rev)return {meta:{changes:0}}; Object.assign(row,x);return {meta:{changes:1}}}})})}
 const hostCode=crypto.randomUUID()
-const api=load('app/api/game/route.ts',{'cloudflare:workers':{env:{AMIN_ADMIN:hostCode}},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
+const env={AMIN_ADMIN:hostCode}
+const api=load('app/api/game/route.ts',{'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
 let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
 let cookie=''
 async function call(act,key=host,data={}){
@@ -35,5 +36,12 @@ for(let spin=0;spin<6;spin++)await call('spin',host,{spin})
 assert.equal(new Set((await call('read')).g.teams.flat()).size,6)
 await call('logout')
 assert.ok((await call('record',host,match)).error)
+env.AMIN_ROSTER=Array.from({length:11},(_,i)=>'Player '+i).join(',')
+assert.equal((await call('read')).g.players.length,6)
+row=undefined
+const seeded=await call('read')
+assert.deepEqual(seeded.g.players.map(x=>x.face),Array.from({length:11},(_,i)=>48000+i))
+assert.equal((await call('read')).rev,seeded.rev)
+assert.equal((await call('claim',a,{pid:'family-7'})).me,'family-7')
 console.log('League scoring, permissions, undo, concurrent results, buzzers, wheel and logout passed')
 })()

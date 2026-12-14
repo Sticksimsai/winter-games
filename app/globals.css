@@ -112,3 +112,9 @@ button.code{padding:0}.title .yellow,.bar nav .active{color:#15223f}
 @media(orientation:landscape) and (max-height:600px){
 .tv .bar .brand{font-size:18px}.tv .bar button,.tv .bar a{height:30px;font-size:13px;padding:0 7px}.tv .title{height:11vh}.tv .round{font-size:12px;padding:2px 7px}.tv .league th{font-size:11px}.tv .league td{font-size:15px}.tv .league td b{font-size:14px;width:22px;height:22px}.tv .league td strong{font-size:18px}.tv .league .legend{font-size:12px}.tv .legend i{display:none}.tv .grid aside .status{font-size:10px;padding:3px 9px}.tv .grid aside .qr{width:30vh}.tv .wheelhub{width:34px;height:34px}.tv .wheelhub .face{width:30px;height:30px}.tv .disc span{font-size:11px!important;line-height:26px}.tv .teams div,.tv .teams b{font-size:13px}.tv .buzz .face{height:20vh}.tv .buzz h1{font-size:26px}.tv .beacon{padding:12px}
 }
+svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:transparent}
+.join:has(.portrait){width:min(94vw,620px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.join:has(.portrait)>:not(button){grid-column:1/-1}
+.join:has(.portrait)>button{padding:0 6px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.join:has(.portrait)>button .face{flex:none;width:clamp(34px,10vw,50px);height:50px}
+@media(max-width:460px){.join:has(.portrait){padding:22px 10px}.join:has(.portrait)>button{font-size:14px;gap:4px}}
