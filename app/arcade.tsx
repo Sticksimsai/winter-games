@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {current,Game,Player,streets} from './game'
 import {Face} from './art'
 import {Confetti} from './festive'
@@ -53,13 +53,44 @@ export function RoundPicker({g,go}:Props){
  {pick&&<button className="yellow"  onClick={()=>go('award',{pid:pick,round:g.round})}>{pick==='draw'?'Give everyone 1 point':'Confirm win · +3'}</button>}
  </section>
 }
-export function BuzzQueue({g,self,ended}:{g:Game,self?:Player,ended:boolean}){
- const ids=g.session!.submitted
- return <div className="buzzqueue" aria-live="polite">
- {ids.map((id,i)=>{
- const p=g.players.find(x=>x.id===id)!
- return <div key={id}><Face n={p.face}/><span>{i===0?'⚡ FIRST':'#'+(i+1)}<strong>{p.id===self?.id?'You':p.name}</strong>{g.names?.[g.teams.findIndex(t=>t.includes(id))]}</span></div>
- })}
- {!ids.length&&<strong>{ended?'No buzz this time':'Buzzers open'}</strong>}
+export function BuzzQueue({g,self,go,ended,host}:Props&{ended:boolean,host:boolean}){
+ const s=g.session!,ids=s.submitted,passed=s.passed||0
+ const [busy,lock]=useState(false)
+ const player=(id:string)=>g.players.find(p=>p.id===id)!
+ const current=player(ids[passed])
+ const queue=useRef<HTMLOListElement>(null)
+ useEffect(()=>{
+ const list=queue.current,line=list?.children[passed] as HTMLElement|undefined
+ if(list&&line)list.scrollTop=Math.max(0,line.offsetTop-list.offsetTop-12)
+ },[passed,current?.id])
+ const team=(id:string)=>g.names?.[g.teams.findIndex(t=>t.includes(id))]
+ async function judge(act:string,pid:string){
+ if(busy)return
+ lock(true)
+ try{await go(act,{pid,round:g.round})}finally{lock(false)}
+ }
+ return <div className="arena">
+ <div className="spotlight" aria-live="polite">
+ {current?<div className="onMic" key={current.id}>
+ <Face n={current.face}/>
+ <div><b>⚡ #{passed+1} · {current.id===self?.id?'YOUR TURN':'ANSWERING'}</b>
+ <strong>{current.name}</strong>{team(current.id)}</div></div>:
+ <div className="onMic"><div><b>{ended?'BUZZERS CLOSED':'● LIVE'}</b><strong>{ended?'No more answers':passed?'Who’s next?':'Buzz in!'}</strong></div></div>}
+ {host&&current&&<div className="judges">
+ <button disabled={busy} className="miss" onClick={()=>judge('incorrect',current.id)}>✕ Incorrect</button>
+ <button disabled={busy} className="hit" onClick={()=>judge('award',current.id)}>✓ Correct · +3</button>
+ </div>}
+ {host&&ended&&!current&&<div className="actions"><button disabled={busy} onClick={()=>judge('award','draw')}>Draw · +1 each</button><button className="yellow" disabled={busy} onClick={()=>go('close')}>No points</button></div>}
+ </div>
+ <div className="order"><h3>Buzz order <span>{ids.length} / {s.ids.length}</span></h3>
+ <ol ref={queue}>{ids.map((id,i)=>{
+ const p=player(id)
+ return <li key={id} className={i<passed?'missed':i===passed?'now':''}>
+ <b>{i+1}</b><Face n={p.face}/><strong>{p.id===self?.id?'You':p.name}</strong>
+ <small>{i<passed?'Incorrect':i===passed?'Answering':i===passed+1?'Up next':'Waiting'}</small>
+ </li>
+ })}</ol>
+ {!ids.length&&<p>{ended?'Nobody buzzed in.':'Waiting for the first buzz…'}</p>}
+ </div>
  </div>
 }

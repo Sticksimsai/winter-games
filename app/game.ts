@@ -4,7 +4,7 @@ export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map(
 export type PlayKind='buzz'|'text'|'choice'|'grid'|'dots'|'market'
 export type Session={
  kind:PlayKind, question:string, options:string[], ids:string[], duration:number,
- ends:number, answers:Record<string,string>, submitted:string[], stopped?:boolean,board?:Board
+ ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
 export type Game=typeof initial & {names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
 export function standings(g:Game){

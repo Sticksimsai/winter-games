@@ -1,6 +1,14 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Game} from './game'
 
+export function signature(slot:number){
+ const bank=Math.floor(slot/6)
+ const base=[196,247,294,349,415,494][slot%6]
+ const voice=(['square','sawtooth','triangle','sine'] as const)[bank]
+ const riff=[[1,1.5,2],[2,1.34,1],[1,2,1.5],[1.5,1,2]][bank]
+ return {base,voice,riff,bank}
+}
+
 export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  const ctx=useRef<AudioContext|null>(null)
  const [music,toggle]=useState(true),[ready,unlock]=useState(false)
@@ -25,20 +33,61 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  v.gain.exponentialRampToValueAtTime(.0001,start+duration)
  o.start(start);o.stop(start+duration)
  }
+ function preview(){
+ enable()
+ const a=ctx.current
+ if(!a)return
+ a.resume().then(()=>{
+ if(!active.current)return
+ const {base,voice,riff} = signature(2)
+ riff.forEach((r,i)=>note(base*r,.09,.26,voice,i*.1))
+ }).catch(()=>unlock(false))
+ }
  const s=g.session
- const played=useRef({epoch:-1,count:0})
+ const played=useRef({epoch:-1,count:0,passed:0})
+ const soundTail=useRef(0)
+ const passed=s?.passed||0
  useEffect(()=>{
- if(s?.kind!=='buzz')return
- if(played.current.epoch!==g.epoch)played.current={epoch:g.epoch,count:0}
+ if(!tv||!s||!ready)return
+ if(played.current.epoch!==g.epoch){
+ played.current={epoch:g.epoch,count:0,passed:0}
+ soundTail.current=0
+ if(!s.submitted.length&&g.open)[330,495,660].forEach((n,i)=>note(n,.12,.27,'triangle',i*.105))
+ }
+ if(s.kind!=='buzz')return
  const next=s.submitted.slice(played.current.count)
- played.current.count=s.submitted.length
- if(!tv)return
- next.forEach((id,j)=>{
- const i=s.ids.indexOf(id),freq=260*2**((i%8)*2/12)
- const riff=[[1,1.5,2],[2,1.5,1],[1,2,1.25]][Math.floor(i/8)]
- riff.forEach((r,k)=>note(freq*r,.17,.32,i%2?'triangle':'sine',j*.11+k*.085))
- })
- },[g.epoch,s?.submitted.length,tv])
+ const rejected=passed>played.current.passed
+ played.current={epoch:g.epoch,count:s.submitted.length,passed}
+ if(!sound||!ctx.current)return
+ const now=ctx.current.currentTime
+ if(rejected){
+ note(148,.11,.22,'sawtooth')
+ note(99,.12,.34,'sawtooth',.13)
+ if(g.winner){note(523,.14,.22,'triangle',.38);note(784,.15,.27,'triangle',.47)}
+ }
+ for(const id of next){
+ // Keep each family member's sound independent of team order and selection.
+ const slot=g.players.findIndex(p=>p.id===id)
+ if(slot<0)continue
+ const {base,voice,riff,bank}=signature(slot)
+ const delay=Math.max(0,soundTail.current-now)
+ note(82,.16,.2,'triangle',delay)
+ riff.forEach((r,k)=>note(base*r,bank<2?.088:.22,.2,voice,delay+k*.079))
+ soundTail.current=now+delay+.245
+ }
+ },[g.epoch,s?.submitted.length,passed,tv,ready,sound])
+ useEffect(()=>{
+ if(!tv||!ready||!s||!g.open||s.stopped)return
+ let previous=6
+ const timer=setInterval(()=>{
+ const left=Math.ceil((s.ends-Date.now()-offset)/1000)
+ if(left>=previous)return
+ previous=left
+ if(left>0)note(740,.075,.14,'square')
+ else{clearInterval(timer);note(330,.12,.3);note(220,.13,.52,'triangle',.17)}
+ },100)
+ return()=>clearInterval(timer)
+ },[g.epoch,g.open,tv,ready,s?.stopped])
  useEffect(()=>{
  if(!tv||!ready||!music||!sound||!g.open||!s||g.winner)return
  let beat=0
@@ -53,7 +102,10 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  },225)
  return()=>clearInterval(loop)
  },[tv,ready,music,sound,g.open,g.winner,g.epoch,offset])
- useEffect(()=>{if(tv&&g.award&&g.award.until>Date.now())[392,494,587,784].forEach((n,i)=>note(n,.14,.52,'triangle',i*.1))},[g.award?.until])
+ useEffect(()=>{if(tv&&g.award&&g.award.until>Date.now()+offset){
+ [392,494,587,784,988,1175,1568].forEach((n,i)=>note(n,.14,.52,'triangle',i*.125))
+ ;[523,659,784,1046].forEach((n,i)=>note(n,.105,.46,'sine',1.35+i*.1))
+ }},[g.award?.until])
  useEffect(()=>{if(tv&&s?.board?.moves)note(440+s.board.turn*130)},[s?.board?.moves])
- return {music,toggle,ready,enable,tone:(f=630)=>note(f)}
+ return {music,toggle,ready,enable,preview,tone:(f=630)=>note(f)}
 }

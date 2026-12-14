@@ -99,11 +99,22 @@ export async function POST(req:Request){
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
  case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
  case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
+ case 'incorrect':{
+ const s=g.session
+ if(!s||s.kind!=='buzz'||b.epoch!==g.epoch||!pid||pid!==s.submitted[s.passed||0])return err('The queue changed')
+ s.passed=(s.passed||0)+1
+ g.winner=s.submitted[s.passed]||''
+ break
+ }
+ case 'continue':
+ if(!g.award||b.epoch!==g.epoch)return err('Round changed')
+ delete g.award;break
  case 'award':case 'record':{
  const active=g.session
  if(active&&b.epoch!==g.epoch)return err('The round has changed')
  if(act==='award'){
  if(!active||!active.ids.includes(pid)&&pid!=='draw')return err('Select a player in this round')
+ if(active.kind==='buzz'&&pid!=='draw'&&pid!==active.submitted[active.passed||0])return err('Judge the current buzzer first')
  const winners=named?g.teams.find(t=>t.includes(pid)):[pid]
  b.results=Object.fromEntries(active.ids.map(id=>[id,pid==='draw'?'D':winners?.includes(id)?'W':'L'])) as Record<string,Outcome>
  }
@@ -116,7 +127,7 @@ export async function POST(req:Request){
  g.round++;reset()
  if(active){
  const label=pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
- if(act==='award')g.award={label:pid==='draw'?'Round drawn!':label+' wins!',until:Date.now()+5500}
+ g.award={label:act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!',until:Date.now()+11000}
  g.mode=2
  }else{delete g.names;clear();g.mode=0}
  break
@@ -165,7 +176,7 @@ export async function POST(req:Request){
  case 'replay':{
  if(!g.session||b.epoch!==g.epoch)return err('Game changed')
  const session=g.session
- reset();g.open=true;g.session={...session,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
+ reset();g.open=true;g.session={...session,passed:0,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
