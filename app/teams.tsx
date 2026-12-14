@@ -14,10 +14,10 @@ export function Format({go,online}:{go:(action:string,data?:Record<string,unknow
    <button onClick={()=>setCount(2)}><UsersRound size={36}/>Teams<small>Spin to pick sides</small></button>
   </div>
  </section>
- return <form className="setup" onSubmit={e=>{e.preventDefault();if(valid&&online)go('configure',{names:selected})}}>
+ return <form className="setup teamSetup" onSubmit={e=>{e.preventDefault();if(valid&&online)go('configure',{names:selected})}}>
   <h2>How many teams?</h2>
   <div className="counter"><button type="button" aria-label="Fewer teams" disabled={count===2} onClick={()=>setCount(count-1)}>−</button>
-  <strong>{count}</strong><button type="button" aria-label="More teams" disabled={count===defaults.length} onClick={()=>setCount(count+1)}>+</button></div>
+  <output aria-label="Number of teams">{count}</output><button type="button" aria-label="More teams" disabled={count===defaults.length} onClick={()=>setCount(count+1)}>+</button></div>
   <div className="teamFields">{selected.map((_,i)=><label key={i}>Team {i+1}
   <input required maxLength={22} value={names[i]} onFocus={e=>e.target.select()} onChange={e=>setNames(names.map((n,j)=>i===j?e.target.value:n))}/></label>)}</div>
   {!valid&&<span role="alert">Give each team a different name.</span>}
