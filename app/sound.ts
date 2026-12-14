@@ -74,7 +74,7 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  soundTail.current=0
  if(!s.submitted.length&&g.open)[330,495,660].forEach((n,i)=>note(n,.12,.27,'triangle',i*.105))
  }
- if(s.kind!=='buzz')return
+ if(!['buzz','charades','draw'].includes(s.kind))return
  const next=s.submitted.slice(played.current.count)
  const rejected=passed>played.current.passed
  played.current={epoch:g.epoch,count:s.submitted.length,passed}
@@ -127,15 +127,21 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  useEffect(()=>{
  const board=s?.board
  if(!tv||!s||!board?.moves)return
- if(s.kind==='market'){
- const roll=board.lastRoll?.value||1
- for(let i=0;i<roll;i++)note(300+55*i,.06,.09,'square',.2+i*.085)
- note(1175,.11,.36,'triangle',.22+roll*.085)
- }else{
  note(board.turn?440:660,.14,.19,'triangle')
  if(s.kind==='dots'&&board.closedBoxes)note(880,.12,.24,'sine',.12)
- }
- if(board.winners)[523,659,784,1047].forEach((n,i)=>note(n,.11,.5,'triangle',(s.kind==='market'?.85:.2)+i*.11))
+ if(board.winners)[523,659,784,1047].forEach((n,i)=>note(n,.11,.5,'triangle',.2+i*.11))
  },[s?.board?.moves])
+ const party=s?.party
+ useEffect(()=>{
+ if(!tv||!party)return
+ if(party.hands){
+ note(155,.095,.09,'triangle');note(880,.04,.1,'sine',.075)
+ }else if(party.letters){
+ const hit=party.mask?.includes(party.letters.slice(-1))
+ note(hit?660:196,.12,.28,'triangle');note(hit?988:130,.1,.36,'triangle',.13)
+ }
+ if(party.solver||party.revealed||party.hands&&s?.stopped)
+ [392,523,659,784].forEach((n,i)=>note(n,.1,.35,'triangle',i*.11))
+ },[party?.letters,party?.left,party?.revealed,s?.stopped])
  return {music,toggle,ready,enable,preview,phoneBuzz,tone:(f=630)=>note(f)}
 }

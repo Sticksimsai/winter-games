@@ -1,16 +1,19 @@
 import {useEffect,useRef,useState} from 'react'
-import {Game,Player} from './game'
+import {Game,Player,topHands} from './game'
 import {Face} from './art'
 type Props={g:Game,self?:Player,go:(act:string,data?:Record<string,unknown>)=>Promise<void>}
 export function RoundPicker({g,go}:Props){
  const s=g.session!,board=s.board
+ const dealt=s.party?.hands?.every(h=>h.cards.every(n=>n>=0))
+ const suggested=s.party?.hands?dealt?topHands(s.party.hands):[]:s.party?.solver?[s.party.solver]:board?.winners?.flatMap(i=>board.sides[i])||[]
  const sides=g.names?.length?g.teams:s.ids.map(id=>[id])
  const [pick,set]=useState('')
  const names=sides.map((t,i)=>g.names?.[i]||g.players.find(p=>p.id===t[0])?.name)
  return <section className="roundPicker">
  <strong>Who won round {g.round}?</strong>
+ {dealt&&!g.names?.length&&suggested.length>1&&<button className="yellow" onClick={()=>go('record',{round:g.round,results:Object.fromEntries(s.ids.map(id=>[id,suggested.includes(id)?'D':'L']))})}>Give tied winners 1 point each</button>}
  <div className="actions">{sides.map((t,i)=><button key={i} aria-pressed={pick===t[0]} onClick={()=>set(t[0])}>
- {t.includes(g.winner)?'⚡ ':board?.winners?.includes(i)?'★ ':''}{names[i]}</button>)}
+ {t.includes(g.winner)?'⚡ ':t.some(id=>suggested.includes(id))?'★ ':''}{names[i]}</button>)}
  <button aria-pressed={pick==='draw'} onClick={()=>set('draw')}>Draw</button></div>
  {pick&&pick!=='draw'&&<span>{names[sides.findIndex(t=>t[0]===pick)]} wins · Others get 0</span>}
  {pick&&<button className="yellow"  onClick={()=>go('award',{pid:pick,round:g.round})}>{pick==='draw'?'Give everyone 1 point':'Confirm win · +3'}</button>}
@@ -45,7 +48,7 @@ export function BuzzQueue({g,self,go,ended,host}:Props&{ended:boolean,host:boole
  </div>}
  {host&&ended&&!current&&<div className="actions"><button disabled={busy} onClick={()=>judge('award','draw')}>Draw · +1 each</button><button className="yellow" disabled={busy} onClick={()=>go('close')}>No points</button></div>}
  </div>
- <div className="order"><h3>Buzz order <span>{ids.length} / {s.ids.length}</span></h3>
+ <div className="order"><h3>Buzz order <span>{ids.length} / {s.ids.length-(s.party?.lead?1:0)}</span></h3>
  <ol ref={queue}>{ids.map((id,i)=>{
  const p=player(id)
  return <li key={id} className={i<passed?'missed':i===passed?'now':''}>

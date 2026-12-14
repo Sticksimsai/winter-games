@@ -1,12 +1,12 @@
 export type Outcome='W'|'D'|'L'
 export type Player={id:string,name:string,face:number,score:number,key?:string,form:Outcome[]}
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
-export type PlayKind='buzz'|'text'|'choice'|'grid'|'dots'|'market'
+export type PlayKind='buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'
 export type Session={
- kind:PlayKind, question:string, options:string[], ids:string[], duration:number,
+ kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
-export type Game=typeof initial & {buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
+export type Game=typeof initial & {aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
 export function standings(g:Game){
  for(const p of g.players){
  p.form=g.history.map(m=>m.results[p.id]).filter(Boolean)
@@ -14,15 +14,14 @@ export function standings(g:Game){
  }
 }
 
-export const streets=['Station','Bakery','Plaza','Cinema','Pier','Café','Festival','Arcade','Park','Hotel','Fair','Studio']
-export const arcade={grid:'Tic-tac-toe',dots:'Dots & Boxes',market:'Market Dash'}
+export const arcade={grid:'Tic-tac-toe',dots:'Dots & Boxes'}
 export type Board={
  sides:string[][], turn:number, turns:number[], moves:number, cells:number[], boxes:number[],
- points:number[], positions:number[], log:string, closedBoxes?:number, lastRoll?:{side:number,value:number}, winners?:number[]
+ points:number[], closedBoxes?:number, winners?:number[]
 }
 export function newBoard(sides:string[][]):Board{
  return {sides,turn:0,turns:sides.map(()=>0),moves:0,cells:Array(12).fill(-1),boxes:Array(4).fill(-1),
- points:sides.map(()=>0),positions:sides.map(()=>0),log:''}
+ points:sides.map(()=>0)}
 }
 export function current(b:Board){
  const side=b.sides[b.turn]
@@ -31,25 +30,11 @@ export function current(b:Board){
 export function winningLine(c:number[]){
  return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].find(line=>c[line[0]]>=0&&line.every(i=>c[i]===c[line[0]]))
 }
-export function move(s:Session,index:number,roll=1+Math.floor(Math.random()*6)){
+export function move(s:Session,index:number){
  const b=s.board!
  const {turn:t,cells:c,points:p}=b
  let extra=false,finish=false
  if(b.winners||!Number.isInteger(index)||index<0||index>=(s.kind==='grid'?9:12))return false
- if(s.kind==='market'){
- if(index!==0)return false
- const next=b.positions[t]+roll,spot=next%12,owner=c[spot]
- b.lastRoll={side:t,value:roll}
- b.positions[t]=spot
- if(next>=12)p[t]+=4
- let event=''
- if(spot%2===0){p[t]+=2;event='Bonus +2'}
- else if(owner===-1){c[spot]=t;p[t]+=3;event='Claimed +3'}
- else if(owner===t){p[t]+=4;event='Upgrade +4'}
- else{p[t]-=2;p[owner]+=2;event='Paid 2 rent'}
- b.log='Rolled '+roll+' · '+streets[spot]+' · '+event+(next>=12?' · Lap +4':'')
- finish=b.moves+1===6*p.length
- }else{
  if(c[index]!==-1)return false
  c[index]=t
  if(s.kind==='grid'){
@@ -67,11 +52,33 @@ export function move(s:Session,index:number,roll=1+Math.floor(Math.random()*6)){
  }
  finish=b.moves===11
  }
- }
  b.moves++;b.turns[t]++
  if(finish){
  b.winners=p.map((_,i)=>i).filter(i=>p[i]===Math.max(...p))
  s.stopped=true
  }else if(!extra)b.turn=(t+1)%p.length
  return true
+}
+
+export const partyNames={charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
+export function usesBuzz(kind:PlayKind){return kind==='buzz'||kind==='charades'||kind==='draw'}
+export type Stroke={color:number,points:number[]}
+export type Hand={id:string,cards:number[],done:boolean}
+export type Party={
+ lead?:string, secret?:string, ink?:Stroke[], revision?:number,
+ mask?:string, letters?:string, misses?:number, turn?:number, solver?:string,
+ hands?:Hand[], left?:number, revealed?:boolean, ai?:boolean
+}
+export function total(cards:number[]){
+ let score=0,aces=0
+ for(const card of cards){
+ const rank=card%13+1
+ if(rank===1)aces++
+ score+=Math.min(10,rank)
+ }
+ return score+(aces&&score<=11?10:0)
+}
+export function topHands(hands:Hand[]){
+ const best=Math.max(0,...hands.map(h=>total(h.cards)).filter(n=>n<=21))
+ return hands.filter(h=>best&&total(h.cards)===best).map(h=>h.id)
 }

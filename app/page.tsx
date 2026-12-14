@@ -49,7 +49,7 @@ export default function Page(){
  return()=>clearInterval(id)
  },[g.finalUntil,g.award?.until])
  const fast=useRef(false)
- fast.current=(tv||host)&&g.open&&g.session?.kind==='buzz'
+ fast.current=(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades'].includes(g.session.kind)
  async function go(act:string,extra:Record<string,unknown>={}){
  const c=ctx.current,session=auth.current
  if(session.pending)return
@@ -57,10 +57,10 @@ export default function Page(){
  if(changing){session.pending=true;session.version++;setSigning(true)}
  const version=session.version
  if(act==='buzz')phoneBuzz(ps.findIndex(p=>p.id===me))
- else if(!['read','create','incorrect','award','continue'].includes(act))tone()
+ else if(!['read','create','sketch','incorrect','award','continue'].includes(act))tone()
  const adminView=new URLSearchParams(location.search).has('admin')
  async function send(action:string,data:Record<string,unknown>={}){
- const res=await fetch('/api/game',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView,act:action,epoch:g.epoch,spin:g.spin,...data,...(session.proof?{memoryOnly:true,sessionProof:session.proof}:{})}),signal:AbortSignal.timeout(8000)})
+ const res=await fetch('/api/game',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView,phoneView:new URLSearchParams(location.search).has('room'),act:action,epoch:g.epoch,spin:g.spin,...data,...(session.proof?{memoryOnly:true,sessionProof:session.proof}:{})}),signal:AbortSignal.timeout(8000)})
  const reply=await res.json() as {now:number,error?:string,host:boolean,rev:number,g:Game,me:string,sessionProof?:string}
  if(!res.ok&&!reply.error)throw Error('Server unavailable')
  return reply

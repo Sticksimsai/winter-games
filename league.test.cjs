@@ -42,17 +42,12 @@ assert.equal(new Set(sounds.map(x=>[x.base,x.voice,...x.riff].join(','))).size,2
  assert.equal(dots.board.closedBoxes,2)
  assert.equal(dots.board.points[0],2)
  assert.equal(current(dots.board),'a')
- const market=session('market')
- move(market,0,3)
- assert.deepEqual(market.board.lastRoll,{side:0,value:3})
- assert.equal(market.board.cells[3],0)
- move(market,0,3)
- assert.deepEqual(market.board.points,[5,-2])
- console.log('Draw, double box, teammate rotation and Market Dash roll and rent passed')
+ console.log('Draw, double box and teammate rotation passed')
+
 }
 const hostCode=crypto.randomUUID()
 const env={AMIN_ADMIN:hostCode}
-const api=load('app/api/game/route.ts',{'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
+const api=load('app/api/game/route.ts',{'./party':load('app/api/game/party.ts',{'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
 let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
 let cookie=''
 async function call(act,key=host,data={}){
@@ -121,6 +116,87 @@ assert.equal(replayBuzz.g.buzzNumber,2)
 assert.equal(replayBuzz.g.session.passed,0)
 assert.equal(replayBuzz.g.session.submitted.length,0)
 await call('close',host,{epoch:replayBuzz.g.epoch})
+const phone=async key=>(await call('read',key,{phoneView:true})).g.session.party
+for(const kind of ['charades','draw']){
+ const epoch=await start(kind)
+ const view=(await call('read',host,{adminView:true})).g
+ assert.ok(!('vault' in view))
+ const secret=(await phone(a)).secret
+ assert.ok(secret)
+ assert.equal(view.session.party.secret,undefined)
+ assert.equal((await phone(b)).secret,undefined)
+ assert.equal((await call('read',a)).g.session.party.secret,undefined)
+ assert.ok((await call('buzz',a,{epoch})).error)
+ assert.ok((await call('reveal',b,{epoch})).error)
+ if(kind==='draw'){
+ const ink=[{color:1,points:[4,121231]}]
+ assert.ok((await call('sketch',b,{epoch,ink,index:1})).error)
+ assert.deepEqual((await call('sketch',a,{epoch,ink,index:1})).g.session.party.ink,ink)
+ assert.deepEqual((await phone(b)).ink,ink)
+ assert.ok((await call('sketch',a,{epoch,ink:[],index:1})).error)
+ }
+ assert.equal((await call('buzz',b,{epoch})).g.winner,'2')
+ assert.equal((await call('reveal',host,{epoch})).g.session.party.secret,secret)
+ const next=(await call('replay',host,{epoch})).g
+ assert.ok((await phone(b)).secret)
+ assert.notEqual((await phone(b)).secret,secret)
+ assert.ok(!(await phone(a)).secret)
+ assert.ok((await call('buzz',a,{epoch})).error)
+ await call('close',host,{epoch:next.epoch})
+}
+for(const win of [true,false]){
+ const epoch=await start('hang')
+ const word=JSON.parse(row.data).vault.word
+ let p=await phone(a)
+ assert.ok(!p.secret)
+ const letters=win?[...new Set(word)]:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(l=>!word.includes(l)).slice(0,6)
+ for(const letter of letters){
+ const turn={epoch,letter,index:p.letters.length}
+ assert.ok((await call('letter',[b,a][p.turn],turn)).error)
+ const res=await call('letter',[a,b][p.turn],turn)
+ p=res.g.session.party
+ }
+ assert.equal(p.secret,word)
+ assert.equal(!!p.solver,win)
+ assert.equal(p.misses,win?0:6)
+ await call('close',host,{epoch})
+}
+{
+ const {total,topHands}=load('app/game.ts')
+ assert.equal(total([0,13,9]),12)
+ assert.equal(total([0,12]),21)
+ assert.deepEqual(topHands([{id:'A',cards:[9,10,11]},{id:'B',cards:[0,10]},{id:'C',cards:[13,12]}]),['B','C'])
+ const epoch=await start('cards')
+ const read=async()=>(await call('read',host,{adminView:true})).g
+ const game=await read()
+ assert.ok(!('vault' in game))
+ for(const [i,key] of [a,b].entries()){
+ const hands=(await phone(key)).hands
+ assert.ok(hands[i].cards.every(n=>n>=0))
+ if((await read()).open){
+ assert.ok(hands[1-i].cards.every(n=>n===-1))
+ assert.ok((await read()).session.party.hands.every(h=>h.cards.every(n=>n===-1)))
+ }
+ if(hands[i].done)continue
+ let index=2
+ if(!i){
+ const h=(await call('hit',key,{epoch,index,phoneView:true})).g.session.party.hands[i]
+ assert.equal(h.cards.length,3)
+ assert.ok((await call('hit',key,{epoch,index})).error)
+ if(h.done)continue
+ index++
+ }
+ assert.ok(!(await call('stand',key,{epoch,index})).error)
+ }
+ const end=await read()
+ assert.ok(!end.open)
+ const cards=end.session.party.hands.flatMap(h=>h.cards)
+ assert.ok(cards.every(n=>n>=0))
+ assert.equal(new Set(cards).size,cards.length)
+ assert.equal(end.round,1)
+ await call('close',host,{epoch})
+}
+console.log('Secret roles, sketch permissions, buzzers, Hangman and private card dealing passed')
 const gridEpoch=await start('grid')
 const play=(key,moves,index,epoch=gridEpoch)=>call('move',key,{moves,index,epoch})
 assert.ok((await play(b,0,0)).error)
@@ -146,7 +222,7 @@ assert.equal((await call('read')).g.finale,false)
 Date.now=now
 assert.equal((await call('resume')).g.finale,false)
 await call('undo',host,{match:paid.history[0].id})
-for(const kind of ['dots','market']){
+for(const kind of ['dots']){
  const e=await start(kind)
  let board=(await call('read')).g.session.board
  for(let m=0;m<12;m++){
@@ -163,7 +239,7 @@ for(const kind of ['dots','market']){
  assert.equal(replayed.session.board.moves,0)
  await call('close',host,{epoch:replayed.epoch})
 }
-console.log('Buzz order, round awards, podium timeout, turn validation and all three board games passed')
+console.log('Buzz order, round awards, podium timeout, turn validation and both board games passed')
 const textEpoch=await start('text')
 assert.ok((await call('buzz',a,{epoch:textEpoch})).error)
 const post={epoch:textEpoch,answer:'a private answer'}

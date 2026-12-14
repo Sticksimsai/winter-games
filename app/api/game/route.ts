@@ -1,11 +1,12 @@
+import {Room,prepare,playParty,visibleParty,freshPrompt} from './party'
 import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
 import {eq,and} from 'drizzle-orm'
 import {env} from 'cloudflare:workers'
-import {newBoard,current,move,initial,Game,standings,Outcome,PlayKind} from '../../game'
+import {newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -28,12 +29,14 @@ export async function POST(req:Request){
  if(b.returnProof===true)sessionProof=value
  else headers.set('Set-Cookie','amin_session='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(host?43200:0))
  }
+ const config=env as unknown as {ANTHROPIC_API_KEY?:string,ANTHROPIC_MODEL?:string}
+ let suggestion:Promise<string|undefined>|undefined
  const db=getDb()
  const passive=['read','login','logout'].includes(act)
  for(let i=0;i<8;i++){
  const [r]=await db.select().from(rooms).where(eq(rooms.id,id))
  if(!r){await db.insert(rooms).values({id,owner:'league',data:JSON.stringify(initial),rev:0}).onConflictDoNothing();continue}
- const g:Game & {rosterVersion?:number}=JSON.parse(r.data)
+ const g:Room & {rosterVersion?:number}=JSON.parse(r.data)
  // Replace only the untouched, unpaired demo league. Never reset a live game.
  const roster=(env as unknown as {AMIN_ROSTER?:string}).AMIN_ROSTER?.split(',').map(n=>n.trim())
  const seed=roster?.length===12 && !g.history.length && !g.spin && !g.open && !g.winner &&
@@ -47,6 +50,8 @@ export async function POST(req:Request){
  g.rosterVersion=12
  }
  if(g.finale&&(!g.finalUntil||g.finalUntil<=Date.now())){g.finale=false;delete g.finalUntil}
+ const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
+ if(expired){g.open=false;g.session!.stopped=true}
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
  function reset(){g.finale=false;delete g.finalUntil;delete g.award;delete g.session;g.epoch++;g.open=false;g.winner=''}
@@ -71,6 +76,8 @@ export async function POST(req:Request){
  if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
  delete mine.key
  if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
+ }else if(['letter','sketch','hit','stand'].includes(act)){
+ if(!mine||!g.session?.party||!g.open||g.epoch!==b.epoch||!g.session.ids.includes(mine.id)||!playParty(g,mine.id,act,b))return err('That move is no longer available')
  }else if(act==='move'){
  const s=g.session,board=s?.board
  if(!mine||!s||!board||!g.open||s.stopped||Date.now()>=s.ends||g.epoch!==b.epoch||board.moves!==b.moves||current(board)!==mine.id||!move(s,b.index))return err('Move unavailable')
@@ -79,14 +86,14 @@ export async function POST(req:Request){
  const session=g.session
  if(!mine||!session||!session.ids.includes(mine.id)||!g.open||g.epoch!==b.epoch||Date.now()>=session.ends)return err('Round closed')
  if(act==='buzz'){
- if(session.kind!=='buzz')return err('No buzzer this round')
+ if(!usesBuzz(session.kind)||mine.id===session.party?.lead)return err('No buzzer this round')
  if(session.submitted.includes(mine.id))return err('Already buzzed')
  session.submitted.push(mine.id)
  if(!g.winner)g.winner=mine.id
- if(session.submitted.length===session.ids.length){g.open=false;session.stopped=true}
+ if(session.submitted.length===session.ids.length-(session.party?.lead?1:0)){g.open=false;session.stopped=true}
  }else{
  const answer=typeof b.answer==='string'?b.answer.trim():''
- if(session.board||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
+ if(session.board||session.party||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
  if(session.submitted.includes(mine.id))return err('Answer already submitted')
  session.answers[mine.id]=answer
  session.submitted.push(mine.id)
@@ -99,9 +106,14 @@ export async function POST(req:Request){
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
  case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
  case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
+ case 'reveal':{
+ const s=g.session
+ if(!s?.party?.lead||b.epoch!==g.epoch)return err('No clue available')
+ s.party.revealed=true;g.open=false;s.stopped=true;break
+ }
  case 'incorrect':{
  const s=g.session
- if(!s||s.kind!=='buzz'||b.epoch!==g.epoch||!pid||pid!==s.submitted[s.passed||0])return err('The queue changed')
+ if(!s||!usesBuzz(s.kind)||b.epoch!==g.epoch||!pid||pid!==s.submitted[s.passed||0])return err('The queue changed')
  s.passed=(s.passed||0)+1
  g.winner=s.submitted[s.passed]||''
  break
@@ -114,9 +126,9 @@ export async function POST(req:Request){
  if(active&&b.epoch!==g.epoch)return err('The round has changed')
  if(act==='award'){
  if(!active||!active.ids.includes(pid)&&pid!=='draw')return err('Select a player in this round')
- if(active.kind==='buzz'&&pid!=='draw'&&pid!==active.submitted[active.passed||0])return err('Judge the current buzzer first')
+ if(usesBuzz(active.kind)&&pid!=='draw'&&pid!==active.submitted[active.passed||0])return err('Judge the current buzzer first')
  const winners=named?g.teams.find(t=>t.includes(pid)):[pid]
- b.results=Object.fromEntries(active.ids.map(id=>[id,pid==='draw'?'D':winners?.includes(id)?'W':'L'])) as Record<string,Outcome>
+ b.results=Object.fromEntries(active.ids.filter(id=>named||id!==active.party?.lead).map(id=>[id,pid==='draw'?'D':winners?.includes(id)?'W':'L'])) as Record<string,Outcome>
  }
  if(active&&Object.keys(b.results||{}).some(id=>!active.ids.includes(id)))return err('Only active players can score')
  if(g.round!==b.round)return err('Round changed. Reopen the result form.')
@@ -124,10 +136,11 @@ export async function POST(req:Request){
  const entries=Object.entries(b.results||{})
  if(!entries.length||entries.some(([id,v])=>!ps.some(x=>x.id===id)||!['W','D','L'].includes(v)))return err('Choose valid results')
  g.history.push({id:crypto.randomUUID(),round:g.round,results:b.results})
+ const solution=active?.party?.lead?g.vault?.word:undefined
  g.round++;reset()
  if(active){
  const label=pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
- g.award={label:act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!',until:Date.now()+11000}
+ g.award={label:(act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!')+(solution?' · '+solution:''),until:Date.now()+11000}
  g.mode=2
  }else{delete g.buzzNumber;delete g.names;clear();g.mode=0}
  break
@@ -159,25 +172,33 @@ export async function POST(req:Request){
  g.mode=1;reset();break
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
- if(!['buzz','text','choice','grid','dots','market'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
  const sides=named?g.teams:b.ids.map(id=>[id])
- const mini=['grid','dots','market'].includes(b.kind)
- if(mini&&(sides.length<2||sides.length>(b.kind==='market'?4:2)))return err('Check the number of sides')
+ const mini=['grid','dots'].includes(b.kind)
+ if(['charades','draw','cards'].includes(b.kind)&&b.ids.length<2)return err('Select at least two players')
+ if(mini&&sides.length!==2)return err('Check the number of sides')
  reset();g.mode=2;g.open=true
  if(b.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  g.session={board:mini?newBoard(sides):undefined,kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
+ const useAI=b.ai===true&&['charades','draw','hang'].includes(b.kind)
+ if(useAI)suggestion??=freshPrompt(b.kind,config)
+ prepare(g,g.session,await suggestion)
+ g.session.ends=Date.now()+1000*b.duration
  break
  }
  case 'stop':if(g.session&&b.epoch===g.epoch){g.session.stopped=true;g.open=false}break
  case 'replay':{
  if(!g.session||b.epoch!==g.epoch)return err('Game changed')
  const session=g.session
- reset();g.open=true;g.session={...session,passed:0,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
+ reset();g.open=true;g.session={...session,party:undefined,passed:0,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
+ if(session.party?.ai)suggestion??=freshPrompt(session.kind,config)
+ prepare(g,g.session,await suggestion)
+ g.session.ends=Date.now()+1000*session.duration
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
@@ -195,12 +216,14 @@ export async function POST(req:Request){
  default:return err('Unknown action')
  }}
  standings(g)
- const changed=!passive||seed||extend
+ const changed=!passive||seed||extend||expired
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
  const session=g.session
  const answers=host&&b.adminView?session?.answers:mine&&session?.answers[mine.id]?{[mine.id]:session.answers[mine.id]}:{}
  const now=Date.now()
- return Response.json({now,sessionProof,g:{...g,open:!!session&&g.open&&now<session.ends,session:session?{...session,answers}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ const {vault,...publicGame}=g
+ const party=session?visibleParty(session,vault,b.phoneView&&!b.adminView?mine?.id||'':'',!!session.stopped||now>=session.ends):undefined
+ return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }
