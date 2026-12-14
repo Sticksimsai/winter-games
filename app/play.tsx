@@ -1,0 +1,81 @@
+import {useState,useEffect} from 'react'
+import {BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap} from 'lucide-react'
+import {Face} from './art'
+import {Game,Player,PlayKind} from './game'
+import {Confetti} from './festive'
+type Props={g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
+const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid]] as const
+const letters=['A','B','C','D']
+function Setup({g,go,online}:Props){
+ const [kind,pick]=useState<PlayKind>('buzz'),[duration,time]=useState('30'),[excluded,skip]=useState<string[]>([])
+ const paired=g.players.filter(p=>p.key)
+ const ids=paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
+ return <form className="setup" onSubmit={e=>{
+ e.preventDefault()
+ const fields=new FormData(e.currentTarget)
+ go('start',{ids,kind,duration:Number(duration),question:fields.get('question'),options:letters.map(l=>fields.get(l)||'')})
+ }}>
+ <h2>Start a game</h2>
+ <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} aria-pressed={kind===id} onClick={()=>pick(id)}><Icon/>{label}</button>)}</div>
+ <label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>
+ {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
+ <label>Round time in seconds<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max="300" required value={duration} onChange={e=>time(e.target.value)}/></label>
+ <b>Players · {ids.length} selected</b>
+ {paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
+ <button className="yellow" disabled={!ids.length||!online}><Gamepad2/>Start game</button>
+ </form>
+}
+function People({players,g,host}:{players:Player[],g:Game,host:boolean}){
+ const s=g.session
+ return <div className="roster"><b>{players.length} {players.length===1?'player':'players'} {s?'in this game':'in the waiting room'}</b>
+ <div className="people">{players.map(p=>{
+ const reply=s?.answers[p.id]
+ return <div key={p.id} className={g.winner===p.id||s?.submitted.includes(p.id)?'answered':''}><Face n={p.face}/><span>{p.name}{host&&reply&&<small>{reply}</small>}</span>{(g.winner===p.id||s?.submitted.includes(p.id))&&<Check/>}</div>
+ })}</div></div>
+}
+export function Play(props:Props){
+ const {g,self,host,go,online,offset}=props,s=g.session
+ const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
+ useEffect(()=>{
+ if(!s||s.stopped)return
+ const t=setInterval(()=>tick(Date.now()),200)
+ return()=>clearInterval(t)
+ },[s?.ends,s?.stopped])
+ const joined=g.players.filter(p=>p.key)
+ if(!s&&host)return <Setup {...props}/>
+ const playing=joined.filter(p=>!s||s.ids.includes(p.id))
+ if(!s||self&&!s.ids.includes(self.id))return <section className="play lobby">
+ <div className="emblem">{self?<Face n={self.face}/>:<Hourglass size={52}/>}</div>
+ <h2>{self?'You’re in, '+self.name+'!':'Waiting room'}</h2>
+ <p>{!online?'Reconnecting…':s?'You’re sitting out this game. Wait for the next one.':'Waiting for the host to start the game…'}</p>
+ <People players={playing} g={g} host={false}/>
+ {self&&<button className="flat" onClick={()=>go('leave')}>Switch player</button>}
+ </section>
+ const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)
+ const ended=!!s.stopped||!seconds||!g.open
+ const winner=g.players.find(p=>p.id===g.winner)
+ const answer=self?s.answers[self.id]:undefined
+ const disabled=ended||!online||busy||!!answer
+ async function send(value?:string){
+ if(disabled)return
+ lock(true)
+ try{await go(value===undefined?'buzz':'answer',{answer:value})}finally{lock(false)}
+ }
+ return <section className="play">
+ {self&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
+ <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
+ <div className="track"><div style={{width:ended?0:Math.min(100,100*ms/(s.duration*1000))+'%'}}/></div>
+ <h2>{s.question||({buzz:'Who’s fastest?',text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
+ {!online&&<p role="alert">Reconnecting…</p>}
+ {winner?<div className="victor"><Confetti/><Face n={winner.face}/><h2>{winner.id===self?.id?'You buzzed first!':winner.name+' buzzed first!'}</h2></div>
+ :s.kind==='buzz'?self&&!ended?<button className="strike" disabled={disabled} onClick={()=>send()}><Zap fill="white"/>BUZZ!</button>:<div className="identity"><BellRing/>{ended?'No buzz this time':'Buzzers open'}</div>
+ :<>
+ {s.kind==='choice'&&<div className="options">{letters.map((l,i)=><button key={l} className={'pick'+i} disabled={!self||disabled} aria-pressed={answer===l} onClick={()=>send(l)}><b>{l}</b>{s.options[i]&&<span>{s.options[i]}</span>}</button>)}</div>}
+ {s.kind==='text'&&self&&!ended&&!answer&&<form className="reply" onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get('answer')).trim();if(v)send(v)}}><input name="answer" required maxLength={140} aria-label="Your answer" placeholder="Your answer" autoComplete="off"/><button disabled={disabled} className="yellow">Send answer</button></form>}
+ {self?<p role="status">{answer?'Answer locked in · '+answer:ended?'No answer submitted':s.kind==='choice'?'Tap once to lock in your choice.':''}</p>:<b>{s.submitted.length} of {playing.length} answered</b>}
+ </>}
+ {host&&<div className="actions">{!ended?<button className="red" onClick={()=>go('stop')}>End round</button>:<><button onClick={()=>go('replay')}>Play again</button><button className="yellow" onClick={()=>go('close')}>New game</button></>}</div>}
+ {ended&&self&&<p>Waiting for the host…</p>}
+ <People players={playing} g={g} host={host}/>
+ </section>
+}

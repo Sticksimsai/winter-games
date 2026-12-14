@@ -5,8 +5,9 @@ import {Face,Snow} from './art'
 import {initial,Player,Game} from './game'
 import {Night,Meter,Confetti,Reactions,icons as emojis} from './festive'
 import {League,Results} from './league'
+import {Play} from './play'
 import qr from './qr'
-const labels=['League table','Team wheel','Buzzers'],icons=[ChartNoAxesColumn,Disc3,BellRing]
+const labels=['League table','Team wheel','Games'],icons=[ChartNoAxesColumn,Disc3,BellRing]
 function QR({url}:{url:string}){
  const path=useMemo(()=>{if(!url)return '';const q=qr(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:5,margin:17,scalable:true})},[url])
  return <div className="qr" dangerouslySetInnerHTML={{__html:path}}/>
@@ -22,7 +23,7 @@ function Wheel({g,go,host}:{g:Game,go:(s:string)=>void,host:boolean}){
  <div className="teams">{g.teams.map((t,i)=><div key={i}><b>{i?'Snow':'Holly'}</b><br/>{t.filter(x=>!busy||x!==g.pick).map(x=>g.players.find(p=>p.id===x)?.name).join(', ')||'—'}</div>)}</div></div>
 }
 export default function Page(){
- const [g,set]=useState<Game>({...initial,players:[]}),[me,identify]=useState(''),[role,roleSet]=useState('watch'),[admin,grant]=useState(false),[online,live]=useState(false),[url,link]=useState(''),[modal,show]=useState(''),[name,rename]=useState(''),[face,change]=useState(0),[pid,select]=useState(''),[notice,msg]=useState(''),[sound,mute]=useState(true),[tv,full]=useState(false)
+ const [g,set]=useState<Game>({...initial,players:[]}),[me,identify]=useState(''),[role,roleSet]=useState('loading'),[offset,sync]=useState(0),[admin,grant]=useState(false),[online,live]=useState(false),[url,link]=useState(''),[modal,show]=useState(''),[name,rename]=useState(''),[face,change]=useState(0),[pid,select]=useState(''),[notice,msg]=useState(''),[sound,mute]=useState(true),[tv,full]=useState(false)
  const enabled=useRef(sound);enabled.current=sound;const ctx=useRef({id:'',key:'',rev:-1}),audio=useRef<AudioContext|null>(null),timer=useRef(0)
  const host=role==='admin'&&admin,phone=role==='phone',ps=g.players,ranked=[...ps].sort((a,b)=>b.score-a.score),winner=ps.find(x=>x.id===g.winner),self=ps.find(x=>x.id===me),selected=ps.find(x=>x.id===pid)
  function notify(s:string){msg(s);clearTimeout(timer.current);timer.current=window.setTimeout(()=>msg(''),2800)}
@@ -31,11 +32,12 @@ export default function Page(){
  const c=ctx.current
  if(act!=='read'&&act!=='create')tone(act==='buzz'?240:620)
  try{
- const res=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,act,epoch:g.epoch,spin:g.spin,...extra}),signal:AbortSignal.timeout(8000)})
- const r=await res.json() as {error?:string,host:boolean,rev:number,g:Game,me:string}
+ const at=Date.now()
+ const res=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView:new URLSearchParams(location.search).has('admin'),act,epoch:g.epoch,spin:g.spin,...extra}),signal:AbortSignal.timeout(8000)})
+ const r=await res.json() as {now:number,error?:string,host:boolean,rev:number,g:Game,me:string}
  if(r.error){notify(r.error);return}
- live(true);grant(r.host);if(act==='record')notify('Results saved');if(act==='logout')location.assign('/')
- if(r.rev>c.rev){c.rev=r.rev;set(r.g);identify(r.me)}
+ live(true);grant(r.host);if(act==='start')notify('Game started');if(act==='record')notify('Results saved');if(act==='logout')location.assign('/')
+ if(r.rev>c.rev||act==='login'){if(r.now)sync(r.now-(at+Date.now())/2);c.rev=r.rev;set(r.g);identify(r.me)}
  if(act!=='read'&&act!=='create')show('')
  }catch{live(false);if(act!=='read')notify('Connection lost. Try again.')}
  }
@@ -60,7 +62,7 @@ export default function Page(){
  return()=>document.removeEventListener('fullscreenchange',changed)
  },[])
  useEffect(()=>{
- if(!tv||!navigator.wakeLock)return
+ if(!(tv||phone&&self)||!navigator.wakeLock)return
  let active=true,lock:WakeLockSentinel|undefined
  async function keep(){
  if(document.hidden||!active||lock&&!lock.released)return
@@ -68,7 +70,7 @@ export default function Page(){
  }
  keep();document.addEventListener('visibilitychange',keep)
  return()=>{active=false;document.removeEventListener('visibilitychange',keep);lock?.release()}
- },[tv])
+ },[tv,phone,me])
  function screen(){
  if(document.fullscreenElement)document.exitFullscreen()
  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>notify('Use your browser’s full screen option.'))
@@ -87,14 +89,15 @@ export default function Page(){
  },[g.players,g.mode])
  const cheers=phone&&self?<div className="cheer"><span>Cheer on TV</span>{emojis.map((e,i)=><button key={e} onClick={()=>go('cheer',{face:i})}>{e}</button>)}</div>:null
  const scores=<League tv={tv} players={ranked} admin={host} edit={edit}/>
- const buzzer=<div className="buzz">{winner?<><Confetti/><Face n={winner.face}/><h1>{winner.name} buzzed first!</h1>{host&&<><button className="red" onClick={()=>show('Record results')}>Record results</button><button onClick={()=>go('open')}>Reopen buzzers</button></>}</>:phone?<button className="pad" disabled={!online||!g.open} onClick={()=>go('buzz')}>{g.open?'BUZZ!':'Wait…'}</button>:<><div className={g.open?"beacon active":"beacon"}><BellRing size={80}/></div><h1>{g.open?'Buzzers open!':'Ready to buzz?'}</h1><p>{ps.filter(p=>p.key).length} phones paired</p>{host&&<button className="red" onClick={()=>go(g.open?'close':'open')}>{g.open?'Close buzzers':'Open buzzers'}</button>}</>}</div>
+ const game=<Play key={g.epoch} g={g} self={phone?self:undefined} host={host} go={go} online={online} offset={offset}/>
+ if(role==='loading')return <div className="connecting">The Amin Games</div>
  return <div className={tv?'tv':''}>
  <Night/><Reactions items={g.cheers}/><header><div className="bar"><div className="brand"><Gift fill="#ffcc39" size={39}/><span>The Amin <em>Games</em></span></div>
- {host&&<nav>{labels.map((s,i)=>{const Icon=icons[i];return <button key={s} className={g.mode===i?'active':''} onClick={()=>go('mode',{mode:i})}><Icon/>{s}</button>})}</nav>}
+ {host&&<nav>{labels.map((s,i)=>{const Icon=icons[i];return <button key={s} className={g.mode===i?'active':''} onClick={()=>{if(i!==g.mode&&(!g.session||window.confirm('Leave this game and clear its answers?')))go('mode',{mode:i})}}><Icon/>{s}</button>})}</nav>}
  <div className="row">{!phone&&!tv&&<a href={host?'/':'/?admin'}><ShieldCheck/>{host?'Public view':'Admin'}</a>}<button className="icon" aria-label="Toggle sound" onClick={()=>{mute(!sound);tone()}}>{sound?<Volume2/>:<VolumeX/>}</button>{!phone&&(tv?<><button onClick={screen}><Maximize/>{expanded?'Window':'Full screen'}</button><a href="/">Exit TV</a></>:<button onClick={()=>show('TV mode')}><Monitor/>TV mode</button>)}</div></div></header>
-  {role==='admin'&&!host?<section className="panel join"><ShieldCheck size={48}/><h2>Admin portal</h2><form onSubmit={e=>{e.preventDefault();go('login',{code:String(new FormData(e.currentTarget).get('code')).trim()})}}><input type="password" name="code" placeholder="Admin code" aria-label="Admin code" autoComplete="current-password" required/><button className="yellow">Sign in</button></form><a href="/">View live table</a></section>:phone&&!self?<section className="panel join"><h1>Join the game</h1>{ps.some(p=>!p.key)&&<><p>Pick your player</p>{ps.filter(p=>!p.key).map(p=><button key={p.id} onClick={()=>go('claim',{pid:p.id})}><Face n={p.face}/>{p.name}</button>)}</>}<p>New player</p>{form}</section>:
- <main><div className="title"><h1><Trophy fill="#ffce44"/>{labels[g.mode]}</h1><span className="round">Round {g.round}</span><div className="row">{host&&<><button className="yellow" disabled={!ps.length} onClick={()=>show('Record results')}>Record results</button><button className="red" onClick={()=>edit()}><Plus/>Add player</button><button className="icon" aria-label="Game settings" onClick={()=>show('Game settings')}><Settings/></button></>}{!phone&&!tv&&!host&&<a className="phoneJoin" href={url}><Smartphone size={17}/>Join on phone</a>}{phone&&self&&<><Face n={self.face}/>{self.name}</>}</div></div>
- {cheers}<div className={phone?"grid mobileplay":"grid"}><section className={"panel board"+(host?"":" view")} key={g.mode}>{g.mode===0?scores:g.mode===1?<Wheel g={g} host={host} go={go}/>:buzzer}</section>
+  {role==='admin'&&!host?<section className="panel join"><ShieldCheck size={48}/><h2>Admin portal</h2><form onSubmit={e=>{e.preventDefault();go('login',{code:String(new FormData(e.currentTarget).get('code')).trim()})}}><input type="password" name="code" placeholder="Admin code" aria-label="Admin code" autoComplete="current-password" required/><button className="yellow">Sign in</button></form><a href="/">View live table</a></section>:phone&&ctx.current.rev<0?<div className="connecting">Connecting…</div>:phone&&!self?<section className="panel join"><h1>Join the game</h1>{ps.some(p=>!p.key)&&<><p>Pick your player</p>{ps.filter(p=>!p.key).map(p=><button key={p.id} onClick={()=>go('claim',{pid:p.id})}><Face n={p.face}/>{p.name}</button>)}</>}<p>New player</p>{form}</section>:phone?<main className="controller"><div className="roundline"><span>{g.session?'Round '+g.round:'Waiting room'}</span><b>{online?'Connected':'Reconnecting…'}</b></div><div className="panel">{game}</div>{cheers}</main>:
+ <main><div className="title"><h1><Trophy fill="#ffce44"/>{labels[g.mode]}</h1><span className="round">Round {g.round}</span><div className="row">{host&&<><button className="yellow" disabled={!ps.length} onClick={()=>show('Record results')}>Record results</button><button className="red" onClick={()=>edit()}><Plus/>Add player</button><button className="icon" aria-label="Game settings" onClick={()=>show('Game settings')}><Settings/></button></>}{!phone&&!tv&&!host&&<a className="phoneJoin" href={url}><Smartphone size={17}/>Join on phone</a>}</div></div>
+ <div className="grid"><section className={"panel board"+(host?"":" view")} key={g.mode}>{g.mode===0?scores:g.mode===1?<Wheel g={g} host={host} go={go}/>:game}</section>
  {!phone&&<aside className="panel"><div className="status"><i style={{background:online?'#39e6a0':'orange'}}/>{online?'LIVE':'CONNECTING'}</div><h2>Join the game</h2><p>Scan to play on your phone</p><button className="code" onClick={()=>show('Scan to join')} aria-label="Enlarge QR code"><QR url={url}/></button><button className="copy" onClick={()=>copy(url)}><Link2/>Copy join link</button><Snow/></aside>}</div>
  {host&&<footer><div className="row"><button className="flat" disabled={!g.history.length} onClick={()=>{select(g.history.at(-1)!.id);show('Undo last result?')}}><Undo2/>Undo round</button><button className="flat" onClick={()=>show('Reset game')}><RotateCcw/>Reset game</button></div><div className="row"><button className="finish" disabled={!ps.length} onClick={()=>go('finale')}><Flag/>Show winners</button><button className="finish" onClick={()=>go('logout')}>Sign out</button></div></footer>}
  </main>}

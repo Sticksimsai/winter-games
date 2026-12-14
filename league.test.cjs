@@ -29,9 +29,39 @@ assert.equal(g.players[2].form.length,1)
 assert.equal(g.players[3].form.length,0)
 assert.equal((await call('undo',host,{match:g.history[0].id})).g.players[0].score,0)
 await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
-const {epoch}=(await call('open')).g
+const settings={kind:'buzz',duration:30,question:'Ready?',ids:['1','2'],epoch:(await call('read')).g.epoch}
+assert.ok((await call('start',a,settings)).error)
+const {epoch}=(await call('start',host,settings)).g
 assert.equal((await Promise.all([call('buzz',a,{epoch}),call('buzz',b,{epoch})])).filter(r=>r.error).length,1)
 assert.equal((await call('read')).g.players[1].score,0)
+assert.ok((await call('read')).g.winner)
+await call('close',host,{epoch})
+async function start(kind,ids=settings.ids){
+ return (await call('start',host,{...settings,kind,ids,epoch:(await call('read')).g.epoch,options:['a','b','c','d']})).g.epoch
+}
+const textEpoch=await start('text')
+assert.ok((await call('buzz',a,{epoch:textEpoch})).error)
+const post={epoch:textEpoch,answer:'a private answer'}
+assert.equal((await call('answer',a,post)).g.session.answers['1'],post.answer)
+assert.ok((await call('answer',a,post)).error)
+assert.ok(!JSON.stringify(await call('read',b)).includes(post.answer))
+assert.equal((await call('read',host,{adminView:true})).g.session.answers['1'],post.answer)
+await call('stop',host,{epoch:textEpoch})
+assert.ok((await call('answer',b,post)).error)
+await call('close',host,{epoch:textEpoch})
+const choice=await start('choice',['1'])
+assert.ok((await call('answer',b,{epoch:choice,answer:'A'})).error)
+assert.ok((await call('answer',a,{epoch:choice,answer:'E'})).error)
+assert.equal((await call('answer',a,{epoch:choice,answer:'C'})).g.open,false)
+const replay=(await call('replay',host,{epoch:choice})).g
+assert.ok((await call('answer',a,{epoch:choice,answer:'A'})).error)
+const saved=Date.now
+Date.now=()=>replay.session.ends
+assert.ok((await call('answer',a,{epoch:replay.epoch,answer:'D'})).error)
+Date.now=saved
+await call('close',host,{epoch:replay.epoch})
+assert.equal((await call('leave',b)).me,'')
+console.log('Private text and ABCD submissions, roster checks, replay, timeout and leave passed')
 for(let spin=0;spin<6;spin++)await call('spin',host,{spin})
 assert.equal(new Set((await call('read')).g.teams.flat()).size,6)
 await call('logout')

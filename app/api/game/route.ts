@@ -2,10 +2,10 @@ import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
 import {eq,and} from 'drizzle-orm'
 import {env} from 'cloudflare:workers'
-import {initial,Game,standings,Outcome} from '../../game'
+import {initial,Game,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string}
+ const b=await req.json() as {key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -43,7 +43,7 @@ export async function POST(req:Request){
  }
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
- function reset(){g.epoch++;g.open=false;g.winner=''}
+ function reset(){delete g.session;g.epoch++;g.open=false;g.winner=''}
  function clear(){g.teams=[[],[]];g.pick='';g.spin=0}
  if(act==='cheer'){
  if(!mine||![0,1,2,3].includes(b.face))return err('Join to cheer')
@@ -59,11 +59,26 @@ export async function POST(req:Request){
  }else if(act==='claim'){
  if(!p||p.key||mine)return err('Player unavailable')
  p.key=key
- }else if(act==='buzz'){
- if(!mine||!g.open||g.epoch!==b.epoch)return err('Buzzers closed')
- g.winner=mine.id;g.open=false
+ }else if(act==='leave'){
+ if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
+ delete mine.key
+ }else if(act==='buzz'||act==='answer'){
+ const session=g.session
+ if(!mine||!session||!session.ids.includes(mine.id)||!g.open||g.epoch!==b.epoch||Date.now()>=session.ends)return err('Round closed')
+ if(act==='buzz'){
+ if(session.kind!=='buzz')return err('No buzzer this round')
+ g.winner=mine.id;g.open=false;session.stopped=true
+ }else{
+ const answer=typeof b.answer==='string'?b.answer.trim():''
+ if(session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
+ if(session.submitted.includes(mine.id))return err('Answer already submitted')
+ session.answers[mine.id]=answer
+ session.submitted.push(mine.id)
+ if(session.submitted.length===session.ids.length){session.stopped=true;g.open=false}
+ }
  }else if(!passive){
  if(!host)return err('Only the host can do that')
+ if(g.session?.ids.includes(pid)&&['remove','release'].includes(act))return err('Finish the game before removing a player')
  switch(act){
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
  case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();clear();break
@@ -83,8 +98,25 @@ export async function POST(req:Request){
  case 'finale':g.finale=true;g.mode=0;reset();break
  case 'resume':g.finale=false;break
  case 'mode':if([0,1,2].includes(b.mode)){g.mode=b.mode;if(g.mode!==2)reset()}break
- case 'open':reset();g.open=true;break
- case 'close':reset();break
+ case 'start':{
+ if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
+ if(!['buzz','text','choice'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
+ if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
+ const options=b.kind==='choice'?b.options:[]
+ if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
+ reset();g.mode=2;g.open=true
+ g.session={kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
+ break
+ }
+ case 'stop':if(g.session&&b.epoch===g.epoch){g.session.stopped=true;g.open=false}break
+ case 'replay':{
+ if(!g.session||b.epoch!==g.epoch)return err('Game changed')
+ const session=g.session
+ reset();g.open=true;g.session={...session,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
+ break
+ }
+ case 'close':if(b.epoch===g.epoch)reset();break
  case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>x.score=0);g.finale=false;g.history=[];g.round=1;clear();reset();break
  case 'clear':clear();break
  case 'spin':{const pool=ps.filter(x=>!g.teams.flat().includes(x.id));if(!pool.length||g.spin!==b.spin)return err('Draw already updated');g.pick=pool[Math.floor(Math.random()*pool.length)].id;g.spin++;g.teams[(g.spin-1)%2].push(g.pick);break}
@@ -93,7 +125,10 @@ export async function POST(req:Request){
  standings(g)
  const changed=!passive||seed||extend
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
- return Response.json({g:{...g,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ const session=g.session
+ const answers=host&&b.adminView?session?.answers:mine&&session?.answers[mine.id]?{[mine.id]:session.answers[mine.id]}:{}
+ const now=Date.now()
+ return Response.json({now,g:{...g,open:!!session&&g.open&&now<session.ends,session:session?{...session,answers}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }
