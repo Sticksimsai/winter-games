@@ -13,9 +13,8 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  }catch{unlock(false)}
  }
  useEffect(()=>{
- window.addEventListener('pointerdown',enable)
- window.addEventListener('keydown',enable)
- return ()=>{window.removeEventListener('pointerdown',enable);window.removeEventListener('keydown',enable);ctx.current?.close();ctx.current=null}
+ window.addEventListener('click',enable)
+ return ()=>{window.removeEventListener('click',enable);ctx.current?.close();ctx.current=null}
  },[])
  function note(freq:number,level=.095,duration=.28,type:OscillatorType='sine',delay=0){
  const a=ctx.current
