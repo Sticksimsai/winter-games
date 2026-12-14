@@ -1,0 +1,101 @@
+import {useEffect,useRef,useState} from 'react'
+import {Users,Timer,Play,Star,Flag} from 'lucide-react'
+import {Face} from './art'
+import {Game,Player,arcade,partyNames} from './game'
+
+const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
+const rules={
+ buzz:['Listen to the question. Tap BUZZ on your phone when you know it.','Wait for your name, then answer aloud. A wrong guess passes the turn to the next player.'],
+ text:['Read the question and type your answer on your phone.','Check it before you send. You get one answer, and the host judges when time is up.'],
+ choice:['Listen to the question and check the four choices.','Tap A, B, C or D on your phone. Your first tap locks in your answer.'],
+ grid:['Crosses go first. On your turn, tap an empty square on your phone.','Line up three marks across, down or diagonally to win.'],
+ dots:['Take turns tapping a gap between two dots to draw a line.','Finish a box to claim it and go again. The most boxes wins.'],
+ charades:['The actor sees a secret clue on their phone. Act it out without speaking.','Everyone else, buzz in and wait for your name before guessing aloud.'],
+ draw:['The artist gets a secret clue. Draw on your phone with no letters or numbers.','Watch the drawing on TV. Buzz in and wait for your name to guess.'],
+ hang:['Take turns choosing a letter on your phone. A hit reveals every matching letter.','Uncover the whole word before six misses or the clock runs out.'],
+ cards:['Check your private hand. Hit to take a card or stand to keep your total.','Aces count as 1 or 11. Face cards are 10. Get closest to 21 without going over.']
+}
+
+function Kick(){
+ return <div className="kickTrack" aria-hidden="true"><svg viewBox="0 0 100 100">
+ <circle cx="50" cy="50" r="46" fill="white" stroke="#121e46" strokeWidth="5"/>
+ <path fill="#13234d" d="M50 30l20 15-8 23H38l-8-23zM32 8l18 9 18-9Q50 1 32 8M5 40l15-12-5 25L6 60zm90 0L80 28l5 25 9 7zM20 85l8-14 17 22zm60 0-8-14-17 22z"/>
+ <path fill="none" stroke="#13234d" strokeWidth="3" d="M50 16v18M16 39l19 8m30 0 19-8M40 64L28 77m32-13 12 13"/>
+ </svg></div>
+}
+export function LobbyShow({players}:{players:Player[]}){
+ const joined=players.filter(p=>p.key)
+ const previous=useRef(joined.map(p=>p.id))
+ const [arrival,pop]=useState<Player>()
+ useEffect(()=>{
+ const fresh=joined.find(p=>!previous.current.includes(p.id))
+ previous.current=joined.map(p=>p.id)
+ if(fresh)pop(fresh)
+ },[players])
+ useEffect(()=>{if(arrival){const t=setTimeout(()=>pop(undefined),3000);return()=>clearTimeout(t)}},[arrival])
+ return <div className="lobbyShow" aria-live="polite">
+ <Kick key={arrival?.id||'welcome'}/>
+ {arrival&&<div className="joinedPop" key={arrival.id}><Face n={arrival.face}/>{arrival.name} joined!<Star fill="#ffcb40"/></div>}
+ </div>
+}
+type Props={notice?:string,g:Game,host:boolean,self?:Player,online:boolean,offset:number,go:(act:string,data?:Record<string,unknown>)=>Promise<void>}
+export function Intro({g,host,self,online,offset,go,notice}:Props){
+ const s=g.session!,at=s.startAt!,teams=!!g.names?.length
+ const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
+ const quiz=['buzz','text','choice'].includes(s.kind)
+ const dialog=useRef<HTMLDialogElement>(null)
+ useEffect(()=>{
+ const el=dialog.current!
+ el.showModal()
+ return()=>el.close()
+ },[])
+ useEffect(()=>{
+ if(!at)return
+ tick(Date.now())
+ const id=setInterval(()=>tick(Date.now()),65)
+ return()=>clearInterval(id)
+ },[at])
+ const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
+ const title=names[s.kind],ids=s.ids
+ const people=ids.map(id=>g.players.find(p=>p.id===id)!)
+ const [one,two]=rules[s.kind]
+ return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
+ <div className="rays" aria-hidden="true"/>
+ {at?<div className="launchPad">
+ <b>{title} · Round {s.leg}</b>
+ <strong key={count} role="status">{count||'GO!'}</strong>
+ <span>{online?'Get ready!':'Reconnecting…'}</span>
+ </div>:<div className="introScene">
+ <Kick/>
+ <div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
+ <h1>{title}</h1>
+ <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per round</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
+ <div className="stageCards">
+ <section className="instructions"><h2>How to play</h2>
+ {[one,two].map((line,i)=><div key={i}><b>{i+1}</b><span>{line}</span></div>)}</section>
+ <section className="lineup"><h2>{teams?'Teams':'Playing this round'}</h2>
+ <div className={'cast'+(ids.length>12?' many':'')}>
+ {people.map((p,i)=>{
+ const side=teams?g.teams.findIndex(t=>t.includes(p.id)):i
+ const label=[teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
+ return <div key={p.id} style={{animationDelay:Math.min(i*65,900)+'ms'}}><Face n={p.face}/><span>{p.name}{self?.id===p.id?' (you)':''}{label&&<small>{label}</small>}</span></div>
+ })}
+ </div></section>
+ </div>
+ {host?<form className="stageControls" onSubmit={async e=>{
+ e.preventDefault()
+ if(busy)return
+ const f=new FormData(e.currentTarget)
+ lock(true)
+ try{await go('countdown',{question:f.get('question')||s.question,options:['A','B','C','D'].map((l,i)=>f.get(l)||s.options[i]||'')})}finally{lock(false)}
+ }}>
+ {quiz&&s.leg!>1&&<details><summary>Add a question or read it aloud</summary>
+ <input name="question" maxLength={200} aria-label="Question" placeholder="Question"/>
+ {s.kind==='choice'&&<div>{['A','B','C','D'].map(l=><input key={l} aria-label={'Choice '+l} name={l} placeholder={l} maxLength={60}/>)}</div>}</details>}
+ <div><button type="button" disabled={busy} onClick={()=>go('close')}>Game menu</button>
+ <button disabled={!online||busy} className="yellow"><Play fill="currentColor"/>Start countdown</button></div>
+ {notice&&<b role="alert">{notice}</b>}{!online&&<b>Reconnecting…</b>}
+ </form>:<b className="onDeck">{!online?'Reconnecting…':self&&!ids.includes(self.id)?'You’re sitting this round out':'Waiting for the host to start…'}</b>}
+ </div>}
+ </dialog>
+}

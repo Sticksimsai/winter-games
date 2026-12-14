@@ -6,7 +6,7 @@ import {env} from 'cloudflare:workers'
 import {newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -50,6 +50,13 @@ export async function POST(req:Request){
  g.rosterVersion=12
  }
  if(g.finale&&(!g.finalUntil||g.finalUntil<=Date.now())){g.finale=false;delete g.finalUntil}
+ // A briefing has no deadline until the host starts the countdown.
+ const pending=g.session
+ const launched=!!(pending?.startAt&&Date.now()>=pending.startAt)
+ if(pending&&launched){
+ delete pending.startAt
+ g.open=!pending.stopped
+ }
  const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
  if(expired){g.open=false;g.session!.stopped=true}
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
@@ -58,6 +65,18 @@ export async function POST(req:Request){
  const named=!!g.names?.length
  const drafted=g.teams.flat()
  function clear(){g.teams=g.names?.length?g.names.map(()=>[]):[[],[]];g.pick='';g.spin=0}
+ function brief(s:NonNullable<Room['session']>,leg:number,rounds:number){
+ s.leg=leg;s.rounds=rounds;s.startAt=0;s.ends=0;g.open=false
+ }
+ async function advance(s:NonNullable<Room['session']>){
+ if(!s.leg||!s.rounds||s.leg>=s.rounds)return
+ const next=g.session={...s,question:'',options:s.kind==='choice'?['','','','']:[],party:undefined,passed:0,board:s.board?newBoard(s.board.sides):undefined,stopped:false,answers:{},submitted:[]}
+ if(s.party?.ai)suggestion??=freshPrompt(s.kind,config)
+ prepare(g,next,await suggestion)
+ brief(next,s.leg+1,s.rounds)
+ if(s.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
+ }
+ if(g.session?.startAt!==undefined&&['award','record','stop','replay','reveal','skip'].includes(act))return err('Wait for the countdown')
  if(act==='cheer'){
  if(!mine||![0,1,2,3].includes(b.face))return err('Join to cheer')
  const at=Date.now()
@@ -103,6 +122,26 @@ export async function POST(req:Request){
  if(!host)return err('Only the host can do that')
  if(g.session?.ids.includes(pid)&&['remove','release'].includes(act))return err('Finish the game before removing a player')
  switch(act){
+ case 'countdown':{
+ const s=g.session
+ if(!s||s.startAt!==0||g.epoch!==b.epoch)return err('Countdown already started')
+ if(['buzz','choice','text'].includes(s.kind)){
+ if(typeof b.question!=='string'||b.question.length>200)return err('Check the question')
+ s.question=b.question.trim()
+ if(s.kind==='choice'){
+ if(!Array.isArray(b.options)||b.options.length!==4||b.options.some(x=>typeof x!=='string'||x.length>60))return err('Check the choices')
+ s.options=b.options
+ }
+ }
+ delete g.award
+ s.startAt=Date.now()+3300;s.ends=s.startAt+1000*s.duration
+ break
+ }
+ case 'skip':{
+ const s=g.session
+ if(!s||g.epoch!==b.epoch)return err('Game changed')
+ reset();await advance(s);break
+ }
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
  case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
  case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
@@ -139,6 +178,7 @@ export async function POST(req:Request){
  const solution=active?.party?.lead?g.vault?.word:undefined
  g.round++;reset()
  if(active){
+ await advance(active)
  const label=pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
  g.award={label:(act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!')+(solution?' · '+solution:''),until:Date.now()+11000}
  g.mode=2
@@ -172,6 +212,7 @@ export async function POST(req:Request){
  g.mode=1;reset();break
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
+ if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
  if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
@@ -189,6 +230,7 @@ export async function POST(req:Request){
  if(useAI)suggestion??=freshPrompt(b.kind,config)
  prepare(g,g.session,await suggestion)
  g.session.ends=Date.now()+1000*b.duration
+ if(b.rounds)brief(g.session,1,b.rounds)
  break
  }
  case 'stop':if(g.session&&b.epoch===g.epoch){g.session.stopped=true;g.open=false}break
@@ -199,6 +241,7 @@ export async function POST(req:Request){
  if(session.party?.ai)suggestion??=freshPrompt(session.kind,config)
  prepare(g,g.session,await suggestion)
  g.session.ends=Date.now()+1000*session.duration
+ if(session.rounds)brief(g.session,session.leg||1,session.rounds)
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
@@ -216,14 +259,15 @@ export async function POST(req:Request){
  default:return err('Unknown action')
  }}
  standings(g)
- const changed=!passive||seed||extend||expired
+ const changed=!passive||seed||extend||expired||launched
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
  const session=g.session
  const answers=host&&b.adminView?session?.answers:mine&&session?.answers[mine.id]?{[mine.id]:session.answers[mine.id]}:{}
  const now=Date.now()
  const {vault,...publicGame}=g
- const party=session?visibleParty(session,vault,b.phoneView&&!b.adminView?mine?.id||'':'',!!session.stopped||now>=session.ends):undefined
- return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ const briefing=session?.startAt!==undefined
+ const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?mine?.id||'':'',!!session.stopped||now>=session.ends):undefined
+ return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }

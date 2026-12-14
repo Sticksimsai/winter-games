@@ -46,7 +46,7 @@ export function BuzzQueue({g,self,go,ended,host}:Props&{ended:boolean,host:boole
  <button disabled={busy} className="miss" onClick={()=>judge('incorrect',current.id)}>✕ Incorrect</button>
  <button disabled={busy} className="hit" onClick={()=>judge('award',current.id)}>✓ Correct · +3</button>
  </div>}
- {host&&ended&&!current&&<div className="actions"><button disabled={busy} onClick={()=>judge('award','draw')}>Draw · +1 each</button><button className="yellow" disabled={busy} onClick={()=>go('close')}>No points</button></div>}
+ {host&&ended&&!current&&<div className="actions"><button disabled={busy} onClick={()=>judge('award','draw')}>Draw · +1 each</button><button className="yellow" disabled={busy} onClick={()=>go('skip')}>No points</button></div>}
  </div>
  <div className="order"><h3>Buzz order <span>{ids.length} / {s.ids.length-(s.party?.lead?1:0)}</span></h3>
  <ol ref={queue}>{ids.map((id,i)=>{

@@ -64,11 +64,24 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  }).catch(()=>unlock(false))
  }
  const s=g.session
+ useEffect(()=>{
+ if(!tv||!ready||s?.startAt===undefined)return
+ if(!s.startAt){
+ if(!g.award||g.award.until<Date.now()+offset)[392,523,659,784].forEach((n,i)=>note(n,.09,.28,'triangle',i*.09))
+ return
+ }
+ const times=[3,2,1,0].map(n=>{
+ const wait=s.startAt!-Date.now()-offset-1000*n
+ if(wait < -180)return
+ return setTimeout(()=>note(n?494:988,.13,n?.19:.5,'triangle'),Math.max(0,wait))
+ })
+ return()=>times.forEach(clearTimeout)
+ },[tv,ready,s?.startAt,g.epoch])
  const played=useRef({epoch:-1,count:0,passed:0})
  const soundTail=useRef(0)
  const passed=s?.passed||0
  useEffect(()=>{
- if(!tv||!s||!ready)return
+ if(!tv||!s||!ready||s.startAt!==undefined)return
  if(played.current.epoch!==g.epoch){
  played.current={epoch:g.epoch,count:0,passed:0}
  soundTail.current=0
@@ -93,7 +106,7 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  playSignature(slot,delay)
  soundTail.current=now+delay+.245
  }
- },[g.epoch,s?.submitted.length,passed,tv,ready,sound])
+ },[g.epoch,s?.startAt,s?.submitted.length,passed,tv,ready,sound])
  useEffect(()=>{
  if(!tv||!ready||!s||!g.open||s.stopped)return
  let previous=6

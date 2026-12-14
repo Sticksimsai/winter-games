@@ -725,3 +725,83 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
  .gameFlash{animation:partyFlash 1.35s both}
  @keyframes partyFlash{0%{transform:translate(-50%,50%) scale(.5) rotate(7deg);opacity:0}18%,74%{transform:translate(-50%,0) scale(1) rotate(-4deg);opacity:1}100%{transform:translate(-50%,-70%) scale(.96);opacity:0}}
 }
+
+/* The game show stage */
+.roundSettings{display:grid;grid-template-columns:1fr 1fr;width:min(100%,520px);gap:14px;margin-inline:auto}
+.setup .roundSettings label,.roundSettings input{width:100%;min-width:0;margin:0}
+body:has(.briefing[open]){overflow:hidden}
+dialog.briefing{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:radial-gradient(ellipse at 50% 38%,#5146c8 0,#283789 49%,#101844 100%);padding:0;color:white;border:0;margin:0;overflow:auto;isolation:isolate;font-family:Nun,sans-serif}
+.briefing::backdrop{background:#101844}
+.rays{position:fixed;inset:-80vmax;z-index:-2;pointer-events:none;background:repeating-conic-gradient(#b5a3ff12 0deg 9deg,transparent 9deg 18deg);mask-image:radial-gradient(circle,#000 0,transparent 38%)}
+.briefing:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:url(/flakes.svg);opacity:.26}
+.introScene,.launchPad{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3vh 4vw;gap:2.4vh;text-align:center}
+.stageRibbon,.bill,.bill b,.stageControls>div,.stageControls details>div{display:flex;align-items:center;justify-content:center;gap:.6em}
+.stageRibbon{color:#ffe680;font:900 clamp(13px,2vh,24px) Nun;letter-spacing:.19em}
+.stageRibbon svg,.bill svg,.joinedPop svg:not(.face){width:1.14em;height:1.14em}
+.introScene h1{display:block;color:#ffdf52;font:clamp(46px,min(10vw,11.5vh),150px)/1 Fred;text-shadow:0 .055em #c25b28,0 .1em #12183b;margin:0 auto .08em;letter-spacing:-.025em}
+.bill{flex-wrap:wrap;font:900 clamp(16px,2.55vh,32px) Nun;gap:.55em 1.8em}
+.bill b{gap:.38em}
+.bill svg{color:#6cfbd6}
+.stageCards{width:min(93vw,155vh,1800px);display:grid;grid-template-columns: .95fr 1.25fr;gap:2vw;align-items:stretch;margin:1vh 0}
+.stageCards section{padding:clamp(18px,3vh,48px);border:3px solid #111c48;box-shadow:0 7px #101939;border-radius:clamp(22px,3vh,42px);min-width:0}
+.stageCards h2{margin:0 0 .5em;font:clamp(24px,4vh,57px)/1.1 Fred;color:inherit;text-align:left}
+.instructions{background:#fff9eb;color:#15244e;text-align:left}
+.instructions div{display:flex;gap:.7em;align-items:flex-start;font:800 clamp(17px,min(1.75vw,2.8vh),38px)/1.32 Nun}
+.instructions div+div{margin-top:1em}
+.instructions b{background:#ffda4a;flex:none;border-radius:50%;width:1.5em;line-height:1.5;text-align:center;font-family:Fred}
+.instructions div:last-child b{background:#60ebce}
+.lineup{background:linear-gradient(135deg,#24255fed,#151942ea);color:#fff}
+.lineup h2{color:#69f8d6}
+.cast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vh 1vw}
+.cast>div{display:flex;align-items:center;gap:.5em;min-width:0;text-align:left;overflow-wrap:anywhere;font:clamp(17px,min(1.9vw,3vh),38px)/1.1 Fred}
+.cast .face,.joinedPop .face{width:2.05em;height:2.05em;flex:none;border-radius:50%;background:#fed167;box-shadow:0 0 0 2px white}
+.cast>div:nth-child(3n+2) .face{background:#77dcff}
+.cast>div:nth-child(3n) .face{background:#ff9fbb}
+.cast small{display:block;color:#feda64;font:900 .74em Nun}
+.cast:has(>div:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.cast:has(>div:nth-child(9))>div{font-size:clamp(15px,min(1.55vw,2.45vh),31px)}
+.cast.many>div .face{width:1.6em;height:1.6em}
+.stageControls{display:grid;justify-items:center;gap:1.4vh;width:100%}
+.stageControls button{color:#16234c;font:clamp(17px,2.8vh,36px) Fred;min-height:2.35em;height:auto;padding:.52em 1em;border-radius:1.8em;box-shadow:0 5px #0c1644}
+.stageControls button.yellow{background:#ffda4a}
+.stageControls details{width:min(700px,95%);color:white}
+.stageControls summary{cursor:pointer;font-weight:900}
+.stageControls input{color:#16234c;background:white;min-width:0;width:100%;margin-top:6px}
+.onDeck{font:clamp(18px,2.9vh,34px) Fred;color:#ffe884}
+.launchPad{font:clamp(24px,5vh,75px) Fred;gap:5vh}
+.launchPad strong{display:grid;place-items:center;width:1.66em;height:1.66em;background:#ffdc4f;color:#18215a;font: min(33vh,42vw)/1 Fred;border-radius:100%;box-shadow:0 1.6vh #ef7942,0 0 0 2.2vh #ffffff2b}
+.lobbyShow,.kickTrack{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.kickTrack{visibility:hidden}
+.kickTrack svg{width:clamp(54px,8vw,150px);position:absolute;top:72%;left:-12vw}
+.joinedPop{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);display:flex;align-items:center;gap:.65em;color:#142545;border-radius:2em;border:3px solid #142545;background:#fff8db;box-shadow:0 6px #142545;padding:.35em 1em .35em .42em;font:clamp(21px,4vh,55px) Fred;overflow-wrap:anywhere;width:max-content;max-width:94%}
+@media(max-width:760px){
+ .stageCards{grid-template-columns:1fr;gap:18px}
+ .bill{font-size:14px;gap:.6em}
+ .introScene{gap:15px;padding:22px 3vw 34px}
+ .introScene h1{font-size:clamp(36px,10vw,63px)}
+ .stageCards section{padding:16px}
+ .stageControls button{padding:10px 12px;font-size:16px}
+ .cast:has(>div:nth-child(9)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cast>div{font-size:16px}
+ .cast .face{width:30px;height:30px}
+ .stageCards h2{font-size:22px}
+ .instructions div{font-size:16px}
+ .roundSettings{gap:8px}
+ .setup .roundSettings label{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .briefing[open]{animation:stageWipe .5s ease-out both}
+ .introScene h1,.stageCards section,.bill,.cast>div,.joinedPop{animation:stagePop .52s cubic-bezier(.2,.98,.35,1.24) both}
+ .stageCards section{animation-delay:.14s}
+ .lineup .cast{animation:stagePop .48s .25s both}
+ .launchPad strong{animation:countPop .94s both}
+ .kickTrack{visibility:visible;animation:kickAcross 1.72s ease-out both}
+ .kickTrack svg{animation:bounceBall 1.72s ease-in both}
+ .joinedPop{animation:joinBounce 3s both}
+ @keyframes kickAcross{from{transform:translateX(-15%)}to{transform:translateX(135%)}}
+ @keyframes bounceBall{0%{transform:translateY(15vh) rotate(0)}27%{transform:translateY(-65vh) rotate(290deg);animation-timing-function:ease-in}57%{transform:translateY(7vh) rotate(570deg);animation-timing-function:ease-out}78%{transform:translateY(-30vh) rotate(840deg)}100%{transform:translateY(16vh) rotate(1020deg)}}
+ @keyframes stagePop{from{opacity:0;transform:scale(.75) translateY(18px)}to{opacity:1;transform:none}}
+ @keyframes stageWipe{from{clip-path:circle(0% at center)}to{clip-path:circle(75% at center)}}
+ @keyframes countPop{0%{transform:scale(.46) rotate(-14deg)}24%{transform:scale(1.1) rotate(4deg)}50%,100%{transform:none}}
+ @keyframes joinBounce{0%,100%{opacity:0;transform:translate(-50%,80%) scale(.6)}12%,85%{opacity:1;transform:translate(-50%,0) scale(1)}}
+}

@@ -9,6 +9,7 @@ import {Recap} from './recap'
 import {useShowAudio} from './sound'
 import {Teams} from './teams'
 import {Play} from './play'
+import {Intro,LobbyShow} from './intro'
 import qr from './qr'
 const url='https://the-amin-games.onrender.com/?room=aminleague01'
 const tvUrl='https://the-amin-games.onrender.com/?tv'
@@ -49,7 +50,7 @@ export default function Page(){
  return()=>clearInterval(id)
  },[g.finalUntil,g.award?.until])
  const fast=useRef(false)
- fast.current=(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades'].includes(g.session.kind)
+ fast.current=!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades'].includes(g.session.kind)
  async function go(act:string,extra:Record<string,unknown>={}){
  const c=ctx.current,session=auth.current
  if(session.pending)return
@@ -88,7 +89,7 @@ export default function Page(){
  }
  if(act==='logout'){session.proof='';grant(false);location.assign('/');return}
  live(true);grant(r.host);if(['start','replay','award','record','continue'].includes(act))window.scrollTo(0,0)
- if(act==='start')notify('Game started');if(act==='record')notify('Results saved')
+ if(act==='record')notify('Results saved')
  if(r.rev>c.rev||act==='login'){if(r.now)sync(r.now-(at+Date.now())/2);c.rev=r.rev;set(r.g);identify(r.me)}
  if(act!=='read'&&act!=='create')show('')
  }catch{if(version===session.version){live(false);if(act!=='read')notify('Connection lost. Try again.')}}
@@ -141,6 +142,7 @@ export default function Page(){
  positions.current=next
  },[g.players,g.mode])
  const cheers=phone&&self?<div className="cheer"><span>Cheer on TV</span>{emojis.map((e,i)=><button key={e} onClick={()=>go('cheer',{face:i})}>{e}</button>)}</div>:null
+ const recap=!!g.award&&clock+offset<g.award.until
  const waiting=g.mode!==0&&!g.session
  const scores=<League tv={tv} players={ranked} admin={host} edit={edit}/>
  const game=<Play key={g.epoch} g={g} self={phone?self:undefined} host={host} go={go} online={online} offset={offset}/>
@@ -156,6 +158,8 @@ export default function Page(){
  {waiting&&<LiveTally players={ranked} round={g.round}/>}</div>
  {host&&<footer><div className="row"><button className="flat" disabled={!g.history.length} onClick={()=>{select(g.history.at(-1)!.id);show('Undo last result?')}}><Undo2/>Undo round</button><button className="flat" onClick={()=>show('Reset game')}><RotateCcw/>Reset game</button></div><div className="row"><button className="finish" disabled={!g.history.length||!!g.session} onClick={()=>go('finale')}><Flag/>League winners</button><button className="finish" onClick={()=>go('logout')}>Sign out</button></div></footer>}
  </main>}
+ {waiting&&!phone&&!recap&&g.mode===2&&<LobbyShow players={ps}/>}
+ {g.session?.startAt!==undefined&&!recap&&(!phone||self)&&(role!=='admin'||host)&&<Intro notice={notice} key={g.epoch} g={g} host={host} self={phone?self:undefined} online={online} go={go} offset={offset}/>}
  {g.award&&clock+offset<g.award.until&&(phone?<div className="awardBanner" role="status"><Confetti/><Trophy fill="#ffcd33"/>{g.award.label}</div>:<Recap key={g.epoch} g={g} host={host} seconds={Math.ceil((g.award.until-clock-offset)/1000)} next={()=>go('continue')}/>)}
  {g.finale&&!!g.finalUntil&&clock+offset<g.finalUntil&&(role!=='admin'||host)&&(!phone||self)&&<div className="finale"><Confetti/><div className="returnBar">{host&&<button className="yellow" onClick={()=>go('resume')}>Back to league</button>}Returning in {Math.ceil((g.finalUntil-clock-offset)/1000)}s</div><Trophy size={80} fill="#ffcd33"/><h1>{ranked.length>1&&ranked[0].score===ranked[1].score?'Joint winners!':'We have a winner!'}</h1><div className="podium">{ranked.filter(p=>p.score===ranked[0].score).map(p=><div key={p.id}><Face n={p.face}/><h2>{p.name}</h2><strong>{p.score} pts</strong></div>)}</div>{cheers}</div>}
  {modal&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)show('')}}><section role="dialog" aria-label={modal} className="panel dialog"><button className="x" aria-label="Close" onClick={()=>show('')}><X/></button><h2>{modal}</h2>

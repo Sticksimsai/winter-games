@@ -197,6 +197,56 @@ for(const win of [true,false]){
  await call('close',host,{epoch})
 }
 console.log('Secret roles, sketch permissions, buzzers, Hangman and private card dealing passed')
+{
+ const saved=JSON.stringify(row)
+ const now=Date.now
+ let time=now()
+ Date.now=()=>time
+ try{
+ const begin=(kind,rounds)=>call('start',host,{...settings,epoch:JSON.parse(row.data).epoch,kind,rounds,options:['a','b','c','d']})
+ assert.ok((await begin('draw',11)).error)
+ for(const kind of ['cards','draw','charades','grid','dots','choice','text','hang','buzz']){
+ const {g}=await begin(kind,2)
+ const epoch=g.epoch
+ assert.equal(g.session.startAt,0)
+ time+=120000
+ const view=(await call('read',a,{phoneView:true})).g
+ assert.equal(view.session.ends,0)
+ assert.ok(!view.open&&!view.session.party&&!view.session.question)
+ const launch={epoch,question:'Go',options:['A','B','C','D']}
+ assert.ok((await call('countdown',a,launch)).error)
+ const scheduled=(await call('countdown',host,launch)).g
+ assert.equal(scheduled.session.ends-scheduled.session.startAt,60000)
+ assert.ok((await call('countdown',host,launch)).error)
+ time=scheduled.session.startAt-1
+ assert.ok((await call('buzz',a,{epoch})).error)
+ assert.ok((await call('move',a,{epoch,index:0,moves:0})).error)
+ assert.ok((await call('hit',a,{epoch,index:2})).error)
+ assert.ok(!(await call('read')).g.open)
+ time++
+ const running=(await call('read')).g
+ assert.equal(running.session.startAt,undefined)
+ assert.equal(running.session.ends,time+60000)
+ assert.ok(running.open||running.session.stopped)
+ if(kind==='buzz'){
+ assert.equal((await call('buzz',a,{epoch})).g.winner,'1')
+ const recap=(await call('award',host,{epoch,pid:'1',round:1})).g
+ assert.ok(recap.award&&!recap.open)
+ assert.equal(recap.session.leg,2)
+ await call('continue',host,{epoch:recap.epoch})
+ }else await call('skip',host,{epoch})
+ const next=(await call('read')).g
+ assert.equal(next.session.leg,2)
+ assert.equal(next.session.startAt,0)
+ assert.equal(next.session.submitted.length,0)
+ assert.ok((await call('countdown',host,launch)).error)
+ await call('countdown',host,{...launch,epoch:next.epoch})
+ time+=4000
+ assert.ok(!(await call('skip',host,{epoch:next.epoch})).g.session)
+ }
+ }finally{Date.now=now;row=JSON.parse(saved)}
+ console.log('All nine briefings, hidden content, countdown gates, full timers, recap and series completion passed')
+}
 const gridEpoch=await start('grid')
 const play=(key,moves,index,epoch=gridEpoch)=>call('move',key,{moves,index,epoch})
 assert.ok((await play(b,0,0)).error)

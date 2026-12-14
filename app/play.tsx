@@ -23,7 +23,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
  <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
@@ -34,11 +34,12 @@ function Setup({g,go,online}:Props){
  {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind!=='cards'&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
- <label>Round time in seconds<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max="300" required value={duration} onChange={e=>time(e.target.value)}/></label>
+ <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
+ <label>Seconds per round<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max="300" required value={duration} onChange={e=>time(e.target.value)}/></label></div>
  <b>Players · {ids.length} selected</b>
  {g.names?.length?null:paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {invalid&&<b role="alert">Select {party?'at least 2':'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</b>}
- <button className="yellow" disabled={starting||invalid||!ids.length||!online}><Gamepad2/>{starting?'Getting ready…':'Start game'}</button>
+ <button className="yellow" disabled={starting||invalid||!ids.length||!online}><Gamepad2/>{starting?'Getting ready…':'Show how to play'}</button>
  </form>
 }
 function People({players,g,host}:{players:Player[],g:Game,host:boolean}){
@@ -58,6 +59,7 @@ export function Play(props:Props){
  return()=>clearInterval(t)
  },[s?.ends,s?.stopped])
  const joined=g.players.filter(p=>p.key)
+ if(s?.startAt!==undefined)return null
  if(!s&&host)return g.names?<Setup {...props}/>:<Format go={go} online={online}/>
  const playing=joined.filter(p=>!s||s.ids.includes(p.id))
  if(!s||self&&!s.ids.includes(self.id))return <section className="play lobby">
@@ -82,6 +84,7 @@ export function Play(props:Props){
  }
  return <section className={s.party?.lead?'play liveBuzz creative':buzz?'play liveBuzz':s.board||s.party?'play gaming':'play'}>
  {self&&!s.board&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
+ {s.rounds&&s.rounds>1&&<b>Round {s.leg} of {s.rounds}</b>}
  <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended&&buzz&&g.winner?'Judging':ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
  <div className="track"><div style={{width:ended?0:Math.min(100,100*ms/(s.duration*1000))+'%'}}/></div>
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
@@ -101,7 +104,7 @@ export function Play(props:Props){
  {self?<p role="status">{answer?'Answer locked in · '+answer:ended?'No answer submitted':s.kind==='choice'?'Tap once to lock in your choice.':''}</p>:<b>{s.submitted.length} of {playing.length} answered</b>}
  </>}
  {host&&!buzz&&(!s.party||ended)&&<RoundPicker g={g} go={go}/>}
- {host&&<div className="actions">{!ended?<button className="red" onClick={()=>go('stop')}>{buzz?'Close buzzers':'End round'}</button>:<><button onClick={()=>go('replay')}>{s.party?.lead?'Next player':s.kind==='cards'?'Deal again':s.kind==='hang'?'New word':'Play again'}</button><button className="yellow" onClick={()=>go('close')}>{s.board||s.party?'Game menu':'Next question'}</button><button onClick={()=>go('mode',{mode:2})}>New game</button></>}</div>}
+ {host&&<div className="actions">{!ended?<button className="red" onClick={()=>go('stop')}>{buzz?'Close buzzers':'End round'}</button>:<><button onClick={()=>go('replay')}>{s.party?.lead?'Next player':s.kind==='cards'?'Deal again':s.kind==='hang'?'New word':'Play again'}</button>{s.leg&&s.rounds&&s.leg<s.rounds?<button className="yellow" onClick={()=>go('skip')}>Next round · No points</button>:<button className="yellow" onClick={()=>go('close')}>{s.board||s.party?'Game menu':'Next question'}</button>}<button onClick={()=>go('mode',{mode:2})}>New game</button></>}</div>}
  {ended&&self&&!buzz&&<p>Waiting for the host…</p>}
  {!buzz&&!s.board&&<Teams g={g} self={self?.id}/>}
  {!buzz&&!s.board&&!s.party&&<People players={playing} g={g} host={host&&ended}/>}
