@@ -13,6 +13,7 @@ async function call(act,key=host,data={}){
  return r.json()
 }
 ;(async()=>{
+await sessionRegression()
 assert.equal((await call('read')).g.players[0].score,0)
 const match={round:1,results:{'0':'W','1':'D','2':'L'}}
 assert.ok((await call('record',a,match)).error)
@@ -85,3 +86,38 @@ assert.equal(after.g.players[7].score,3)
 assert.equal(after.g.players[11].face,48011)
 console.log('League scoring, permissions, undo, concurrent results, buzzers, wheel and logout passed')
 })()
+// Run the actual gateway handler in memory with a transport that drops all
+// upstream cookies, so only the Render-facing cookie survives each poll.
+async function sessionRegression(){
+ const {Readable}=require('node:stream')
+ let handle
+ const source=fs.readFileSync('render-server.mjs','utf8').replace(/^import .*$/gm,'')
+ const transport=async(url,init)=>{
+ const upstream=await api.POST(new Request(url,{...init,headers:{'Content-Type':'application/json'}}))
+ return new Response(await upstream.text(),{status:upstream.status})
+ }
+ new Function('createServer','fetch',source)(fn=>{handle=fn;return {listen(){}}},transport)
+ async function request(body,session=''){
+ const req=Readable.from([JSON.stringify({key:host,adminView:true,...body})])
+ Object.assign(req,{url:'/api/game',method:'POST',headers:{cookie:session,'content-type':'application/json'}})
+ let set='',result
+ await handle(req,{setHeader(k,v){if(k==='Set-Cookie')set=v},writeHead(){return this},end(v){result=JSON.parse(v)}})
+ return {set,result}
+ }
+ const login=await request({act:'login',code:hostCode})
+ assert.ok(login.set.includes('HttpOnly')&&login.set.includes('Secure'))
+ assert.ok(!login.result.sessionProof)
+ const jar=login.set.split(';')[0]
+ for(let i=0;i<15;i++)assert.ok((await request({act:'read'},'other=x; '+jar)).result.host)
+ assert.ok(!(await request({act:'read'})).result.host)
+ assert.ok((await request({act:'logout'},jar)).set.includes('Max-Age=0'))
+ const fallback=await request({act:'login',memoryOnly:true,code:hostCode})
+ const proof=fallback.result.sessionProof
+ assert.ok(proof&&!fallback.set)
+ for(let i=0;i<15;i++)assert.ok((await request({act:'read',memoryOnly:true,sessionProof:proof})).result.host)
+ assert.ok(!(await request({act:'read',memoryOnly:true,sessionProof:proof+'x'})).result.host)
+ const now=Date.now
+ Date.now=()=>now()+13*3600000
+ try{assert.ok(!(await request({act:'read'},jar)).result.host)}finally{Date.now=now}
+ console.log('Session transport, 30 refreshes, cookie fallback, logout and expiry passed')
+}

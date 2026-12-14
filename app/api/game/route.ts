@@ -5,12 +5,15 @@ import {env} from 'cloudflare:workers'
 import {initial,Game,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean}
+ const b=await req.json() as {key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
  const headers=new Headers({'Cache-Control':'no-store'})
- const cookie=req.headers.get('cookie')?.match(/(?:^|; *)amin_session=(\d+)\.([a-f0-9]+)/)
+ // The Render gateway passes only the signed value across the hosting boundary.
+ const proof=typeof b.sessionProof==='string'?b.sessionProof:req.headers.get('cookie')?.match(/(?:^|; *)amin_session=([^;]+)/)?.[1]
+ const cookie=proof?.match(/^(\d{13})\.([a-f0-9]{64})$/)
+ let sessionProof:string|undefined
  async function sign(expiry:string){
  const bytes=new TextEncoder()
  const k=await crypto.subtle.importKey('raw',bytes.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
@@ -21,7 +24,9 @@ export async function POST(req:Request){
  host=act==='login'
  if(host&&(!secret||b.code!==secret))return err('Invalid admin code')
  const expiry=String(Date.now()+43200000)
- headers.set('Set-Cookie','amin_session='+(host?expiry+'.'+await sign(expiry):'')+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(host?43200:0))
+ const value=host?expiry+'.'+await sign(expiry):''
+ if(b.returnProof===true)sessionProof=value
+ else headers.set('Set-Cookie','amin_session='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(host?43200:0))
  }
  const db=getDb()
  const passive=['read','login','logout'].includes(act)
@@ -128,7 +133,7 @@ export async function POST(req:Request){
  const session=g.session
  const answers=host&&b.adminView?session?.answers:mine&&session?.answers[mine.id]?{[mine.id]:session.answers[mine.id]}:{}
  const now=Date.now()
- return Response.json({now,g:{...g,open:!!session&&g.open&&now<session.ends,session:session?{...session,answers}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ return Response.json({now,sessionProof,g:{...g,open:!!session&&g.open&&now<session.ends,session:session?{...session,answers}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }

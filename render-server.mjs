@@ -11,11 +11,21 @@ createServer(async(req,res)=>{
  let body=''
  req.setEncoding('utf8')
  for await(const piece of req){body+=piece;if(body.length>16384)return res.writeHead(413).end()}
- const cookie=req.headers.cookie?.match(/(?:^|; *)(amin_session=\d+\.[a-f0-9]+)/)?.[1]||''
- const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json',cookie},body,redirect:'error',signal:AbortSignal.timeout(7500)})
- const session=r.headers.get('set-cookie')
- if(session?.startsWith('amin_session='))res.setHeader('Set-Cookie',session)
- res.writeHead(r.status,{'Cache-Control':'no-store','Content-Type':'application/json'}).end(await r.text())
+ const payload=JSON.parse(body)
+ const cookie=req.headers.cookie?.match(/(?:^|; *)amin_session=(\d{13}\.[a-f0-9]{64})(?:;|$)/)?.[1]
+ const memoryOnly=payload.memoryOnly===true
+ payload.sessionProof=memoryOnly?payload.sessionProof:cookie||''
+ payload.returnProof=true
+ const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(7500)})
+ const data=await r.json()
+ if(!memoryOnly){
+   if(r.ok && payload.act==='login' && data.host && /^\d{13}\.[a-f0-9]{64}$/.test(data.sessionProof)){
+     res.setHeader('Set-Cookie','amin_session='+data.sessionProof+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=43200')
+   }
+   delete data.sessionProof
+ }
+ if(payload.act==='logout')res.setHeader('Set-Cookie','amin_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0')
+ res.writeHead(r.status,{'Cache-Control':'no-store','Content-Type':'application/json'}).end(JSON.stringify(data))
  return
  }
  const file=path==='/'?'index.html':path.slice(1)
