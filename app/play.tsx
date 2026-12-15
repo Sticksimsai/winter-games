@@ -1,18 +1,19 @@
 import {Circuit} from './circuit-ui'
 import {Drawing} from './drawing'
 import {Race} from './tap-race'
-import {Golf,Hidden} from './arena-ui'
+import {Golf} from './golf'
+import {Hidden} from './arena-ui'
 import {Clue,Hangman,TwentyOne} from './party'
 import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
 import {Format,Teams} from './teams'
 import {useState,useEffect} from 'react'
-import {Blocks,Ghost,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Grid3x3,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
+import {Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Grid3x3,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
 type Props={audioToggle?:()=>void,audible?:boolean,tone?:(n:number)=>void,listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
-const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Blocks],['ghosts',partyNames.ghosts,Ghost],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
+const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Cable],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [easy,simple]=useState(true)
@@ -20,9 +21,9 @@ function Setup({g,go,online}:Props){
  const paired=g.players.filter(p=>p.key)
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
  const mini=kind in arcade,count=g.names?.length||ids.length
- const hidden=kind==='mafia'||kind==='imposter',minimum=kind==='ghosts'?1:kind==='mafia'?4:kind==='imposter'?3:2
+ const hidden=kind==='mafia'||kind==='imposter',minimum=kind==='golf'?1:kind==='mafia'?4:kind==='imposter'?3:2
  const party=kind in partyNames,wrongSides=kind==='bash'&&g.names?.length!==2,invalid=wrongSides||mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
- const hints={bash:'Two teams · Drop blocks and push the centre line. Average taps per person decides the winner.',ghosts:'A gentle game for little ones. Collect 12 stars per player together.',circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'First to 100 taps wins. Watch the streaks on TV!',golf:'Aim on your phone. Race to the cup across three rotating courses.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
+ const hints={bash:'Two teams · Tap to pull the ribbon past your line. Pull strength is averaged per player.',circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'First to 100 taps wins. Watch the streaks on TV!',golf:'1+ players · Take turns on the TV. Five strokes each, fewest strokes wins.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
  return <form className="setup"  onSubmit={e=>{
  e.preventDefault()
@@ -36,13 +37,13 @@ function Setup({g,go,online}:Props){
  {!!g.names?.length&&<button type="button" onClick={()=>go('draft')}>Back to wheel</button>}</div>
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
- <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(id==='bash'||kind==='bash'||id==='ghosts'||kind==='ghosts'||hidden||kind==='draw'||id==='draw'||kind==='circuit'||id==='circuit'||id==='mafia'||id==='imposter'))time(id==='bash'?'30':id==='mafia'?'240':id==='circuit'?'90':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
+ <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(id==='bash'||kind==='bash'||id==='golf'||kind==='golf'||hidden||kind==='draw'||id==='draw'||kind==='circuit'||id==='circuit'||id==='mafia'||id==='imposter'))time(id==='golf'?'25':id==='bash'?'30':id==='mafia'?'240':id==='circuit'?'90':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
  {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
- <label>Seconds per round<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
+ <label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
  <b>Players · {ids.length} selected</b>
  {g.names?.length?null:paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {wrongSides&&<b role="alert">Choose Change format, then select two teams and spin the wheel.</b>}
@@ -62,7 +63,7 @@ export function Play(props:Props){
  const {g,self,host,go,online,offset}=props,s=g.session
  const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
  useEffect(()=>{
- if(!s||s.stopped)return
+ if(!s||s.stopped&&s.kind!=='golf')return
  const t=setInterval(()=>tick(Date.now()),200)
  return()=>clearInterval(t)
  },[s?.ends,s?.stopped])
@@ -82,9 +83,10 @@ export function Play(props:Props){
  const ended=!!s.stopped||!seconds||!g.open
  const buzz=usesBuzz(s.kind),lead=s.party?.lead===self?.id&&!!self
  const partyProps={g,self,host,ended,go,offset:props.offset}
+ if(s.kind==='golf')return <Golf {...partyProps} online={online} seconds={seconds} ended={!!s.stopped} tone={props.tone}/>
  if(s.kind==='circuit')return <Circuit {...partyProps} audioToggle={props.audioToggle} audible={props.audible} seconds={seconds} tone={props.tone}/>
  if(s.kind==='draw')return <Drawing {...partyProps} online={online} seconds={seconds} listen={props.listen}/>
- if(self&&['race','bash','ghosts'].includes(s.kind))return <Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>
+ if(self&&['race','bash'].includes(s.kind))return <Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>
  const place=self?s.submitted.indexOf(self.id)+1:0
  const answer=self?s.answers[self.id]:undefined
  const disabled=ended||!online||busy||!!answer
@@ -101,7 +103,7 @@ export function Play(props:Props){
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
- :['race','bash','ghosts'].includes(s.kind)?<Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>:s.kind==='golf'?<Golf {...partyProps}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
+ :['race','bash'].includes(s.kind)?<Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
  {s.party&&<Clue {...partyProps}/>}
  <div className="guessPanel">
  {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>

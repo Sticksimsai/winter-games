@@ -1,4 +1,4 @@
-import {finish,resolve} from './arena'
+import {finish,resolve,passGolf} from './arena'
 import {Room,prepare,playParty,visibleParty,freshPrompt} from './party'
 import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
@@ -70,7 +70,7 @@ export async function POST(req:Request){
  g.open=!pending.stopped
  }
  const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
- if(expired)finish(g)
+ if(expired){if(g.session?.party?.balls)passGolf(g);else finish(g)}
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
  function reset(){g.finale=false;delete g.finalUntil;delete g.award;delete g.session;g.epoch++;g.open=false;g.winner=''}
@@ -111,7 +111,7 @@ export async function POST(req:Request){
  if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
  delete mine.key
  if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
- }else if(['tap','putt','vote','letter','sketch','hit','stand'].includes(act)){
+ }else if(['tap','aim','putt','vote','letter','sketch','hit','stand'].includes(act)){
  if(!mine||!g.session?.party||!g.open||g.epoch!==b.epoch||!g.session.ids.includes(mine.id)||!playParty(g,mine.id,act,b))return err('That move is no longer available')
  }else if(act==='move'){
  const s=g.session,board=s?.board
@@ -138,6 +138,11 @@ export async function POST(req:Request){
  if(!host)return err('Only the host can do that')
  if(g.session?.ids.includes(pid)&&['remove','release'].includes(act))return err('Finish the game before removing a player')
  switch(act){
+ case 'passGolf':{
+ const p=g.session?.party
+ if(expired||!g.open||!p?.balls||g.epoch!==b.epoch||p.balls[p.golfer??0].id!==pid||p.balls[p.golfer??0].shots!==b.index||!passGolf(g))return err('Turn changed')
+ break
+ }
  case 'phase':{
  const s=g.session
  if(!s?.party?.stage||!g.open||g.epoch!==b.epoch||b.index!==s.party.step)return err('Phase has changed')
@@ -235,16 +240,16 @@ export async function POST(req:Request){
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
- if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','circuit','bash','ghosts','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(b.kind==='draw'&&b.duration>120)return err('Drawing rounds last up to 120 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
- if(b.kind==='bash'&&(!named||g.teams.length!==2))return err('Choose two teams for Block Bash')
+ if(b.kind==='bash'&&(!named||g.teams.length!==2))return err('Choose two teams for Tug of War')
  const sides=named?g.teams:b.ids.map(id=>[id])
- const minimum=b.kind==='mafia'?4:b.kind==='imposter'?3:['race','golf','circuit'].includes(b.kind)?2:1
+ const minimum=b.kind==='mafia'?4:b.kind==='imposter'?3:['race','circuit'].includes(b.kind)?2:1
  if(b.ids.length<minimum)return err('Select at least '+minimum+' players')
  if(named&&['mafia','imposter'].includes(b.kind))return err('Choose individual mode for hidden roles')
  const mini=['grid','dots'].includes(b.kind)

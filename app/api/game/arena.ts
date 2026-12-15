@@ -1,14 +1,15 @@
-import {battle,stars,starGoal,goal,putt,courses} from '../../arena'
+import {battle,tugGoal,strokes,goal,putt,courses} from '../../arena'
 import type {Room} from './party'
 import type {Session,Party} from '../../game'
 export type Secrets={roles?:Record<string,string>,votes?:Record<string,string>,course?:number}
 export function deal(g:Room,s:Session){
  const {ids,kind}=s,p=s.party!,v=g.vault!
  delete v.roles;delete v.votes
- if(['race','bash','ghosts'].includes(kind))p.runs=ids.map(id=>({id,n:0,chain:0,best:0,at:0}))
+ if(['race','bash'].includes(kind))p.runs=ids.map(id=>({id,n:0,chain:0,best:0,at:0}))
  if(kind==='golf'){
  p.course=v.course=((v.course??-1)+1)%courses.length
- p.balls=ids.map((id,i)=>({id,x:85,y:225+Math.sin(i*2.4)*Math.min(140,ids.length*9),shots:0,path:[],until:0}))
+ p.golfer=0
+ p.balls=ids.map(id=>({id,x:85,y:225,shots:0,path:[],until:0}))
  }
  if(kind==='imposter'||kind==='mafia'){
  const mafia=kind==='mafia'
@@ -28,9 +29,6 @@ export function finish(g:Room){
  const {winner}=battle(g.teams,p.runs)
  p.champions=winner<0?[]:g.teams[winner]
  p.summary=winner<0?'Draw!':g.names![winner]+' wins!'
- }else if(s.kind==='ghosts'){
- p.summary=stars(p.runs)>=starGoal(p.runs)?'Sky full of stars!':'Great teamwork!'
- p.champions=[]
  }else{
  const max=Math.max(...p.runs.map(r=>r.n))
  p.champions=p.runs.filter(r=>max&&r.n===max).map(r=>r.id)
@@ -39,10 +37,10 @@ export function finish(g:Room){
  }
  if(p.balls){
  const [x,y]=courses[p.course!].hole
- const dist=(b:typeof p.balls[number])=>b.shots?Math.round(Math.hypot(b.x-x,b.y-y)):Infinity
- const min=Math.min(...p.balls.map(dist))
- p.champions=p.balls.filter(b=>isFinite(min)&&dist(b)===min).map(b=>b.id)
- p.summary=min===0?'In the cup!':'Closest to the pin'
+ const score=(b:typeof p.balls[number])=>b.sunk?b.shots:b.path.length?100+Math.round(Math.hypot(b.x-x,b.y-y)):Infinity
+ const min=Math.min(...p.balls.map(score))
+ p.champions=p.balls.filter(b=>isFinite(min)&&score(b)===min).map(b=>b.id)
+ p.summary=min<100?min===1?'Hole in one!':min+' strokes':isFinite(min)?'Closest to the pin':'No shots taken'
  }
  if(p.stage){p.stage='finished';p.summary??='Roles revealed'}
  s.stopped=true;g.open=false
@@ -91,17 +89,47 @@ export function action(g:Room,id:string,act:string,b:{index:number,angle?:number
  run.n=b.index
  run.chain=Number.isInteger(b.chain)?Math.max(1,Math.min(b.chain!,run.n)):1
  run.best=Math.max(run.best,run.chain);run.at=now
- if((s.kind==='race'&&run.n===goal)||(s.kind==='ghosts'&&stars(p.runs)>=starGoal(p.runs)))finish(g)
- }else if(act==='putt'&&p.balls){
- const ball=p.balls.find(x=>x.id===id)!
- if(ball.shots!==b.index||ball.until>now||!Number.isFinite(b.angle)||!Number.isFinite(b.power)||b.power!<.05||b.power!>1)return false
+ if(s.kind==='bash'){
+ const {a,b:other}=battle(g.teams,p.runs)
+ if(Math.abs(a-other)>=tugGoal)finish(g)
+ }else if(run.n===goal)finish(g)
+ }else if((act==='putt'||act==='aim')&&p.balls){
+ const ball=p.balls[p.golfer??0]
+ if(ball.id!==id||ball.shots!==b.index||rolling(p)||!Number.isFinite(b.angle)||Math.abs(b.angle!)>Math.PI||!Number.isFinite(b.power)||b.power!<.05||b.power!>1)return false
+ if(act==='aim')p.aim=[b.angle!,b.power!]
+ else{
  Object.assign(ball,putt(ball,p.course!,b.angle!,b.power!,now))
- if(ball.sunk)finish(g)
+ p.lastShot=p.golfer??0
+ rotateGolf(g,ball.until)
+ }
  }else if(act==='vote'&&(p.stage==='night'||p.stage==='vote')){
  if(!p.alive!.includes(id)||!b.pid||!p.alive!.includes(b.pid)||p.step!==b.index||v.votes![id])return false
  if(id===b.pid&&!(p.stage==='night'&&v.roles![id]==='Doctor'))return false
  v.votes![id]=b.pid;p.count!++
  if(p.count===p.alive!.length)resolve(g)
  }else return false
+ return true
+}
+
+function rolling(p:Party){
+ return p.lastShot!==undefined&&p.balls![p.lastShot].until>Date.now()
+}
+function rotateGolf(g:Room,start:number){
+ const s=g.session!,p=s.party!,balls=p.balls!
+ delete p.aim
+ for(let j=1;j<=balls.length;j++){
+ const i=((p.golfer??0)+j)%balls.length
+ if(!balls[i].sunk&&balls[i].shots<strokes){
+ p.golfer=i;s.ends=start+s.duration*1000
+ return
+ }
+ }
+ finish(g)
+}
+export function passGolf(g:Room){
+ const p=g.session!.party!
+ if(rolling(p))return false
+ p.balls![p.golfer??0].shots++
+ rotateGolf(g,Date.now())
  return true
 }

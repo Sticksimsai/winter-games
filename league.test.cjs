@@ -276,12 +276,20 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  const game=async()=> (await call('read',host,{adminView:true})).g
  let savedByDoctor=false
  assert.ok((await call('start',host,{...settings,ids,kind:'bash',epoch:(await game()).epoch})).error)
- const kids=await start('ghosts',ids)
- time+=2000
- for(const k of keys)assert.ok(!(await call('tap',k,{epoch:kids,index:12})).error)
- assert.equal((await game()).session.party.summary,'Sky full of stars!')
- assert.ok(!(await game()).open)
- await call('close',host,{epoch:kids})
+ assert.ok((await call('start',host,{...settings,kind:'ghosts',epoch:(await game()).epoch})).error)
+ {
+ const before=JSON.stringify(row)
+ for(const group of [[ids[0]],ids]){
+ const epoch=await start('golf',group)
+ const shot=await call('putt',a,{epoch,index:0,angle:0,power:1})
+ assert.ok(shot.g.session.party.balls[0].sunk)
+ assert.equal(shot.g.open,group.length>1)
+ if(group.length>1)assert.equal(shot.g.session.party.golfer,1)
+ else assert.deepEqual(shot.g.session.party.champions,[ids[0]])
+ row=JSON.parse(before)
+ }
+ console.log('Solo hole in one and multiplayer handoff passed')
+ }
  for(const kind of ['race','golf','imposter','mafia','mafia']){
  const epoch=(await call('start',host,{...settings,ids,kind,rounds:1,epoch:(await game()).epoch})).g.epoch
  assert.ok(!(await phone(a)))
@@ -307,10 +315,18 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  assert.equal(won.g.session.party.runs[0].best,42)
  assert.ok((await call('tap',b,{epoch,index:100})).error)
  }else if(kind==='golf'){
- const shot={epoch,index:0,power:1,angle:0}
+ const shot={epoch,index:0,power:.5,angle:0}
  assert.ok((await call('putt',a,{...shot,power:8})).error)
- assert.ok((await Promise.all(keys.map(k=>call('putt',k,shot)))).every(r=>r.g))
- assert.ok((await call('putt',a,{...shot,index:1})).error)
+ assert.ok((await call('aim',b,shot)).error)
+ assert.ok((await call('putt',b,shot)).error)
+ assert.deepEqual((await call('aim',a,shot)).g.session.party.aim,[0,.5])
+ for(let i=0;i<keys.length;i++){
+ assert.equal((await game()).session.party.golfer,i)
+ const put=await call('putt',keys[i],shot)
+ assert.ok(put.g)
+ assert.ok((await call('putt',keys[(i+1)%5],shot)).error)
+ time+=2500
+ }
  assert.ok((await game()).session.party.balls.every(b=>b.shots===1&&b.path.length>1&&b.x>12&&b.x<888))
  const {putt,courses}=load('app/arena.ts')
  for(const [i,c] of courses.entries()){
@@ -318,7 +334,15 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  assert.ok(putt({id:'1',x:x-70,y,shots:0},i,0,.35,time).sunk)
  }
  time+=70000
+ const timed=await game()
+ assert.equal(timed.session.party.balls[0].shots,2)
+ assert.ok(timed.open)
+ assert.ok((await call('passGolf',a,{epoch,index:1,pid:ids[1]})).error)
+ const currentBall=timed.session.party.balls[timed.session.party.golfer]
+ assert.ok((await call('passGolf',host,{epoch,index:currentBall.shots,pid:currentBall.id})).g)
+ for(let i=0;i<25&&(await game()).open;i++)time+=70000
  assert.ok((await game()).session.party.champions.length)
+ assert.ok(!(await game()).open)
  }else{
  const roles=await Promise.all(keys.map(phone))
  assert.ok(roles.every(p=>p.role&&!p.roles))
@@ -357,7 +381,7 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  await call('close',host,{epoch})
  }
  }finally{Date.now=now;row=JSON.parse(saved)}
- console.log('Five phones, simultaneous taps and putts, role privacy, ballots and day/night resolution passed')
+ console.log('Five phones, simultaneous taps and turn-based golf, role privacy, ballots and day/night resolution passed')
 }
 {
  const prior=JSON.stringify(row)
@@ -494,7 +518,11 @@ assert.equal((await admin('configure',{names:[]})).mode,2)
  const epoch=await start('bash',team.teams.flat())
  assert.ok(!(await call('tap',a,{epoch,index:2})).error)
  assert.ok((await call('tap',a,{epoch,index:1})).error)
- const result=await admin('stop')
+ const now=Date.now,stamp=now()
+ Date.now=()=>stamp+4000
+ const result=(await call('tap',a,{epoch,index:75})).g
+ Date.now=now
+ assert.ok(!result.open)
  assert.deepEqual(result.session.party.champions,team.teams.find(t=>t.includes('1')))
  const reset=await admin('replay')
  assert.ok(reset.session.party.runs.every(r=>r.n===0))
@@ -502,7 +530,7 @@ assert.equal((await admin('configure',{names:[]})).mode,2)
  const {battle}=load('app/arena.ts')
  assert.equal(battle([['1'],['2','3']],[{id:'1',n:11},{id:'2',n:10},{id:'3',n:10}]).winner,0)
  row=JSON.parse(saved)
- console.log('Ghost Pop co-op, team tapping, unequal sides, replay and draw passed')
+ console.log('Team tapping, unequal sides, replay and draw passed')
 }
 console.log('Team names, admin access, balanced draft, late arrivals, team scoring and solo setup passed')
 await call('logout')

@@ -9,10 +9,9 @@ const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choic
 const rules={
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
- bash:['Tap your team mascot to drop blocks. Every eight taps builds another row of four.','Push the line into the other half. Highest average taps per player wins when time runs out.'],
- ghosts:['Tap the smiling ghost on your phone. Each tap sends a star to the TV.','Fill the sky together! Everyone helps and nobody gets knocked out.'],
+ bash:['Face the other team and tap PULL on your phone to tug the rope.','Get the ribbon to your line with a 25-tap lead per player. If time runs out, the side ahead wins.'],
  race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
- golf:['Touch the course to aim your numbered ball. Adjust the power, then tap Putt.','Everyone plays at once. Bounce off the rails and reach the cup first. Closest wins on time.'],
+ golf:['One shot per turn. Watch the dotted line on TV as you aim and set power on your phone. Tap Putt.','Five strokes each. Fewest to sink wins, otherwise closest wins. A missed turn costs a stroke.'],
  imposter:['Check your phone privately. Everyone gets the same word except one Imposter.','Give one related clue each. Vote for the Imposter. If the vote ties, the Imposter escapes.'],
  mafia:['At night the Mafia picks a victim, the Doctor protects someone and villagers make cover picks.','By day, vote someone out. Catch the Mafia before only two remain. A tie eliminates nobody.'],
 
@@ -80,7 +79,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <Kick/>
  <div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
- <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per round</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
+ <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
  {s.kind==='circuit'&&self&&ids.includes(self.id)?<Outfits chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
  {[one,two].map((line,i)=><div key={i}><b>{i+1}</b><span>{line}</span></div>)}</section>

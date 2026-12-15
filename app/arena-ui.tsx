@@ -1,59 +1,14 @@
-import {useEffect,useRef,useState,type PointerEvent} from 'react'
+import {useEffect,useState} from 'react'
 import {LockKeyhole,Moon,Sun,Eye,EyeOff} from 'lucide-react'
-import {courses,type Ball} from './arena'
 import type {Game,Player} from './game'
 import {Face} from './art'
 import {Confetti} from './festive'
 type Props={g:Game,self?:Player,host:boolean,ended:boolean,offset:number,go:(a:string,data?:Record<string,unknown>)=>Promise<void>}
-const color=(i:number)=>['#ffcc41','#6bffde','#ff728d','#b6a1ff','#65d7ff','#ff9c56'][i%6]
 function Results({g}:Props){
  const p=g.session!.party!
  if(!p.summary)return null
  return <div className="arenaWin" role="status">{!!p.champions?.length&&<Confetti/>}<strong>{p.summary}</strong>
  {p.champions?.map(id=>g.players.find(x=>x.id===id)?.name).join(' · ')}</div>
-}
-function Marble({ball,index}:{ball:Ball,index:number}){
- const node=useRef<SVGGElement>(null)
- useEffect(()=>{
- if(!node.current||!ball.path.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const anim=node.current.animate(ball.path.map(([x,y])=>({transform:'translate('+x+'px,'+y+'px)'})),{duration:ball.path.length*38})
- return()=>anim.cancel()
- },[ball.shots])
- return <g ref={node} transform={'translate('+ball.x+' '+ball.y+')'}><circle cy={4} r={15} fill="#062a3f88"/>
- <circle r={15} stroke="#102345" strokeWidth={3} fill={color(index)}/><text y="6" textAnchor="middle" fill="#102345" fontSize="17" fontWeight="900">{index+1}</text></g>
-}
-export function Golf(props:Props){
- const {g,self,ended,go,offset}=props,p=g.session!.party!,balls=p.balls!,mine=balls.find(b=>b.id===self?.id),course=courses[p.course!]
- const [angle,aim]=useState(0),[power,charge]=useState(.7),[busy,lock]=useState(false),[now,tick]=useState(Date.now)
- useEffect(()=>{const t=setInterval(()=>tick(Date.now()),100);return()=>clearInterval(t)},[])
- const ready=!ended&&!busy&&!!mine&&mine.until<=now+offset
- const [hx,hy]=course.hole
- function target(e:PointerEvent<SVGSVGElement>){
- const rect=e.currentTarget.getBoundingClientRect()
- if(!mine||!ready)return
- const dx=(e.clientX-rect.left)*900/rect.width-mine.x,dy=(e.clientY-rect.top)*450/rect.height-mine.y
- aim(Math.atan2(dy,dx));charge(Math.max(.08,Math.min(1,Math.hypot(dx,dy)/630)))
- }
- return <div className="arena golfArena">
- <strong>{course.title} · First in the cup wins</strong>
- <svg className="greens" viewBox="0 0 900 450" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);target(e)}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))target(e)}} aria-label="Mini golf course">
- <defs><pattern id="grass" width="106" height="106" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="106" height="106" fill="#149974"/><rect width="53" height="106" fill="#1bab7c"/></pattern></defs>
- <rect width="900" height="450" fill="url(#grass)"/>
- <circle cx={hx} cy={hy} r="89" fill="#7ddd87" opacity=".76"/>
- <circle cx={hx} cy={hy} r="25" fill="#122640" stroke="white" strokeWidth="4"/>
- <path d={'M'+hx+' '+hy+'v-87'} stroke="white" strokeWidth={6}/><path d={'M'+hx+' '+(hy-90)+'l52 19-52 19z'} fill="#ff365b"/>
- {course.walls.map(([x,y,w,h])=><g key={x}><rect x={x} y={y+10} width={w} height={h} rx="10" fill="#105047"/><rect x={x} y={y} width={w} height={h} rx="10" stroke="#693934" strokeWidth="4" fill="#ffc55b"/></g>)}
- {mine&&ready&&<path d={'M'+mine.x+' '+mine.y+'l'+Math.cos(angle)*power*630+' '+Math.sin(angle)*power*630} stroke="white" strokeWidth={6} strokeDasharray="12 11"/>}
- {balls.map((ball,i)=><Marble key={ball.id} ball={ball} index={i}/>)}
- </svg>
- {mine&&!ended&&<div className="putter">
- <span>Ball {balls.indexOf(mine)+1} · Touch the course to aim</span>
- <label>Power <input type="range" min="5" max="100" value={Math.round(power*100)} onChange={e=>charge(+e.target.value/100)}/>{Math.round(power*100)}%</label>
- <button className="yellow" disabled={!ready} onClick={async()=>{lock(true);try{await go('putt',{index:mine.shots,angle,power})}finally{lock(false)}}}>{ready?'Putt!':'Rolling…'}</button></div>}
- <Results {...props}/>
- <div className="ballKey">{balls.map((b,i)=><span key={b.id}><b style={{background:color(i)}}>{i+1}</b>{g.players.find(x=>x.id===b.id)?.name} · {b.shots}</span>)}</div>
- <small>Bounce off the gold rails. If time runs out, closest wins.</small>
- </div>
 }
 export function Hidden(props:Props){
  const {g,host,self,go,ended}=props,s=g.session!,p=s.party!,night=p.stage==='night',clues=p.stage==='clues'
