@@ -1,6 +1,6 @@
 import {memo,useEffect,useRef,useState,type PointerEvent} from 'react'
-import {ArrowBigUp,Flag,Gamepad2} from 'lucide-react'
-import {bumpers,bumperY,gates,pads,paints,posts,runners,spawn,type Frame} from './course'
+import {ChevronsUp,Flag,Gamepad2,Flame,HelpCircle,X,Move} from 'lucide-react'
+import {bumpers,bumperY,rotation,rows,sweepers,gates,pads,paints,posts,runners,spawn,type Frame} from './course'
 import {Confetti} from './festive'
 import type {Game,Player} from './game'
 
@@ -34,8 +34,28 @@ export function Outfits({chosen,choose}:{chosen:number,choose:(n:number)=>Promis
  <button key={name} disabled={busy} aria-pressed={chosen===n} onClick={async()=>{set(true);try{await choose(n)}finally{set(false)}}}><Icon n={n}/>{name}</button>)}</div>
  <small>Watch the TV. Steer with your thumb and tap Jump with the other hand.</small></div>
 }
+export function CourseGuide(){
+ const [open,show]=useState(false)
+ return <><button type="button" className="yellow" onClick={()=>show(true)}><HelpCircle/>How to play</button>{open&&<RaceHelp ready close={()=>show(false)}/>}</>
+}
+function RaceHelp({close,ready=false}:{close:()=>void,ready?:boolean}){
+ const box=useRef<HTMLDialogElement>(null)
+ useEffect(()=>{const el=box.current!;el.showModal();return()=>el.close()},[])
+ return <dialog className="skyGuide" ref={box} onCancel={close} aria-label="How to play">
+ <button aria-label="Close guide" onClick={close}><X/></button>
+ <h2>How to play</h2>
+ <p>Find your number. Follow the arrows from bottom left to the flag at the top right.</p>
+ <div><Move/><b>Steer</b>Drag the left stick. Let go to brake.</div>
+ <div><ChevronsUp/><b>Jump</b>Tap before a pink hurdle, bouncing drum or spinning arm. Keep steering.</div>
+ <div><Flame/><b>Dash</b>Get a short burst of speed. Recharges in 4 seconds.</div>
+ <div><Flag/><b>Finish</b>Yellow arrows boost you. Reach 100% first or lead when time runs out.</div>
+ {!ready&&<small>The race keeps running while this guide is open.</small>}
+ </dialog>
+}
 function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  const s=g.session!,i=s.ids.indexOf(self.id),skin=s.skins?.[self.id]??i%8
+ const [help,guide]=useState(false),[cool,wait]=useState(0)
+ const dashId=useRef(0),lastDash=useRef(-5000)
  const stick=useRef({x:0,y:0}),finger=useRef<number|null>(null),seq=useRef(0),lastJump=useRef(-1000),jumpId=useRef(0)
  const [pos,move]=useState(stick.current),[link,status]=useState('Connecting…')
  function send(jump=false){
@@ -43,82 +63,123 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  const at=seq.current=Math.max(Date.now(),seq.current+1)
  if(jump)jumpId.current=at
  const {x,y}=stick.current
- fetch('/controls',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:localStorage.aminPlayer,epoch:g.epoch,x,y,seq:at,jump:performance.now()-lastJump.current<350?jumpId.current:0}),signal:AbortSignal.timeout(1800)})
+ fetch('/controls',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:localStorage.aminPlayer,epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0}),signal:AbortSignal.timeout(1800)})
  .then(r=>{if(r.ok)status('Connected');else if(seq.current===at)status('Syncing…')}).catch(()=>status('Reconnecting…'))
  }
  function release(){
  finger.current=null;stick.current={x:0,y:0};move(stick.current);send()
  }
  function steer(e:PointerEvent<HTMLDivElement>){
- if(ended||finger.current!==e.pointerId)return
+ if(ended||help||finger.current!==e.pointerId)return
  const r=e.currentTarget.getBoundingClientRect()
  const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy)
  const scale=Math.max(len,r.width*.32)
  const v=len<r.width*.06?{x:0,y:0}:{x:dx/scale,y:dy/scale}
  const change=Math.hypot(v.x-stick.current.x,v.y-stick.current.y)
  stick.current=v;move(v)
- if(change>.4)send()
+ if(change>.33||len<r.width*.06&&change>0)send()
  }
  useEffect(()=>{
  if(ended)return
  send()
  let tick=0
- const timer=setInterval(()=>{if(finger.current!==null||++tick%12===0)send()},110)
+ const timer=setInterval(()=>{wait(Math.max(0,Math.ceil((lastDash.current+4000-performance.now())/1000)));if(finger.current!==null||++tick%12===0)send()},110)
  window.addEventListener('blur',release)
  return()=>{clearInterval(timer);window.removeEventListener('blur',release)}
  },[ended])
+ function burst(){
+ if(ended||performance.now()-lastDash.current<4000)return
+ lastDash.current=performance.now();dashId.current=Date.now();wait(4);send();tone?.(930)
+ try{navigator.vibrate?.([20,25,20])}catch{}
+ }
  function leap(){
- if(ended||performance.now()-lastJump.current<220)return
+ if(ended||performance.now()-lastJump.current<520)return
  lastJump.current=performance.now();send(true);tone?.(742)
  try{navigator.vibrate?.(24)}catch{}
  }
  return <div className="dashRemote">
- <div className="remoteTag"><Icon n={skin}/><span>#{i+1} {self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b></div>
+ <div className="remoteTag"><Icon n={skin}/><span>#{i+1} {self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>{release();guide(true)}}><HelpCircle/></button></div>
+ {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
  <div className="dashStick" aria-label="Move in any direction" onPointerDown={e=>{
  if(finger.current!==null||ended)return
  e.currentTarget.setPointerCapture(e.pointerId);finger.current=e.pointerId;steer(e)
- }} onPointerMove={steer} onLostPointerCapture={e=>{if(finger.current===e.pointerId)release()}}>
- <span>▲</span><span>▶</span><span>▼</span><span>◀</span><i style={{transform:'translate('+pos.x*140+'%,'+pos.y*140+'%)'}}/>
+ }} onPointerMove={steer} onPointerUp={e=>{if(finger.current===e.pointerId)release()}} onPointerCancel={e=>{if(finger.current===e.pointerId)release()}} onLostPointerCapture={e=>{if(finger.current===e.pointerId)release()}}>
+ <span>▲</span><span>▶</span><span>▼</span><span>◀</span><i style={{transform:'translate('+pos.x*73+'%,'+pos.y*73+'%)'}}/>
  </div>
- <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ArrowBigUp fill="white"/>Jump</button>
+ <div className="skyButtons">
+ <button className="skyDash" disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
+ <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>
  </div>
  <div className="remoteHelp"><Gamepad2/>{ended?'Look at the TV for results':'Turn sideways · Watch the TV'}</div>
  </div>
 }
 
 const Track=memo(function Track(){
- const route='M106 536H1084V320H116V104H1092'
+ const route='M110 782H1690V609H110V436H1690V263H110V90H1690'
  return <>
  <defs>
- <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#52d4ff"/><stop offset=".6" stopColor="#b1e5ff"/><stop offset="1" stopColor="#ffbed9"/></linearGradient>
- <linearGradient id="runway"><stop stopColor="#38cbe8"/><stop offset=".55" stopColor="#548afa"/><stop offset="1" stopColor="#9472f6"/></linearGradient>
- <pattern id="checks" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="white"/><path d="M0 0h12v12H0ZM12 12h12v12H12Z" fill="#29204b"/></pattern>
- <pattern id="foam" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="22" height="22" fill="#ff357d"/><rect width="9" height="22" fill="#ff98bc"/></pattern>
- <g id="puff" fill="white"><ellipse rx="84" ry="24"/><circle cy="-18" r="39"/><circle cx="42" cy="-10" r="25"/><circle cx="-47" cy="-7" r="28"/></g>
+ <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#6857da"/><stop offset=".55" stopColor="#ff96bf"/><stop offset="1" stopColor="#ffc881"/></linearGradient>
+ <linearGradient id="runway" x1="0" x2="1" y2=".15"><stop stopColor="#0465b9"/><stop offset=".54" stopColor="#178ed1"/><stop offset="1" stopColor="#5851bc"/></linearGradient>
+ <linearGradient id="pinkRoll"><stop stopColor="#ab1649"/><stop offset=".24" stopColor="#ff4781"/><stop offset=".52" stopColor="#ffacc9"/><stop offset=".75" stopColor="#fc336d"/><stop offset="1" stopColor="#9c0c54"/></linearGradient>
+ <linearGradient id="goldBar" x2="0" y2="1"><stop stopColor="#fff3a9"/><stop offset=".35" stopColor="#ffce41"/><stop offset="1" stopColor="#ef5b12"/></linearGradient>
+ <radialGradient id="bumpGloss" cx=".32" cy=".17" r=".89"><stop stopColor="#ffc4da"/><stop offset=".32" stopColor="#ff5a9a"/><stop offset=".75" stopColor="#e01872"/><stop offset="1" stopColor="#8a0b5d"/></radialGradient>
+ <pattern id="checks" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="white"/><path d="M0 0h14v14H0ZM14 14h14v14H14Z" fill="#191638"/></pattern>
+ <pattern id="foam" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="11" height="32" fill="#fff9"/></pattern>
+ <pattern id="city" width="206" height="168" patternUnits="userSpaceOnUse"><path d="M0 168V40h48v128M53 168V6h36v162M92 168V70h64v98M158 168V28h44v140" fill="#452876"/><path d="M16 55v110m16 0V55m39-35v135m42-65v64m23-64v64m45-115v125" stroke="#ffe883" strokeWidth="8" strokeDasharray="9 13"/></pattern>
  </defs>
- <rect width="1200" height="640" fill="url(#sky)"/>
- {[0,1,2,3,4,5,6,7,8].map(i=><use key={i} href="#puff" x={i*437%1200} y={i%2?241:454} opacity=".7"/>)}
+ <rect width="1800" height="870" fill="url(#sky)"/>
+ <circle cx="1410" cy="372" r="206" fill="#fff096"/>
+ <rect width="1800" height="870" fill="url(#city)" opacity=".42"/>
  <g fill="none" strokeLinejoin="round" strokeLinecap="round">
- <path d={route} stroke="#37336c" strokeWidth="166" transform="translate(0 14)"/>
- <path d={route} stroke="#ee609d" strokeWidth="162" transform="translate(0 10)"/>
- <path d={route} stroke="white" strokeWidth="162"/>
- <path d={route} stroke="#ffbb48" strokeWidth="154" strokeDasharray="21 24"/>
- <path d={route} stroke="url(#runway)" strokeWidth="140"/>
- <path d={route} stroke="#ffffff38" strokeWidth="5" strokeDasharray="16 18"/>
+ <path d={route} stroke="#291b5a" strokeWidth="150" transform="translate(0 12)"/>
+ <path d={route} stroke="#aa4488" strokeWidth="146" transform="translate(0 8)"/>
+ <path d={route} stroke="#fff9e4" strokeWidth="144"/>
+ <path d={route} stroke="#ffb324" strokeWidth="141" strokeDasharray="28 28"/>
+ <path d={route} stroke="#172456" strokeWidth="129"/>
+ <path d={route} stroke="url(#runway)" strokeWidth="122"/>
+ <path d={route} stroke="#9ce6ff44" strokeWidth="105"/>
+ <path d={route} stroke="#fff5" strokeWidth="4" strokeDasharray="14 14"/>
  </g>
- {[[245,536,0],[507,536,0],[790,536,0],[1084,428,-90],[968,320,180],[690,320,180],[116,212,-90],[218,104,0],[589,104,0],[838,104,0]].map(([x,y,a])=><path key={x} transform={'translate('+x+' '+y+') rotate('+a+')'} d="M-10-18L8 0-10 18" stroke="#ffffffaa" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none"/>)}
- {posts.map(([x,y],i)=><g key={x} transform={'translate('+x+' '+y+')'}><circle r="48" fill="#23387855"/><text y="10" textAnchor="middle" fontSize="32" fill="white">{i===0?'←':'→'}</text></g>)}
- {pads.map(([x,y])=><g key={x} transform={'translate('+x+' '+y+') rotate('+(y===320?180:0)+')'}><rect x="-33" y="-42" width="66" height="84" rx="15" fill="#ffab12" stroke="#fff4a1" strokeWidth="4"/><path className="boostArrow" d="M-22-24L-4 0-22 24M1-24L19 0 1 24" fill="none" stroke="#fff" strokeWidth="10"/></g>)}
- {gates.map(([x,y])=><g key={x} transform={'translate('+x+' '+y+')'}><rect x="-14" y="-62" width="28" height="136" rx="12" fill="#43155966"/><rect x="-14" y="-74" width="28" height="140" rx="12" fill="url(#foam)" stroke="#ad2666" strokeWidth="3"/><rect x="-10" y="-72" width="6" height="128" rx="3" fill="#fff8"/></g>)}
- <rect x="1068" y="35" width="36" height="138" fill="url(#checks)"/>
- <text x="1123" y="116" fill="white" fontSize="36">🏁</text>
- <g fill="#1b3569" fontSize="22" textAnchor="middle"><text x="600" y="220">JUMP THE PINK BARS</text><text x="600" y="438">YELLOW ARROWS BOOST YOUR SPEED</text></g>
+ {rows.map((y,i)=><g key={y}>
+ {Array.from({length:9},(_,j)=>248+j*159).filter(x=>![...pads,...bumpers,...gates,...sweepers].some(([a,b])=>y===b&&Math.abs(a-x)<86)).map(x=>
+ <path key={x} transform={'translate('+x+' '+y+') scale('+(i%2?-1:1)+' 1)'} d="M-19-19L0 0-19 19M2-19L21 0 2 19" fill="none" stroke="#ccf7ffb0" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"/>)}
+ </g>)}
+ {posts.map(([x,y],i)=><g key={y}><path d={'M'+x+' '+(y+108)+'v-79q0-29 '+(i%2?29:-29)+'-29h'+(i%2?24:-24)} stroke="#c7fafc" strokeWidth="11" fill="none"/><path d={'M'+(x+(i%2?62:-62))+' '+y+'l'+(i%2?-28:28)+' -22v44Z'} fill="#fff"/>
+ <path d={'M'+x+' '+(y+61)+'l-18 22h36Z'} fill="#fff"/></g>)}
+ {pads.map(([x,y])=><g key={x} transform={'translate('+x+' '+y+') rotate('+(rows.indexOf(y)%2?180:0)+')'}>
+ <rect x="-36" y="-41" width="72" height="90" rx="16" fill="#a43813"/>
+ <rect x="-36" y="-46" width="72" height="90" rx="16" fill="url(#goldBar)" stroke="#ffefa0" strokeWidth="4"/>
+ <path className="boostArrow" d="M-22-24L-4 0-22 24M1-24L19 0 1 24" fill="none" stroke="#fff" strokeWidth="10"/></g>)}
+ {gates.map(([x,y])=><g key={x} transform={'translate('+x+' '+y+')'}>
+ <rect x="-12" y="-53" width="44" height="124" rx="16" fill="#29135477"/>
+ <rect x="-18" y="-64" width="36" height="120" rx="10" fill="url(#pinkRoll)" stroke="#9e165a" strokeWidth="3"/>
+ <rect x="-18" y="-64" width="36" height="120" rx="10" fill="url(#foam)"/>
+ {[-60,54].map(y=><ellipse key={y} cy={y} rx="21" ry="11" fill="url(#bumpGloss)" stroke="#9e165a" strokeWidth="3"/>)}
+ </g>)}
+ <rect x="1676" y="29" width="35" height="122" fill="url(#checks)"/>
+ <text x="1717" y="105" fontSize="42">🏁</text>
+ <text x="184" y="793" textAnchor="middle" fontSize="24" fill="white">GO!</text>
  </>
 })
+function Hazards({t}:{t:number}){
+ return <>
+ {bumpers.map(([x],i)=><g key={x} transform={'translate('+x+' '+bumperY(i,t)+')'}>
+ <ellipse rx="36" ry="25" cy="15" fill="#18154873"/><ellipse rx="31" ry="27" cy="6" fill="#871559"/>
+ <circle cy="-5" r="30" fill="url(#bumpGloss)" stroke="#ffc1ce" strokeWidth="3"/>
+ <g transform={'translate(0 -6) rotate('+t*165+')'}><circle r="20" fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="17 14.4"/><circle r="9" fill="#fff"/></g></g>)}
+ {sweepers.map(([x,y],i)=><g key={x} transform={'translate('+x+' '+y+')'}>
+ <circle r="62" fill="#2d0c601c" stroke="#fff6" strokeDasharray="6 7" strokeWidth="2"/>
+ <g transform={'translate(4 8) rotate('+rotation(i,t)*180/Math.PI+')'}><rect x="-68" y="-13" width="136" height="26" rx="13" fill="#15244f88"/></g>
+ <g transform={'rotate('+rotation(i,t)*180/Math.PI+')'}><rect x="-68" y="-13" width="136" height="26" rx="13" fill="url(#goldBar)" stroke="#8b3849" strokeWidth="3"/><rect x="-66" y="-11" width="132" height="22" rx="11" fill="url(#foam)"/>
+ <circle cx="-55" r="13" fill="url(#bumpGloss)"/><circle cx="55" r="13" fill="url(#bumpGloss)"/></g>
+ <circle r="22" fill="#392b69" stroke="#201553" strokeWidth="3"/><circle cy="-4" r="16" fill="#7d78e6" stroke="#bfbaff" strokeWidth="4"/><circle cy="-4" r="6" fill="white"/></g>)}
+ </>
+}
 function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  const s=g.session!,people=s.ids.map(id=>g.players.find(x=>x.id===id)!)
  const [frame,paint]=useState<Frame>(()=>({players:s.ids.map((_,i)=>spawn(i)),t:0,winner:-1,done:false}))
+ const [help,guide]=useState(false)
  const [linked,connect]=useState(false)
  const previous=useRef(frame),audio=useRef(tone)
  audio.current=tone
@@ -147,24 +208,29 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  if(host&&frame.done&&!ended&&!stopped.current){stopped.current=true;void go('stop')}
  },[frame.done,ended,host])
  return <section className="circuitTV">
- <div className="courseTop"><strong><Flag/>Cloud Circuit</strong><span>{!linked?'Connecting…':finished?'Finish':seconds+'s'}</span>
+ <div className="courseTop"><strong><Flag/>Skyline Scramble</strong><span>{!linked?'Connecting…':finished?'Finish':seconds+'s'}</span>
+ <button onClick={()=>guide(true)}><HelpCircle size={18}/>How to play</button>
  {audioToggle&&<button onClick={audioToggle}>{audible?'Mute':'Enable sound'}</button>}
  {host&&!finished&&<button onClick={()=>go('stop')}>End race</button>}</div>
- <div className="dashStrip">{people.map((who,i)=><div key={who.id}><Icon n={skin(i)}/><span>#{i+1} {who.name}<i style={{width:Math.round(frame.players[i].progress/3*100)+'%',background:paints[skin(i)]}}/></span></div>)}</div>
- <svg className="skyMap" viewBox="0 0 1200 640" aria-label="Shared obstacle course">
+ <div className="dashStrip">{people.map((who,i)=>{
+ const pct=frame.winner===i?100:Math.min(99,Math.floor(frame.players[i].progress))
+ const rank=1+ranked.filter(r=>r.progress>frame.players[i].progress).length
+ return <div key={who.id} className={rank===1&&pct?'frontRunner':''}><b key={rank}>{rank}{rank===1||rank===21?'st':rank===2||rank===22?'nd':rank===3||rank===23?'rd':'th'}</b><Icon n={skin(i)}/><span>#{i+1} {who.name}<i style={{width:pct+'%',background:paints[skin(i)]}}/></span><em>{pct}%</em></div>
+ })}</div>
+ <svg className="skyMap" viewBox="0 0 1800 870" aria-label="Shared obstacle course">
  <Track/>
- {bumpers.map(([x],i)=><g key={x} transform={'translate('+x+' '+bumperY(i,frame.t)+')'}>
- <ellipse rx="31" ry="22" cy="13" fill="#29245166"/><circle r="27" fill="#ed387d" stroke="#a92464" strokeWidth="4"/><circle cy="-6" r="25" fill="#ff6691" stroke="#ffbbd3" strokeWidth="3"/><path d="M-13-10l26 0M0-23v26" transform={'rotate('+frame.t*160+')'} stroke="white" strokeWidth="8" strokeLinecap="round"/></g>)}
+ <Hazards t={frame.t}/>
  {frame.players.map((b,i)=><g key={i} transform={'translate('+b.x+' '+b.y+')'}>
  <ellipse rx={21-b.z*.1} ry="9" cy="6" opacity=".33" fill="#161043"/>
  {b.boost>frame.t&&<path d={'M0 0l'+(-b.dx*.18)+' '+(-b.dy*.18)} stroke="#ffef88" strokeWidth="13" strokeLinecap="round"/>}
- <g transform={'translate(0 '+(-12-b.z)+')'}>
+ <g transform={'translate(0 '+Math.max(44-b.y,-10-b.z*.75)+')'}>
  <g transform={'scale('+b.side+' 1) rotate('+(b.stun>frame.t?frame.t*600:Math.sin(frame.t*20)*Math.min(8,Math.hypot(b.dx,b.dy)*.04))+')'}><Critter n={skin(i)}/></g>
  <rect x="-15" y="9" width="30" height="22" rx="9" fill="#192355" stroke="white" strokeWidth="1.5"/>
  <text y="26" fontSize="17" textAnchor="middle" fill="white">{i+1}</text>
  {b.stun>frame.t&&<text x="-18" y="-30" fontSize="25">💥</text>}
  </g></g>)}
  </svg>
+ {help&&!finished&&<RaceHelp close={()=>guide(false)}/>}
  {finished&&<div className="dashResult"><strong>{best?best.name+(win?' wins!':' is ahead!'):'Race over'}</strong>
  {win&&<Confetti/>}
  {host?<div>

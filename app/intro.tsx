@@ -1,4 +1,4 @@
-import {Outfits} from './circuit-ui'
+import {Outfits,CourseGuide} from './circuit-ui'
 import {runners} from './course'
 import {useEffect,useRef,useState} from 'react'
 import {Users,Timer,Play,Star,Flag} from 'lucide-react'
@@ -7,7 +7,7 @@ import {Game,Player,arcade,partyNames} from './game'
 
 const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
- circuit:['Choose a racer on your phone. Watch the TV and steer right, up, left, up and right to the flag.','Jump over pink hurdles and moving bumpers. Ride the yellow arrows for a speed boost. First across wins.'],
+ circuit:['Choose a racer on your phone. Follow the arrows up five stretches from bottom left to top right.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
  race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
  golf:['Touch the course to aim your numbered ball. Adjust the power, then tap Putt.','Everyone plays at once. Bounce off the rails and reach the cup first. Closest wins on time.'],
@@ -91,7 +91,8 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  })}
  </div></section>
  </div>}
- {host?<form className="stageControls" onSubmit={async e=>{
+ {s.kind==='circuit'&&!self&&<CourseGuide/>}
+ {host?<form className="stageControls"  onSubmit={async e=>{
  e.preventDefault()
  if(busy)return
  const f=new FormData(e.currentTarget)

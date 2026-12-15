@@ -1,22 +1,42 @@
 import assert from 'node:assert/strict'
 import {relay} from './circuit.mjs'
-import {spawn,step,gates,bumpers} from './app/course.ts'
+import {spawn,step,gates,bumpers,sweepers,left,right,rows,progress} from './app/course.ts'
 import {setTimeout as wait} from 'node:timers/promises'
 
 for(let i=0;i<24;i++){
  const b=spawn(i)
  let won=false
  for(let j=0;j<3600&&!won;j++){
- const up=b.cp===0&&b.x>=1080||b.cp===1&&b.x<=120
- const x=up?0:b.cp===1?-1:1,y=up?-1:0
- const jump=[...gates,...bumpers].some(([gx,gy])=>(gx-b.x)*x>35&&(gx-b.x)*x<67&&Math.abs(gy-b.y)<75)
+ const turning=b.y>rows[b.cp]+40&&b.cp>0
+ const up=turning||b.cp<4&&(b.cp%2?b.x<=left:b.x>=right)
+ const x=up?0:b.cp%2?-1:1,y=up?-1:0
+ const jump=[...gates,...bumpers,...sweepers].some(([gx,gy])=>(gx-b.x)*x>35&&(gx-b.x)*x<82&&Math.abs(gy-b.y)<75)
  won=step(b,x,y,jump,j/60,1/60)
  }
+
  assert.ok(won,'Spawn '+i+' can finish')
 }
+const route=rows.flatMap((y,i)=>[[i%2?right:left,y],[i%2?left:right,y]])
+const percents=route.map(([x,y])=>progress(x,y))
+assert.equal(percents[0],0)
+assert.equal(percents.at(-1),100)
+assert.ok(percents.every((n,i)=>!i||n>percents[i-1]))
+assert.ok(progress(right,700)>progress(right,782))
+assert.ok(progress(800,609)>progress(1000,609))
+const spin={...spawn(2),x:sweepers[0][0],y:sweepers[0][1]}
+const clear={...spin,jump:.7}
+step(spin,0,0,false,1,.016)
+assert.equal(spin.hit,1)
+step(clear,0,0,false,1,.016)
+assert.equal(clear.hit,-1)
+const dash=spawn(2)
+step(dash,1,0,false,1,.016,true)
+assert.equal(dash.charged,5)
+step(dash,1,0,false,2,.016,true)
+assert.equal(dash.charged,5)
 const blocked=spawn(1)
 for(let i=0;i<180;i++)step(blocked,1,0,false,i/60,1/60)
-assert.equal(blocked.x,347)
+assert.equal(blocked.x,377)
 const server=relay(),ids=['a','b','c','d','e'],epoch=4,now=Date.now()
 const g={epoch,session:{ids,kind:'circuit',duration:60,ends:now+60000}}
 const observe=(me)=>server.observe({g,me,rev:1,now},'key-'+me)
@@ -28,13 +48,14 @@ try{
  assert.ok(!server.input({...cmd,key:'unknown'}))
  ids.forEach((id,i)=>{
  const key='key-'+id
- assert.ok(server.input({...cmd,key,jump:i===1?now:0}))
+ assert.ok(server.input({...cmd,key,jump:i===1?now:0,dash:i===2?now:0}))
  assert.ok(!server.input({...cmd,key}))
  assert.ok(!server.input({...cmd,key,seq:now+1,epoch:3}))
  })
  await wait(200)
- assert.ok(frame.players.every(b=>b.x>78))
+ assert.ok(frame.players.every(b=>b.x>left))
  assert.ok(frame.players[1].z>0)
+ assert.ok(frame.players[2].boost>0)
  assert.equal(frame.players[0].z,0)
  await wait(700)
  assert.ok(frame.players.every(b=>Math.abs(b.dx)<1))

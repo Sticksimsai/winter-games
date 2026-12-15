@@ -61,7 +61,7 @@ export function move(s:Session,index:number){
  return true
 }
 
-export const partyNames={circuit:'Cloud Circuit',race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
+export const partyNames={circuit:'Skyline Scramble',race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
 export function usesBuzz(kind:PlayKind){return kind==='buzz'||kind==='charades'||kind==='draw'}
 export type Stroke={color:number,width?:number,points:number[]}
 export type Hand={id:string,cards:number[],done:boolean}

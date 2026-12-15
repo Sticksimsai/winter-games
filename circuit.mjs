@@ -23,10 +23,10 @@ export function relay(){
  r.t+=dt
  r.players.forEach((b,i)=>{
  const c=r.controls[i],active=now-c.at<420
- if(step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt)&&!r.done){
+ if(step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash)&&!r.done){
  r.winner=i;r.done=true
  }
- c.jump=false
+ c.jump=false;c.dash=false
  })
  }
  if(target>=r.duration)r.done=true
@@ -52,7 +52,7 @@ export function relay(){
  res.write('retry: 800\n\n')
  viewers.add(res);res.on('close',()=>viewers.delete(res));send(res)
  }
- function input({key,epoch,x,y,jump,seq}){
+ function input({key,epoch,x,y,jump,dash,seq}){
  if(!race||race.done||race.epoch!==epoch||!key||Date.now()<race.start)return false
  const c=race.controls.find(v=>v.key===key)
  if(!c||![x,y,seq].every(Number.isFinite)||Math.abs(x)>1||Math.abs(y)>1||seq<=c.seq||seq>Date.now()+86400000)return false
@@ -60,6 +60,7 @@ export function relay(){
  if(Number.isFinite(jump)&&jump>(c.lastJump||0)&&jump<=seq){
  c.lastJump=jump;c.jump=true
  }
+ if(Number.isFinite(dash)&&dash>(c.lastDash||0)&&dash<=seq){c.lastDash=dash;c.dash=true}
  Object.assign(c,{x,y,at:Date.now(),seq})
  return true
  }

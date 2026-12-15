@@ -36,7 +36,7 @@ function Setup({g,go,online}:Props){
  {!!g.names?.length&&<button type="button" onClick={()=>go('draft')}>Back to wheel</button>}</div>
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
- <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(hidden||kind==='draw'||id==='draw'||id==='mafia'||id==='imposter'))time(id==='mafia'?'240':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
+ <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(hidden||kind==='draw'||id==='draw'||kind==='circuit'||id==='circuit'||id==='mafia'||id==='imposter'))time(id==='mafia'?'240':id==='circuit'?'90':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
  {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
