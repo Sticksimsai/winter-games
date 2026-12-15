@@ -1,21 +1,35 @@
 import assert from 'node:assert/strict'
 import {relay} from './circuit.mjs'
-import {spawn,step,gates,bumpers,sweepers,left,right,rows,progress} from './app/course.ts'
+import {spawn,step,tracks,gates,bumpers,sweepers,left,right,rows,progress} from './app/course.ts'
 import {setTimeout as wait} from 'node:timers/promises'
 
-for(let i=0;i<24;i++){
+for(const map of tracks)for(let i=0;i<24;i++){
+ const {gates,bumpers,sweepers}=map
  const b=spawn(i)
  let won=false
  for(let j=0;j<3600&&!won;j++){
  const turning=b.y>rows[b.cp]+40&&b.cp>0
- const up=turning||b.cp<3&&(b.cp%2?b.x<=left:b.x>=right)
+ const up=turning||b.cp<3&&(b.cp%2?b.x<=map.turns[b.cp]:b.x>=map.turns[b.cp])
  const x=up?0:b.cp%2?-1:1,y=up?-1:0
  const jump=[...gates,...bumpers,...sweepers].some(([gx,gy])=>(gx-b.x)*x>35&&(gx-b.x)*x<82&&Math.abs(gy-b.y)<75)
- won=step(b,x,y,jump,j/60,1/60)
+ won=step(b,x,y,jump,j/60,1/60,false,map)
  }
 
- assert.ok(won,'Spawn '+i+' can finish')
+ assert.ok(won,map.name+' spawn '+i+' can finish')
 }
+for(const map of tracks){
+ const corners=[left,...map.turns,left]
+ const marks=rows.flatMap((y,i)=>[progress(corners[i],y,map),progress(corners[i+1],y,map)])
+ assert.ok(marks.every((n,i)=>!i||n>marks[i-1]))
+ assert.equal(marks.at(-1),100)
+}
+const free=spawn(2)
+step(free,1,0,false,0,.016)
+step(free,-1,0,false,.016,.016)
+assert.ok(free.dx<0)
+step(free,0,0,false,.032,.016)
+assert.equal(free.dx,0)
+console.log('Four maps, 96 simulated finishes, turn progress and direct steering passed')
 const route=rows.flatMap((y,i)=>[[i%2?right:left,y],[i%2?left:right,y]])
 assert.equal(rows.length,4)
 const percents=route.map(([x,y])=>progress(x,y))

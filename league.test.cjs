@@ -400,6 +400,12 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
 {
  const prior=JSON.stringify(row)
  const current=await call('read')
+ let raceEpoch=await start('circuit')
+ for(const track of [0,1,2,3,0]){
+ assert.equal((await call('read',a)).g.session.track,track)
+ raceEpoch=(await call('replay',host,{epoch:raceEpoch})).g.epoch
+ }
+ row=JSON.parse(prior)
  const round=(await call('start',host,{...settings,kind:'circuit',epoch:current.g.epoch,rounds:2})).g
  const epoch=round.epoch
  assert.ok((await call('costume',a,{epoch,index:9})).error)

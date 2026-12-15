@@ -1,6 +1,6 @@
 import {memo,useEffect,useRef,useState,type PointerEvent} from 'react'
 import {ChevronsUp,Flag,Gamepad2,Flame,HelpCircle,X,Move} from 'lucide-react'
-import {bumpers,bumperY,rotation,rows,sweepers,gates,pads,paints,posts,runners,spawn,type Frame} from './course'
+import {tracks,type TrackMap,bumperY,rotation,rows,paints,runners,spawn,type Frame} from './course'
 import {Confetti} from './festive'
 import type {Game,Player} from './game'
 
@@ -16,18 +16,32 @@ const Critter=memo(function Critter({n}:{n:number}){
  {n===5&&<g fill="#35305b"><circle cx="-16" cy="-13" r="9"/><circle cx="16" cy="-13" r="9"/></g>}
  {n===6&&<path d="M-16-8l-1-16 10 7L0-30l8 13 11-7-3 16" fill="#ff9848"/>}
  {n===7&&<path d="M-13-9Q-22-27-9-25L0-19 11-27Q23-27 13-8" fill="#ff5579"/>}
- <g fill="#292852"><ellipse cx="-10" cy="18" rx="7" ry="5"/><ellipse cx="10" cy="18" rx="7" ry="5"/></g>
- <ellipse cx="-20" cy="6" rx="6" ry="7"/><ellipse cx="20" cy="6" rx="6" ry="7"/>
+ {n===0&&<path d="M-13 16Q-39 20-28-5Q-27 10-16 4" fill={c}/>}
+ {n===7&&<path d="M-17 4L-33 0L-26 10L-33 14L-19 17M17 4L33 0L26 10L33 14L19 17" fill="#ffccf2"/>}
+ <g className="skyFeet" fill="#292852"><ellipse cx="-10" cy="18" rx="7" ry="5"/><ellipse cx="10" cy="18" rx="7" ry="5"/></g>
+ <path d="M-17 0Q-36-7-26 10L-16 13M17 0Q34-7 26 10L16 13" fill={c}/>
+ <path d="M-14 8L-17 20Q0 26 17 20L14 8" fill="#272148"/>
+ <path d="M-11 16L0 21L11 16" fill="none" stroke={c} strokeWidth="4"/>
  <rect x="-20" y="-16" width="40" height="34" rx="15"/>
+ <path d="M-19 1Q-18 19 0 17T19 0Q9 15-19 1" fill="#18113c45" stroke="none"/>
+ {n===0&&<path d="M-13-14L-17-21L-7-15M12-14L17-21L8-15" fill="#ffb088" stroke="none"/>}
+ {n===1&&<path d="M-16-16L-10-10L-6-16M6-16L10-10L16-16" fill="#166673" stroke="none"/>}
+ {n===2&&<path d="M-8-19V-26M8-19V-26" stroke="#ffcbd9" strokeWidth="4"/>}
+ {n===3&&<path d="M0-16L10-23M0-16L-10-21" stroke="#14695b"/>}
+ {n===4&&<path d="M-21-7H-25V4H-21M21-7H25V4H21" fill="#ffee59"/>}
+ {n===6&&<path d="M-16-14Q0-8 16-14" stroke="#ed4c38" strokeWidth="4" fill="none"/>}
+ {n===7&&<path d="M0-24L2-20L8-19L4-16L5-11L0-14L-5-11L-4-16L-8-19L-2-20Z" fill="#fff579" strokeWidth="1"/>}
  <path d="M-14-8Q-9-14 1-12" fill="none" stroke="#fff9" strokeWidth="3"/>
  <rect x="-16" y="-8" rx="10" width="32" height="21" fill={n===4?'#292958':'#fff6df'} stroke="none"/>
  {[-1,1].map(x=><g key={x} transform={'translate('+x*8+' 0)'} stroke="none">
  {n===5&&<circle r="6" fill="#302751"/>}
- <ellipse rx="2.7" ry="4" fill={n===4||n===5?'white':'#211933'}/><ellipse cy="6" rx="3" ry="1.6" fill="#ff9285"/></g>)}
+ <ellipse className="skyEyes" rx="3.2" ry="4.5" fill={n===4?'#6affff':n===5?'white':'#211933'}/><circle cx=".8" cy="-1.7" r="1.3" fill={n===5?'#342548':'white'}/><ellipse cy="6" rx="3" ry="1.6" fill="#ff9285"/></g>)}
+ {n===6&&<path d="M-4 3L0 1L5 3L0 8Z" fill="#ff9123" strokeWidth="1"/>}
+ {(n===1||n===5)&&<path d="M-3 2H3L0 5Z" fill="#292852" strokeWidth="1"/>}
  <path d="M-3 4q3 4 6 0" fill="none" stroke={n===4?'white':'#211933'}/>
  </g>
 })
-function Icon({n}:{n:number}){return <svg aria-hidden="true" viewBox="-29 -34 58 60"><Critter n={n}/></svg>}
+function Icon({n}:{n:number}){return <svg aria-hidden="true" viewBox="-32 -35 64 64"><Critter n={n}/></svg>}
 export function Outfits({chosen,choose}:{chosen:number,choose:(n:number)=>Promise<void>}){
  const [busy,set]=useState(false)
  return <div className="costumes"><strong>Choose your racer</strong><div>{runners.map((name,n)=>
@@ -44,7 +58,7 @@ function RaceHelp({close,ready=false}:{close:()=>void,ready?:boolean}){
  return <dialog className="skyGuide" ref={box} onCancel={close} aria-label="How to play">
  <button aria-label="Close guide" onClick={close}><X/></button>
  <h2>How to play</h2>
- <p>Find your number. Follow the arrows from bottom left to the flag at the top left.</p>
+ <p>Find your name. Follow the arrows from bottom left to the flag at the top left.</p>
  <div><Move/><b>Steer</b>Drag the left stick. Let go to brake.</div>
  <div><ChevronsUp/><b>Jump</b>Tap before a pink hurdle, bouncing drum or spinning arm. Keep steering.</div>
  <div><Flame/><b>Dash</b>Get a short burst of speed. Recharges in 4 seconds.</div>
@@ -79,11 +93,11 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  if(ended||help||finger.current!==e.pointerId)return
  const r=e.currentTarget.getBoundingClientRect()
  const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy)
- const scale=Math.max(len,r.width*.32)
- const v=len<r.width*.06?{x:0,y:0}:{x:dx/scale,y:dy/scale}
+ const scale=Math.max(len,r.width*.285)
+ const v=len<r.width*.025?{x:0,y:0}:{x:dx/scale,y:dy/scale}
  const change=Math.hypot(v.x-stick.current.x,v.y-stick.current.y)
  stick.current=v;move(v)
- if(change>.33||len<r.width*.06&&change>0)send()
+ if(change>.2||len<r.width*.025&&change>0)send()
  }
  useEffect(()=>{
  if(ended)return
@@ -122,29 +136,99 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  try{navigator.vibrate?.(24)}catch{}
  }
  return <div className="dashRemote">
- <div className="remoteTag"><Icon n={skin}/><span>#{i+1} {self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>{release();guide(true)}}><HelpCircle/></button></div>
+ <div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>{release();guide(true)}}><HelpCircle/></button></div>
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
  <div className="dashStick" aria-label="Move in any direction" onPointerDown={e=>{
  if(finger.current!==null||ended)return
  e.currentTarget.setPointerCapture(e.pointerId);finger.current=e.pointerId;steer(e)
  }} onPointerMove={steer} onPointerUp={e=>{if(finger.current===e.pointerId)release()}} onPointerCancel={e=>{if(finger.current===e.pointerId)release()}} onLostPointerCapture={e=>{if(finger.current===e.pointerId)release()}}>
- <span>▲</span><span>▶</span><span>▼</span><span>◀</span><i style={{transform:'translate('+pos.x*73+'%,'+pos.y*73+'%)'}}/>
+ <i style={{transform:'translate('+pos.x*66+'%,'+pos.y*66+'%)'}}/>
  </div>
  <div className="skyButtons">
- <button className="skyDash" disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
+ <button className={cool===4?'skyDash ignited':'skyDash'} disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
  <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>
  </div>
  <div className="remoteHelp"><Gamepad2/>{ended?'Look at the TV for results':'Turn sideways · Watch the TV'}</div>
  </div>
 }
 
-const Track=memo(function Track(){
- const route='M110 782H1690V609H110V436H1690V263H110'
+function Scenery({id}:{id:number}){
+ if(!id)return <><circle cx="1410" cy="372" r="206" fill="#fff096"/>
+ <rect width="1800" height="870" fill="url(#city)" opacity=".42"/>
+ <g className="airTaxi" transform="translate(700 521)"><path d="M-35 0H35L12 13H-30Z" fill="#ffdf44"/><path d="M-18 0Q0-25 19 0Z" fill="#58efff" stroke="#322864" strokeWidth="3"/><path d="M-37 4H-78M-39 10H-66" stroke="white" strokeWidth="4"/></g></>
+ if(id===1)return <>
+ <path d="M0 745L180 320L346 480L640 229L900 573L1190 297L1320 420L1600 209L1800 450V880H0Z" fill="#4175ae"/>
+ <path d="M1450 322L1600 209L1773 418L1611 335L1544 391Z" fill="#e1ffff"/>
+ {Array.from({length:29},(_,i)=><g key={i} transform={'translate('+((i*311)%1830)+' '+(i*113%640+245)+')'}><path d="M-55 80L0-66L56 80Z" fill="#1d5576"/><path d="M-31 14L0-66L30 14L0 0Z" fill="#d2ffff"/></g>)}
+ <g className="skySnow">{Array.from({length:110},(_,i)=><circle key={i} cx={i*79%1810} cy={i*117%860} r={2+i%5} fill="white"/>)}</g></>
+ if(id===2)return <>
+ <circle cx="1480" cy="470" r="184" fill="#ffed84"/>
+ {Array.from({length:28},(_,i)=><g key={i} transform={'translate('+(i*391%1800)+' '+(i*117%612+194)+')'}>
+ <path d="M-17 200Q15 70 0 0" fill="none" stroke="#72452e" strokeWidth="19"/>
+ <g className="fronds">{[0,60,120,180,240,300].map(angle=><path key={angle} transform={'rotate('+angle+')'} d="M0 0Q58-88 130-18Q64-28 0 0" fill={angle%120?'#087457':'#44af52'} stroke="#0c694e" strokeWidth="4"/>)}</g></g>)}
+ <path d="M0 790Q158 623 293 803T610 792V880H0" fill="#08856b"/>
+ </>
+ return <>
+ {Array.from({length:138},(_,i)=><path key={i} transform={'translate('+(i*401%1800)+' '+(i*73%870)+') scale('+(i%3+1)+')'} d="M0-4L1-1L4 0L1 1L0 4L-1 1L-4 0L-1-1Z" fill="#b1fcff"/>)}
+ <g transform="translate(1546 504) rotate(-25)"><circle r="124" fill="#fc609b"/><path d="M-115-28Q-30 55 119-34M-110 55Q-33 110 110 58" stroke="#832aa7" strokeWidth="21" fill="none"/>
+ <path d="M-118-21C-456 47 440 38 118-21" fill="none" stroke="#ffc080" strokeWidth="22"/></g>
+ <path className="comet" d="M0 0L98-17L10 7Z" fill="#95ffff"/></>
+}
+
+function Jet({dx,dy,t}:{dx:number,dy:number,t:number}){
+ const speed=Math.hypot(dx,dy)
+ const length=Math.min(165,speed*.42)
+ return <g transform={'rotate('+Math.atan2(dy,dx)*180/Math.PI+')'}>
+ <ellipse rx="41" ry="37" fill="#ffec6970" stroke="#fffaac" strokeWidth="4" strokeDasharray="18 10" transform={'rotate('+t*300+')'}/>
+ {speed>20&&<g transform={'scale('+length/140+' 1)'}>
+ <path d="M0-23L-130-14L-76-7L-168 3L-84 8L-124 20L0 24Z" fill="#ff5122" opacity=".85"/>
+ <path d="M0-17L-107-11L-68-4L-147 3L-51 7L-95 12L0 18Z" fill="#ffd529"/>
+ <path d="M0-11L-100 0L0 12Z" fill="#fffde1"/>
+ {[0,1,2,3,4,5].map(j=>{
+ const u=(t*2.9+j*.167)%1
+ return <path key={j} d={'M'+(-32-u*135)+' '+((j%2?-1:1)*(20+u*14))+'h-18'} stroke={j%2?'#fff':'#ffdf47'} opacity={1-u} strokeWidth="5" strokeLinecap="round"/>
+ })}</g>}</g>
+}
+function Labels({frame,people,skin}:{frame:Frame,people:Player[],skin:(i:number)=>number}){
+ const used:{x:number,y:number,w:number}[]=[]
+ return <g pointerEvents="none">{frame.players.map((b,i)=>{
+ const name=people[i].name,w=Math.min(184,Math.max(68,27+name.length*12))
+ const cy=Math.max(218,b.y-9-b.z*.72),y0=cy-58
+ let x=0,y=0,found=false
+ // Prefer a close label on either side before stacking into other lanes.
+ const gap=w/2+38
+ const spots=[[0,-58],[0,52],[gap,0],[-gap,0],[gap,-35],[-gap,-35],[gap,35],[-gap,35]]
+ for(let ring=1;ring<=6&&!found;ring++){
+ if(ring>1)for(const sign of [1,-1]){
+ for(let j=0;j<ring;j++)for(const dy of (j?[1,-1]:[1]))spots.push([sign*(gap+(ring-1-j)*(w+6)),dy*j*34])
+ spots.push([0,sign*(57+(ring-1)*34)])
+ }
+ for(const [dx,dy] of spots){
+ x=Math.max(w/2+4,Math.min(1796-w/2,b.x+dx))
+ y=cy+dy
+ if(y<190||y>852||used.some(r=>Math.abs(x-r.x)<(w+r.w)/2+4&&Math.abs(y-r.y)<32))continue
+ if(frame.players.some(a=>Math.abs(x-a.x)<w/2+27&&Math.abs(y-Math.max(218,a.y-9-a.z*.72))<45))continue
+ found=true;break
+ }
+ spots.length=0
+ }
+ if(!found){x=Math.max(w/2+4,Math.min(1796-w/2,b.x));y=Math.max(190,y0)}
+ used.push({x,y,w})
+ const color=paints[skin(i)]
+ return <g key={people[i].id}>
+ <path d={'M'+x+' '+y+'L'+(b.x+Math.sign(x-b.x)*Math.min(25,Math.abs(x-b.x)))+' '+(cy+Math.sign(y-cy)*Math.min(24,Math.abs(y-cy)))} stroke={color} strokeWidth="3" opacity=".88"/>
+ <rect x={x-w/2} y={y-14} width={w} height="28" rx="12" fill="#111536" stroke={color} strokeWidth="2.5"/>
+ <text x={x} y={y+7} fill="white" textAnchor="middle" fontSize="20" fontFamily="Fred,sans-serif" textLength={name.length>12?w-14:undefined} lengthAdjust="spacingAndGlyphs">{name}</text></g>
+ })}</g>
+}
+
+const Track=memo(function Track({map}:{map:TrackMap}){
+ const {route,posts,gates,pads,sweepers,bumpers,sky,road}=map
  return <>
  <defs>
- <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#6857da"/><stop offset=".55" stopColor="#ff96bf"/><stop offset="1" stopColor="#ffc881"/></linearGradient>
- <linearGradient id="runway" x1="0" x2="1" y2=".15"><stop stopColor="#0465b9"/><stop offset=".54" stopColor="#178ed1"/><stop offset="1" stopColor="#5851bc"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stopColor={sky[0]}/><stop offset=".55" stopColor={sky[1]}/><stop offset="1" stopColor={sky[2]}/></linearGradient>
+ <linearGradient id="runway" x1="0" x2="1" y2=".15"><stop stopColor={road[0]}/><stop offset=".54" stopColor={road[1]}/><stop offset="1" stopColor={road[2]}/></linearGradient>
  <linearGradient id="pinkRoll"><stop stopColor="#ab1649"/><stop offset=".24" stopColor="#ff4781"/><stop offset=".52" stopColor="#ffacc9"/><stop offset=".75" stopColor="#fc336d"/><stop offset="1" stopColor="#9c0c54"/></linearGradient>
  <linearGradient id="goldBar" x2="0" y2="1"><stop stopColor="#fff3a9"/><stop offset=".35" stopColor="#ffce41"/><stop offset="1" stopColor="#ef5b12"/></linearGradient>
  <radialGradient id="bumpGloss" cx=".32" cy=".17" r=".89"><stop stopColor="#ffc4da"/><stop offset=".32" stopColor="#ff5a9a"/><stop offset=".75" stopColor="#e01872"/><stop offset="1" stopColor="#8a0b5d"/></radialGradient>
@@ -153,29 +237,28 @@ const Track=memo(function Track(){
  <pattern id="city" width="206" height="168" patternUnits="userSpaceOnUse"><path d="M0 168V40h48v128M53 168V6h36v162M92 168V70h64v98M158 168V28h44v140" fill="#452876"/><path d="M16 55v110m16 0V55m39-35v135m42-65v64m23-64v64m45-115v125" stroke="#ffe883" strokeWidth="8" strokeDasharray="9 13"/></pattern>
  </defs>
  <rect width="1800" height="870" fill="url(#sky)"/>
- <circle cx="1410" cy="372" r="206" fill="#fff096"/>
- <rect width="1800" height="870" fill="url(#city)" opacity=".42"/>
+ <Scenery id={map.id}/>
  <g fill="none" strokeLinejoin="round" strokeLinecap="round">
  <path d={route} stroke="#291b5a" strokeWidth="150" transform="translate(0 12)"/>
  <path d={route} stroke="#aa4488" strokeWidth="146" transform="translate(0 8)"/>
  <path d={route} stroke="#fff9e4" strokeWidth="144"/>
- <path d={route} stroke="#ffb324" strokeWidth="141" strokeDasharray="28 28"/>
+ <path d={route} stroke={map.rail} strokeWidth="141" strokeDasharray="28 28"/>
  <path d={route} stroke="#172456" strokeWidth="129"/>
  <path d={route} stroke="url(#runway)" strokeWidth="122"/>
  <path d={route} stroke="#9ce6ff44" strokeWidth="105"/>
  <path d={route} stroke="#fff5" strokeWidth="4" strokeDasharray="14 14"/>
  </g>
  {rows.map((y,i)=><g key={y}>
- {Array.from({length:9},(_,j)=>248+j*159).filter(x=>![...pads,...bumpers,...gates,...sweepers].some(([a,b])=>y===b&&Math.abs(a-x)<86)).map(x=>
- <path key={x} transform={'translate('+x+' '+y+') scale('+(i%2?-1:1)+' 1)'} d="M-19-19L0 0-19 19M2-19L21 0 2 19" fill="none" stroke="#ccf7ffb0" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"/>)}
+ {Array.from({length:9},(_,j)=>map.spans[i][0]+(j+1)*(map.spans[i][1]-map.spans[i][0])/10).filter(x=>![...pads,...bumpers,...gates,...sweepers].some(([a,b])=>y===b&&Math.abs(a-x)<86)).map(x=>
+ <path key={x+'-'+y} transform={'translate('+x+' '+y+') scale('+(i%2?-1:1)+' 1)'} d="M-19-19L0 0-19 19M2-19L21 0 2 19" fill="none" stroke="#ccf7ffb0" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"/>)}
  </g>)}
  {posts.map(([x,y],i)=><g key={y}><path d={'M'+x+' '+(y+108)+'v-79q0-29 '+(i%2?29:-29)+'-29h'+(i%2?24:-24)} stroke="#c7fafc" strokeWidth="11" fill="none"/><path d={'M'+(x+(i%2?62:-62))+' '+y+'l'+(i%2?-28:28)+' -22v44Z'} fill="#fff"/>
  <path d={'M'+x+' '+(y+61)+'l-18 22h36Z'} fill="#fff"/></g>)}
- {pads.map(([x,y])=><g key={x} transform={'translate('+x+' '+y+') rotate('+(rows.indexOf(y)%2?180:0)+')'}>
+ {pads.map(([x,y])=><g key={x+'-'+y} transform={'translate('+x+' '+y+') rotate('+(rows.indexOf(y)%2?180:0)+')'}>
  <rect x="-36" y="-41" width="72" height="90" rx="16" fill="#a43813"/>
  <rect x="-36" y="-46" width="72" height="90" rx="16" fill="url(#goldBar)" stroke="#ffefa0" strokeWidth="4"/>
  <path className="boostArrow" d="M-22-24L-4 0-22 24M1-24L19 0 1 24" fill="none" stroke="#fff" strokeWidth="10"/></g>)}
- {gates.map(([x,y])=><g key={x} transform={'translate('+x+' '+y+')'}>
+ {gates.map(([x,y])=><g key={x+'-'+y} transform={'translate('+x+' '+y+')'}>
  <rect x="-12" y="-53" width="44" height="124" rx="16" fill="#29135477"/>
  <rect x="-18" y="-64" width="36" height="120" rx="10" fill="url(#pinkRoll)" stroke="#9e165a" strokeWidth="3"/>
  <rect x="-18" y="-64" width="36" height="120" rx="10" fill="url(#foam)"/>
@@ -186,13 +269,14 @@ const Track=memo(function Track(){
  <text x="184" y="793" textAnchor="middle" fontSize="24" fill="white">GO!</text>
  </>
 })
-function Hazards({t}:{t:number}){
+function Hazards({t,map}:{t:number,map:TrackMap}){
+ const {bumpers,sweepers}=map
  return <>
- {bumpers.map(([x],i)=><g key={x} transform={'translate('+x+' '+bumperY(i,t)+')'}>
+ {bumpers.map(([x,y],i)=><g key={x+'-'+y} transform={'translate('+x+' '+bumperY(i,t,bumpers[i][1])+')'}>
  <ellipse rx="36" ry="25" cy="15" fill="#18154873"/><ellipse rx="31" ry="27" cy="6" fill="#871559"/>
  <circle cy="-5" r="30" fill="url(#bumpGloss)" stroke="#ffc1ce" strokeWidth="3"/>
  <g transform={'translate(0 -6) rotate('+t*165+')'}><circle r="20" fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="17 14.4"/><circle r="9" fill="#fff"/></g></g>)}
- {sweepers.map(([x,y],i)=><g key={x} transform={'translate('+x+' '+y+')'}>
+ {sweepers.map(([x,y],i)=><g key={x+'-'+y} transform={'translate('+x+' '+y+')'}>
  <circle r="62" fill="#2d0c601c" stroke="#fff6" strokeDasharray="6 7" strokeWidth="2"/>
  <g transform={'translate(4 8) rotate('+rotation(i,t)*180/Math.PI+')'}><rect x="-68" y="-13" width="136" height="26" rx="13" fill="#15244f88"/></g>
  <g transform={'rotate('+rotation(i,t)*180/Math.PI+')'}><rect x="-68" y="-13" width="136" height="26" rx="13" fill="url(#goldBar)" stroke="#8b3849" strokeWidth="3"/><rect x="-66" y="-11" width="132" height="22" rx="11" fill="url(#foam)"/>
@@ -202,6 +286,7 @@ function Hazards({t}:{t:number}){
 }
 function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  const s=g.session!,people=s.ids.map(id=>g.players.find(x=>x.id===id)!)
+ const map=tracks[s.track??0]
  const [frame,paint]=useState<Frame>(()=>({players:s.ids.map((_,i)=>spawn(i)),t:0,winner:-1,done:false}))
  const [help,guide]=useState(false)
  const [linked,connect]=useState(false)
@@ -244,34 +329,34 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  if(host&&frame.done&&!ended&&!stopped.current){stopped.current=true;void go('stop')}
  },[frame.done,ended,host])
  return <section className="circuitTV">
- <div className="courseTop"><strong><Flag/>Skyline Scramble</strong><span>{!linked?'Connecting…':finished?'Finish':seconds+'s'}</span>
+ <div className="courseTop"><strong><Flag/>Skyline Scramble <small>{map.name}</small></strong><span>{!linked?'Connecting…':finished?'Finish':seconds+'s'}</span>
  <button onClick={()=>guide(true)}><HelpCircle size={18}/>How to play</button>
  {audioToggle&&<button onClick={audioToggle}>{audible?'Mute':'Enable sound'}</button>}
  {host&&!finished&&<button onClick={()=>go('stop')}>End race</button>}</div>
  <div className="dashStrip">{people.map((who,i)=>{
  const pct=frame.winner===i?100:Math.min(99,Math.floor(frame.players[i].progress))
  const rank=1+ranked.filter(r=>r.progress>frame.players[i].progress).length
- return <div key={who.id} className={rank===1&&pct?'frontRunner':''}><b key={rank}>{rank}{rank===1||rank===21?'st':rank===2||rank===22?'nd':rank===3||rank===23?'rd':'th'}</b><Icon n={skin(i)}/><span>#{i+1} {who.name}<i style={{width:pct+'%',background:paints[skin(i)]}}/></span><em>{pct}%</em></div>
+ return <div key={who.id} className={rank===1&&pct?'frontRunner':''}><b key={rank}>{rank}{rank===1||rank===21?'st':rank===2||rank===22?'nd':rank===3||rank===23?'rd':'th'}</b><Icon n={skin(i)}/><span>{who.name}<i style={{width:pct+'%',background:paints[skin(i)]}}/></span><em>{pct}%</em></div>
  })}</div>
  <svg className="skyMap" viewBox="0 173 1800 697" aria-label="Shared obstacle course">
- <Track/>
- <Hazards t={frame.t}/>
+ <Track map={map}/>
+ <Hazards t={frame.t} map={map}/>
  {frame.players.map((b,i)=><g key={i} transform={'translate('+b.x+' '+b.y+')'}>
  <ellipse rx={21-b.z*.1} ry="9" cy="6" opacity=".33" fill="#161043"/>
- {b.boost>frame.t&&<path d={'M0 0l'+(-b.dx*.18)+' '+(-b.dy*.18)} stroke="#ffef88" strokeWidth="13" strokeLinecap="round"/>}
- <g transform={'translate(0 '+Math.max(217-b.y,-10-b.z*.75)+')'}>
- <g transform={'scale('+b.side+' 1) rotate('+(b.stun>frame.t?frame.t*600:Math.sin(frame.t*20)*Math.min(8,Math.hypot(b.dx,b.dy)*.04))+')'}><Critter n={skin(i)}/></g>
- <rect x="-15" y="9" width="30" height="22" rx="9" fill="#192355" stroke="white" strokeWidth="1.5"/>
- <text y="26" fontSize="17" textAnchor="middle" fill="white">{i+1}</text>
- {b.stun>frame.t&&<text x="-18" y="-30" fontSize="25">💥</text>}
+ {b.boost>frame.t&&<Jet dx={b.dx} dy={b.dy} t={frame.t}/>}
+ {frame.t-b.jump>=.62&&frame.t-b.jump<.92&&<ellipse rx={20+(frame.t-b.jump-.62)*104} ry="12" fill="none" stroke="white" strokeWidth="4" opacity={Math.max(0,(.92-frame.t+b.jump)*3)}/>}
+ <g transform={'translate(0 '+Math.max(222-b.y,-9-b.z*.72)+')'}>
+ <g className={b.z>0?'airborne':Math.hypot(b.dx,b.dy)>20?'sprinting':'atRest'} transform={'scale('+b.side*1.16+' 1.16) rotate('+(b.stun>frame.t?frame.t*600:0)+')'}><Critter n={skin(i)}/></g>
+ {b.stun>frame.t&&<g className="bonkStars">{[0,120,240].map(a=><path key={a} transform={'rotate('+a+') translate(0 -36)'} d="M0-10L3-3L11 0L3 3L0 10L-3 3L-11 0L-3-3Z" fill="#ffeb55" stroke="#ae5829" strokeWidth="2"/>)}</g>}
  </g></g>)}
+ <Labels frame={frame} people={people} skin={skin}/>
  </svg>
  {help&&!finished&&<RaceHelp close={()=>guide(false)}/>}
  {finished&&<div className="dashResult"><strong>{best?best.name+(win?' wins!':' is ahead!'):'Race over'}</strong>
  {win&&<Confetti/>}
  {host?<div>
  {best&&<button className="yellow" onClick={()=>go('award',{pid:best.id,round:g.round})}>Confirm win · +3</button>}
- <button onClick={()=>go('skip')}>No points</button><button onClick={()=>go('replay')}>Race again</button><button onClick={()=>go('close')}>Game menu</button>
+ <button onClick={()=>go('skip')}>No points</button><button onClick={()=>go('replay')}>Next map</button><button onClick={()=>go('close')}>Game menu</button>
  </div>:<span>Waiting for the host</span>}</div>}
  </section>
 }

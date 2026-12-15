@@ -1,7 +1,7 @@
 import {action,deal,view,type Secrets} from './arena'
 import {Game,Session,Party,pictures,total,Stroke,partyNames} from '../../game'
 
-type Vault=Secrets & {word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
+type Vault=Secrets & {track?:number,word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
 export type Room=Game & {vault?:Vault}
 type Config={ANTHROPIC_API_KEY?:string,ANTHROPIC_MODEL?:string}
 const words='penguin castle balloon cupcake rainbow giraffe snowman cricket dragon toaster suitcase dolphin rocket camera pancake banana umbrella bicycle piano popcorn carrot elephant octopus pizza sunshine dinosaur moonlight garden campfire jungle mitten pillow snowflake lemon carrot library flower chimney magnet telescope spider volcano robot necklace mountain unicorn pirate train cowboy treasure beach mermaid guitar butterfly turtle pumpkin hockey astronaut submarine airplane snowball sandwich windmill monkey crocodile football helicopter waterfall cactus rollercoaster flamingo dolphin lighthouse dinosaur caterpillar pineapple hedgehog skateboard kangaroo slippers badminton popcorn chocolate watermelon'.toUpperCase().split(' ')
@@ -44,7 +44,7 @@ export function prepare(g:Room,s:Session,generated?:string){
  const p:Party={}
  s.party=p
  deal(g,s)
- if(kind==='circuit')return
+ if(kind==='circuit'){s.track=v.track=((v.track??-1)+1)%4;return}
  if(p.runs||p.balls||kind==='mafia')return
  if(kind==='cards'){
  const deck=v.deck=shuffle(Math.ceil(ids.length/6))

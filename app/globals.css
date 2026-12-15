@@ -1026,12 +1026,9 @@ body:has(.dashRemote){overflow:hidden}
 .padsArea{width:100%;display:flex;justify-content:space-between;align-items:center}
 .dashStick,.skyButtons{width:min(37vw,59dvh);aspect-ratio:1;position:relative;display:grid;place-items:center}
 .dashStick{background:radial-gradient(circle,#111115 5%,#1b1a22 55%,#21212b 68%);border-radius:50%;box-shadow:0 -3px #444551,0 5px 0 #09090d,0 12px 32px #0009,inset 0 0 0 5px #272832,inset 0 5px 10px #0009;touch-action:none}
-.dashStick span{position:absolute;font:900 clamp(13px,4vmin,28px) Nun;color:#626371;pointer-events:none}
-.dashStick span:nth-child(1){top:4%}.dashStick span:nth-child(2){right:5%}.dashStick span:nth-child(3){bottom:4%}.dashStick span:nth-child(4){left:5%}
 .dashStick i,.skyButtons button,.dashRemote button.remoteGuide{background:linear-gradient(145deg,#3b3b4a,#23232c 68%,#30313d);box-shadow:inset 0 4px 0 #57586888,inset 0 0 0 4px #41414c,0 7px #121219,0 12px 18px #0007;border:0;cursor:pointer;color:white}
-.dashStick i{position:relative;width:43%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 19%,#646574 3%,transparent 4%),radial-gradient(circle at 19% 50%,#646574 3%,transparent 4%),radial-gradient(circle at 81% 50%,#646574 3%,transparent 4%),radial-gradient(circle at 50% 81%,#646574 3%,transparent 4%),linear-gradient(150deg,#393947,#252531);transition:transform .14s ease-out}
+.dashStick i{position:relative;width:43%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 19%,#646574 3%,transparent 4%),radial-gradient(circle at 19% 50%,#646574 3%,transparent 4%),radial-gradient(circle at 81% 50%,#646574 3%,transparent 4%),radial-gradient(circle at 50% 81%,#646574 3%,transparent 4%),linear-gradient(150deg,#393947,#252531);transition:none}
 .dashStick:active i{transition:none;outline:2px solid #83ecdb}
-.dashStick:active span{color:#99ebda}
 .skyButtons{width:min(42vw,73dvh)}
 .skyButtons button{position:absolute;aspect-ratio:1;border-radius:50%;flex-direction:column;gap:0;padding:0;height:auto;font:clamp(13px,3.7vmin,26px) Fred;touch-action:none;-webkit-tap-highlight-color:transparent;transition:none}
 .skyButtons .leap{width:56%;right:0;top:10%}
@@ -1176,3 +1173,27 @@ body:has(.dashRemote){overflow:hidden}
 .sailBoat{animation:boatBob 7s ease-in-out infinite alternate}
 @keyframes boatBob{to{transform:translate(45px,-7px)}}
 @media(prefers-reduced-motion:reduce){.millSails,.sailBoat{animation:none}}
+.courseTop strong small{background:#fff1;color:#ffdf71;padding:.2em .7em;border-radius:1em;font-size:.7em}
+.dashStick{overscroll-behavior:none;background:radial-gradient(circle,#14141c 42%,#2a2a38 43%,#191922 45% 61%,#373747 62%,#15151d 65%)}
+.dashStick i{transition:none;animation:none;will-change:transform}
+.dashStick:active i{outline:2px solid #65f4dc}
+@media(prefers-reduced-motion:no-preference){
+.skySnow{animation:raceSnow 5s linear infinite alternate}
+.airTaxi{animation:taxiRide 8s linear infinite}
+.comet{animation:shootAcross 3s linear infinite}
+.fronds{animation:swaySky 2s ease-in-out infinite alternate}
+.bonkStars{animation:starSpin .32s linear infinite}
+.skyEyes{animation:skyBlink 4s infinite}
+.sprinting .skyFeet ellipse{animation:skyStep .14s ease-in-out infinite alternate}
+.sprinting .skyFeet ellipse+ellipse{animation-direction:alternate-reverse}
+.airborne .skyFeet{transform:translateY(-4px)}
+.skyButtons .skyDash.ignited{animation:flareRing .72s ease-out}
+@keyframes raceSnow{to{transform:translate(-22px,117px)}}
+@keyframes taxiRide{from{transform:translate(-50px,521px)}to{transform:translate(1900px,521px)}}
+@keyframes shootAcross{from{transform:translate(1820px,195px)}to{transform:translate(-120px,690px)}}
+@keyframes swaySky{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
+@keyframes starSpin{to{transform:rotate(180deg)}}
+@keyframes skyBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.09)}}
+@keyframes skyStep{to{transform:translate(4px,4px)}}
+@keyframes flareRing{0%{box-shadow:0 0 0 2px #ffad36;background:#ff602e}100%{box-shadow:0 0 0 30px #ff8e2500}}
+}

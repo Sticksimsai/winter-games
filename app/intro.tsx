@@ -1,5 +1,5 @@
 import {Outfits,CourseGuide} from './circuit-ui'
-import {runners} from './course'
+import {runners,tracks} from './course'
 import {useEffect,useRef,useState} from 'react'
 import {Users,Timer,Play,Star,Flag} from 'lucide-react'
 import {Face} from './art'
@@ -66,7 +66,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  return()=>clearInterval(id)
  },[at])
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
- const title=names[s.kind],ids=s.ids
+ const title=s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
  const [one,two]=rules[s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
