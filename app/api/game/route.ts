@@ -43,12 +43,23 @@ export async function POST(req:Request){
  const seed=roster?.length===12 && !g.history.length && !g.spin && !g.open && !g.winner &&
    g.players.length===initial.players.length && g.players.every((x,j)=>!x.key&&!x.score&&x.id===initial.players[j].id&&x.name===initial.players[j].name&&x.face===j)
  if(seed)g.players=roster.map((name,i)=>({id:'family-'+i,name,face:48000+i,score:0,form:[]}))
- const extend=roster?.length===12 && g.rosterVersion!==12 && g.players.some(x=>x.id.startsWith('family-'))
+ const extend=roster?.length===12 && (g.rosterVersion??0)<12 && g.players.some(x=>x.id.startsWith('family-'))
  if(extend){
  const existing=g.players.find(x=>x.id==='family-11'||x.name.toLowerCase()===roster[11].toLowerCase())
  if(existing)existing.face=48011
  else if(g.players.length<24)g.players.push({id:'family-11',name:roster[11],face:48011,score:0,form:[]})
  g.rosterVersion=12
+ }
+ const extra=(env as unknown as {AMIN_PLAYER_13?:string}).AMIN_PLAYER_13?.trim()
+ let added=false
+ if(extra&&g.rosterVersion===12&&g.players.some(x=>x.id.startsWith('family-'))){
+ const existing=g.players.find(x=>x.id==='family-12'||x.name.trim().toLowerCase()===extra.toLowerCase())
+ if(existing||g.players.length<24){
+ if(existing)existing.face=48012
+ else g.players.push({id:'family-12',name:extra,face:48012,score:0,form:[]})
+ g.rosterVersion=13
+ added=true
+ }
  }
  if(g.finale&&(!g.finalUntil||g.finalUntil<=Date.now())){g.finale=false;delete g.finalUntil}
  // A briefing has no deadline until the host starts the countdown.
@@ -269,7 +280,7 @@ export async function POST(req:Request){
  default:return err('Unknown action')
  }}
  standings(g)
- const changed=!passive||seed||extend||expired||launched
+ const changed=!passive||seed||extend||added||expired||launched
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
  const session=g.session
  const answers=host&&b.adminView?session?.answers:mine&&session?.answers[mine.id]?{[mine.id]:session.answers[mine.id]}:{}

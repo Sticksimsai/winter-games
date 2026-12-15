@@ -1,6 +1,9 @@
 const ink='#172341'
 export function Face({n}:{n:number}){
  const tile=n-48000
+ if(tile===12)return <svg className="face portrait" aria-hidden="true" viewBox="0 0 160 160">
+ <image href="https://merry-games-club-84.sticksimsai.chatgpt.site/league-face-12.webp" width="160" height="160"/>
+ </svg>
  if(tile>=0&&tile<12){
  const x=(tile%4)*160,y=Math.floor(tile/4)*160
  return <svg className="face portrait" aria-hidden="true" viewBox="0 0 160 160">
