@@ -426,7 +426,7 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .buzzReceipt{display:flex;align-items:center;gap:8px;background:#c5f8e6;color:#085642;border:2px solid #168565;border-radius:18px;padding:12px 18px;font:22px Fred;animation:pop .25s}
 
 /* Board games */
-.board:has(.gaming){
+.board:has(.gaming),.controller .panel:has(.gaming){
  background:radial-gradient(ellipse at top,#374a96 0%,transparent 68%),radial-gradient(#95b6ff20 1px,transparent 1.5px) 0 0/18px 18px,#101d49;
  border-color:#101a40;box-shadow:inset 0 2px #95b6ff66,0 6px #070f32,0 15px 40px #060e3338;color:white
 }
@@ -622,10 +622,10 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .creativeBody .onMic .face{width:min(8vw,12vh);height:min(8vw,12vh)}
 .creativeBody .onMic strong{font-size:clamp(24px,4vh,55px)}
 .creativeBody .spotlight{gap:14px;padding:14px}
-.performer,.privateClue small,.palette,.seat,.cardActions,.shoe,.hangHero,.mask,.chances,.keys>div,.fan{display:flex;align-items:center;justify-content:center;gap:10px}
+.performer,.privateClue small,.palette,.handOwner,.cardActions,.shoe,.hangHero,.mask,.chances,.keys>div,.fan{display:flex;align-items:center;justify-content:center;gap:10px}
 .performer{min-width:0;max-width:100%;text-align:left}
 .performer strong,.shoe strong{display:block;font:clamp(22px,3.2vh,38px)/1.1 Fred;overflow-wrap:anywhere}
-.performer .face,.seat .face{flex:none;width:clamp(45px,6vh,78px);height:clamp(45px,6vh,78px)}
+.performer .face,.handOwner .face{flex:none;width:clamp(45px,6vh,78px);height:clamp(45px,6vh,78px)}
 .performer small,.casino small{display:block;font-size:clamp(14px,1.8vh,20px);font-weight:800;margin-top:4px}
 .privateClue,.revealWord,.mime{width:100%;border-radius:22px;padding:22px 10px;height:auto;background:radial-gradient(ellipse at top left,#7652c9,#292467);color:white;white-space:normal;overflow-wrap:anywhere;animation:boxPop .36s}
 .privateClue{flex-direction:column;border:2px solid #292247;gap:6px}
@@ -664,7 +664,7 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .keys button.no:disabled{background:#893857;color:#ffb7c5;text-decoration:line-through}
 @keyframes letterFlip{0%{transform:rotateX(90deg)}70%{transform:rotateX(-16deg)}}
 /* Twenty-One */
-.board:has(.casino){background:radial-gradient(ellipse at center,#116654,#063b39 78%),#093733;box-shadow:inset 0 0 0 5px #d4af5a,inset 0 0 0 9px #08534d,0 7px #081a33}
+.board:has(.casino),.controller .panel:has(.casino){background:radial-gradient(ellipse at center,#116654,#063b39 78%),#093733;box-shadow:inset 0 0 0 5px #d4af5a,inset 0 0 0 9px #08534d,0 7px #081a33}
 .casino{width:100%;--paper:clamp(44px,7.6vh,94px);color:#fff8e2}
 .shoe{text-align:left;gap:22px}
 .shoe>div:first-child{transform:rotate(-9deg);box-shadow:3px 3px #d3d7d5,6px 6px #092a31,9px 9px #dae6dc;border-radius:9px;--paper:clamp(35px,5.5vh,65px)}
@@ -673,10 +673,10 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .hand{padding:10px 10px 15px;border-radius:22px;border:2px solid #9effd95e;background:#04292f85;min-width:0}
 .hand.own,.hand.won{border-color:#ffdc64;background:linear-gradient(150deg,#195857,#002d2c);box-shadow:0 0 24px #ffdc6429}
 .hand.won{animation:boxPop .45s}
-.seat{gap:8px;justify-content:flex-start}
-.seat strong{font:clamp(18px,2.55vh,30px) Fred;text-align:left}
-.seat .face{width:42px;height:42px}
-.seat b{margin-left:auto;color:#102f30;background:#ffe293;padding:5px 10px;border-radius:20px;animation:gameEnter .3s;white-space:nowrap}
+.handOwner{gap:8px;justify-content:flex-start}
+.handOwner strong{font:clamp(18px,2.55vh,30px) Fred;text-align:left}
+.handOwner .face{width:42px;height:42px}
+.handOwner b{margin-left:auto;color:#102f30;background:#ffe293;padding:5px 10px;border-radius:20px;animation:gameEnter .3s;white-space:nowrap}
 .fan{padding:12px 0 5px;gap:0;flex-wrap:wrap;row-gap:6px}
 .playingCard{display:grid;position:relative;background:#fffefa;border-radius:12%;width:var(--paper);aspect-ratio:5/7;color:#162745;box-shadow:0 4px 0 #b4c2d4,0 7px 10px #06192a77;place-items:center;animation:dealIn .35s cubic-bezier(.2,.78,.28,1.1) both;border:1px solid #e4ded2}
 .playingCard.ruby{color:#cf2145}
@@ -704,13 +704,6 @@ svg.face.portrait{overflow:hidden;clip-path:circle(49% at 50% 50%);background:tr
 .controller .creative .performer strong{font-size:20px}
 .controller .creative .privateClue{padding:10px;gap:4px}
 .controller .creative .privateClue>svg{display:none}
-.controller .handGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.controller .hand.own{grid-column:1/-1;--paper:clamp(54px,18vw,86px)}
-.controller .hand:not(.own){--paper:34px;padding:8px}
-.controller .hand:not(.own) .seat{flex-wrap:wrap;gap:3px}
-.controller .hand:not(.own) .seat .face{width:26px;height:26px}
-.controller .hand:not(.own) .seat b{font-size:12px;white-space:normal}
-.controller .hand:not(.own) .seat strong{font-size:15px}
 .controller .casino{padding-inline:4px}
 .controller .hangHero>svg{width:21vw}
 .controller .keys button{border-radius:6px}
@@ -1236,8 +1229,8 @@ body:has(.dashRemote){overflow:hidden}
 .seat small{color:#ffdf7f}
 .seat small:empty{display:none}
 .seat.speaking{z-index:2}
-.speaking .face{scale:1.18;box-shadow:0 0 0 4px #ffe89d,0 0 33px 9px #ffbe35;animation:seatFloat 1.6s ease-in-out infinite}
-.speaking b{background:#ffdb69;color:#2b1429}
+.council .speaking .face{scale:1.18;box-shadow:0 0 0 4px #ffe89d,0 0 33px 9px #ffbe35;animation:seatFloat 1.6s ease-in-out infinite}
+.council .speaking b{background:#ffdb69;color:#2b1429}
 .seat.departed{filter:grayscale(1);opacity:.58}
 .crowded .seat{width:11%;font-size:clamp(11px,1.75vh,29px)}
 .crowded .seat .face{width:6.2vh;height:6.2vh}
@@ -1347,3 +1340,129 @@ body:has(.rally){overflow:hidden}
 .rally .dashResult{font-size:clamp(18px,3vh,38px)}
 @media(orientation:portrait){.kartTip{top:16%;left:35%;font-size:3.3vw}}
 .kartLabel{position:absolute;translate:-50% -100%;font:clamp(11px,1.8vh,22px) Fred;padding:.08em .45em;border:2px solid;border-radius:1em;background:#14142ad9;pointer-events:none;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Give each player a bounded cell. Keep shared information on the big screen. */
+.play .arena:not(.buzzStage){grid-template-columns:minmax(0,1fr)}
+.play .buzzStage{justify-items:stretch}
+.buzzStage .order{color:var(--ink)}
+.buzzStage>* ,.buzzStage li,.buzzStage .onMic>div,.arena>*,.handOwner>*,.play .people>div,.play .actions>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.buzzStage .order li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
+.myBuzz{display:block;color:#fff;background:#223568;padding:.6em 1em;border-radius:1em;font:19px Fred}
+.play .people>div,.play .people>button{height:auto;min-height:46px;white-space:normal}
+.play .people>div{color:var(--ink)}
+.roundPicker select{font:18px Fred;color:#162345;background:white;min-height:46px;max-width:100%;padding:.35em .7em;border:2px solid;border-radius:12px}
+.roundPicker button,.play .actions>button{height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.controller .gaming .identity,.controller .gaming>p{color:white}
+.controller .gaming :is(.hangHero,.performer,.secretPass,.phaseHead,.shoe,.arenaWin,.handOwner){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.controller .gaming .suspects{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+.controller .suspects>*{width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.controller .suspects:empty{display:none}
+.controller .gaming .suspects button{color:#101d49;flex-wrap:wrap}
+.controller .gaming .suspects small{color:inherit}
+.controller .arena .tableActions button{height:auto;min-height:46px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.controller .arena .fishPoints b{max-width:100%;overflow-wrap:anywhere}
+.controller .stageCards .cast,.handheld .lineup .cast{grid-template-columns:1fr}
+.controller .gaming .phaseHead{flex-wrap:wrap}
+.controller .gaming .phaseHead svg{flex:none}
+.casino{gap:clamp(8px,1.2vh,16px);--paper:clamp(37px,6.2vh,78px)}
+.casino .shoe{max-width:100%;padding-inline:8px}
+.shoe>div:first-child{flex:none}
+.shoe>div:last-child{min-width:0}
+.handGrid{max-width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,226px),1fr));gap:12px}
+.handGrid .hand{padding:9px 10px 13px;container-type:inline-size;min-width:0}
+.handOwner{width:100%;gap:6px;flex-wrap:wrap}
+.handOwner strong{flex:1 1 5ch;overflow-wrap:anywhere;color:#fff}
+.handOwner b{padding:.23em .56em;font:clamp(15px,2.15vh,25px) Fred;color:#102f30;background:#ffdc76}
+.handOwner .face{width:clamp(31px,4.5vh,56px);height:auto;aspect-ratio:1}
+.handOwner svg:not(.face){width:1em;height:1em}
+.hand .fan{padding:8px 0 4px;gap:8px 4px}
+.hand .fan .playingCard{margin:0;flex:none}
+.hand .fan:has(:nth-child(4)){--paper:min(22cqw,6vh)}
+.hand .fan:has(:nth-child(6)){--paper:min(17cqw,5vh)}
+.handPages{display:flex;align-items:center;gap:12px;font:16px Fred}
+.handPages button{color:var(--ink);height:38px;width:44px;padding:0;font:25px Fred}
+.controller .handGrid{grid-template-columns:minmax(0,1fr)}
+.controller .casino .hand{padding:14px 10px;--paper:clamp(60px,19vw,90px)}
+.controller .casino .fan{padding-block:16px}
+.controller .casino .fan:has(:nth-child(4)){--paper:clamp(41px,21cqw,67px)}
+.controller .casino .fan:has(:nth-child(6)){--paper:clamp(38px,16cqw,55px)}
+.controller .handOwner .face{width:44px}
+.controller .handOwner strong,.controller .handOwner b{font-size:21px}
+.controller .cardActions{gap:10px;margin-top:4px}
+.controller .cardActions button{min-width:0;height:54px}
+.controller .play:has(.casino){padding:20px 12px}
+.controller .casino>small{color:#e0fff3;line-height:1.4}
+.showtime:has(.casino) main>.title,.showtime:has(.casino) footer,.showtime:has(.casino) .play>.teams{display:none}
+.showtime:has(.casino) main{margin-top:1vh}
+.showtime .play.gaming:has(.casino){display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:center;gap:1vh;padding:2vh 2vw}
+.showtime .play:has(.casino)>*{grid-column:1/-1}
+.showtime .play:has(.casino)>h2{grid-area:1/1;justify-self:start;margin:0}
+.showtime .play:has(.casino)>.countdown{grid-area:1/2}
+.showtime .play:has(.casino)>.track{max-width:none}
+.showtime .play:has(.casino) .handGrid:has(>:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:980px){
+ .showtime .play:has(.casino) .handGrid:has(>:nth-child(7)){grid-template-columns:repeat(auto-fit,minmax(min(100%,226px),1fr))}
+}
+@media(max-width:620px){
+ .showtime .play.gaming:has(.casino){display:flex;padding:15px}
+}
+/* An in-flow seating chart keeps large circles from colliding. */
+.council.crowded{height:auto;width:min(100%,132vh);display:grid;gap:1.6vh .7vw;align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr));padding:1vh 0}
+.council.crowded .felt{position:relative;grid-column:1/-1;inset:auto;flex-direction:row;gap:.65em;min-height:11vh;padding:15px 6%;border-radius:2em;box-shadow:inset 0 0 0 3px #ffdd8e,inset 0 0 0 8px #743b36}
+.council.crowded .felt:before{display:none}
+.council.crowded .felt .face{width:6vh;height:6vh}
+.council.crowded .seat{position:static;translate:none;width:auto;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;background:#201d45;border-radius:16px;padding:.45em;gap:.2em .55em;font-size:clamp(14px,2.4vh,28px)}
+.council.crowded .seat .face{grid-row:1/3;width:clamp(32px,5vh,72px);height:auto;aspect-ratio:1;box-shadow:0 0 0 2px #d89961}
+.council.crowded .seat b,.council.crowded .seat small{white-space:normal;overflow-wrap:anywhere;line-height:1.1}
+.council.crowded .speaking{outline:3px solid #ffda51}
+.council.crowded .speaking .face{scale:1}
+@media(max-width:750px){.council.crowded{grid-template-columns:repeat(2,minmax(0,1fr))}.council.crowded .felt{flex-wrap:wrap}}
+/* Keep high-population race and drawing displays clear of the playfield. */
+.circuitTV{overflow:auto}
+.circuitTV .courseTop,.circuitTV .dashStrip{flex:none}
+.circuitTV .skyMap{min-height:min(44vh,40vw)}
+.dashStrip:has(>div:nth-child(9)){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:.32em}
+.dashStrip:has(>div:nth-child(9))>div{min-width:0;justify-content:flex-start}
+.dashStrip:has(>div:nth-child(9)) span{min-width:0;flex:1;overflow-wrap:anywhere}
+.dashStrip svg{flex:none}
+.dashResult{max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+.dashStick,.dashStick i,.skyButtons,.skyButtons button,.kartRemote button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dashRemote .padsArea{flex:1;min-height:0;justify-content:space-between}
+@media(orientation:portrait){
+ .dashRemote .padsArea{justify-content:center;gap:2dvh}
+ .dashRemote .dashStick{width:min(64vw,33dvh)}
+ .dashRemote .skyButtons{width:min(75vw,33dvh)}
+}
+@media(orientation:landscape) and (max-height:480px){
+ .dashRemote .remoteHelp{display:none}
+ .dashRemote .dashStick,.dashRemote .skyButtons{width:min(36vw,60dvh)}
+}
+.tapLane .tower em{max-width:132%;white-space:normal;padding:.15em;overflow-wrap:anywhere}
+.tapLane .laneTop{max-width:100%;font-size:clamp(13px,min(26cqw,4vh),64px)}
+.tapLane .laneWho b{font-size:min(17cqw,2.6vh);overflow-wrap:anywhere}
+.golfOrder span,.golfScores strong,.golfHeading span,.raceStrip strong{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.golfTV .golfOrder{width:100%;max-height:22dvh;overflow:auto;flex-shrink:0;align-content:flex-start}
+.golfTV .linksStage{min-height:35vh}
+.golfOrder .face{flex:none}
+.paintRail.smallRail button{min-width:0;max-width:100%;white-space:normal}
+.paintRail.smallRail strong{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(min-width:741px){
+ .paintRail.smallRail button{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);justify-items:center}
+ .smallRail .paintPortrait{grid-row:1/3}
+ .smallRail .paintPortrait .face{width:min(4vw,5.7vh);height:auto;aspect-ratio:1}
+ .smallRail .paintPortrait small{position:static;display:block;font-size:.72em}
+ .paintRail.smallRail button>span:last-child{flex-wrap:wrap}
+}
+.pullRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em;margin-top:.65em}
+.pullRoster>div{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em;color:var(--toy)}
+.pullRoster span{overflow-wrap:anywhere;max-width:100%;background:#0d1642;border-radius:1em;padding:.3em .7em;font:clamp(13px,1.9vh,24px) Fred}
+.walker b{max-width:100%;font-size:.92em;padding-inline:.15em}
+.forest .walker .face{width:62%}
+.kartRank{max-width:23%;align-items:stretch}
+.kartRank button{overflow-wrap:anywhere;min-width:0;white-space:normal;flex:none}
+.kartRank b,.kartRank small{flex:none}
+.rally .kartLabel{max-width:clamp(84px,14vh,170px)}
+.rally .telemetry strong,.rally .raceBar strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.pilot .raceBar strong{max-width:32%}
+.pilot .telemetry{max-width:55%}
+@media(orientation:portrait){.pilot .raceBar strong{max-width:75%}.pilot .telemetry{max-width:96%}.pilot .kartTip{max-width:64%;white-space:normal}}

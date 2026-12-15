@@ -148,3 +148,49 @@ try{
  assert.ok(frame.players.every(k=>k.v<1))
  console.log('Kart race, 24 finishes, pickups, drafting, five controls and disconnect braking passed')
 }finally{kartRace.stop()}
+
+// A lost release, a second thumb and failed capture must never block the next press.
+const {bindStick}=await import('./app/stick.ts')
+const point=(type,pointerId,clientX=100,clientY=100)=>Object.assign(new Event(type),{pointerId,clientX,clientY,pointerType:'touch'})
+globalThis.window=new EventTarget()
+globalThis.document=new EventTarget()
+const knob={style:{}}
+const pad=Object.assign(new EventTarget(),{
+ querySelector:()=>knob,
+ getBoundingClientRect:()=>({left:0,top:0,width:200,height:200}),
+ setPointerCapture(){throw Error('capture unavailable')}
+})
+let stick
+const detach=bindStick(pad,(x,y)=>stick=[x,y])
+pad.dispatchEvent(point('pointerdown',1,195))
+assert.equal(stick[0],1)
+window.dispatchEvent(point('pointerup',2))
+assert.equal(stick[0],1)
+pad.dispatchEvent(point('pointerdown',3,0))
+assert.equal(stick[0],-1)
+pad.dispatchEvent(point('lostpointercapture',1))
+assert.equal(stick[0],-1)
+window.dispatchEvent(point('pointermove',3,100,0))
+assert.equal(stick[1],-1)
+window.dispatchEvent(point('pointercancel',3))
+assert.deepEqual(stick,[0,0])
+for(const reason of ['blur','orientationchange','pagehide']){
+ pad.dispatchEvent(point('pointerdown',5,0))
+ window.dispatchEvent(new Event(reason))
+ assert.deepEqual(stick,[0,0])
+}
+pad.dispatchEvent(point('pointerdown',6,0))
+document.hidden=true
+document.dispatchEvent(new Event('visibilitychange'))
+assert.deepEqual(stick,[0,0])
+detach()
+pad.dispatchEvent(point('pointerdown',7,0))
+assert.deepEqual(stick,[0,0])
+delete globalThis.window
+delete globalThis.document
+for(const map of tracks)for(const [i,[x,y]] of map.posts.entries()){
+ const racer={...spawn(0),x:x+(i%2?68:-68),y:y+119}
+ for(let j=0;j<20;j++)step(racer,0,-1,false,1+j/60,1/60,false,map)
+ assert.ok(racer.y<y+80,map.name+' corner '+i)
+}
+console.log('Pointer recovery, multitouch, failed capture, backgrounding and 12 corner entries passed')

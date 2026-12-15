@@ -13,9 +13,12 @@ export function RoundPicker({g,go}:Props){
  <strong>Who won round {g.round}?</strong>
  {!!s.party?.champions?.length&&!g.names?.length&&<button className="yellow" onClick={()=>go('record',{round:g.round,results:Object.fromEntries(s.ids.map(id=>[id,suggested.includes(id)?suggested.length>1&&!s.party?.stage?'D':'W':'L']))})}>Confirm {suggested.length>1&&!s.party.stage?'tie · +1 each':'winners · +3 each'}</button>}
  {dealt&&!g.names?.length&&suggested.length>1&&<button className="yellow" onClick={()=>go('record',{round:g.round,results:Object.fromEntries(s.ids.map(id=>[id,suggested.includes(id)?'D':'L']))})}>Give tied winners 1 point each</button>}
- <div className="actions">{sides.map((t,i)=><button key={i} aria-pressed={pick===t[0]} onClick={()=>set(t[0])}>
+ {sides.length>6?<select aria-label="Round winner" value={pick} onChange={e=>set(e.target.value)}>
+ <option value="">Choose winner…</option>
+ {sides.map((t,i)=><option key={t[0]} value={t[0]}>{t.some(id=>suggested.includes(id))?'★ ':''}{names[i]}</option>)}
+ <option value="draw">Draw</option></select>:<div className="actions">{sides.map((t,i)=><button key={i} aria-pressed={pick===t[0]} onClick={()=>set(t[0])}>
  {t.includes(g.winner)?'⚡ ':t.some(id=>suggested.includes(id))?'★ ':''}{names[i]}</button>)}
- <button aria-pressed={pick==='draw'} onClick={()=>set('draw')}>Draw</button></div>
+ <button aria-pressed={pick==='draw'} onClick={()=>set('draw')}>Draw</button></div>}
  {pick&&pick!=='draw'&&<span>{names[sides.findIndex(t=>t[0]===pick)]} wins · Others get 0</span>}
  {pick&&<button className="yellow"  onClick={()=>go('award',{pid:pick,round:g.round})}>{pick==='draw'?'Give everyone 1 point':'Confirm win · +3'}</button>}
  </section>
@@ -36,11 +39,15 @@ export function BuzzQueue({g,self,go,ended,host}:Props&{ended:boolean,host:boole
  lock(true)
  try{await go(act,{pid,round:g.round})}finally{lock(false)}
  }
- return <div className="arena">
+ if(self){
+ const place=ids.indexOf(self.id)
+ return <strong className="myBuzz" role="status">{place>=0&&place<passed?'Incorrect · Wait for the next question':current?.id===self.id?'Your turn to answer!':place>=0?place===passed+1?'You’re next':(place-passed)+' ahead of you':ended?'Buzzers closed':current?current.name+' is answering':'Ready to buzz'}</strong>
+ }
+ return <div className="arena buzzStage">
  <div className="spotlight" aria-live="polite">
  {current?<div className="onMic" key={current.id}>
  <Face n={current.face}/>
- <div><b>⚡ #{passed+1} · {current.id===self?.id?'YOUR TURN':'ANSWERING'}</b>
+ <div><b>⚡ #{passed+1} · ANSWERING</b>
  <strong>{current.name}</strong>{team(current.id)}</div></div>:
  <div className="onMic"><div><b>{ended?'BUZZERS CLOSED':'● LIVE'}</b><strong>{ended?'No more answers':passed?'Who’s next?':'Buzz in!'}</strong></div></div>}
  {host&&current&&<div className="judges">
@@ -53,7 +60,7 @@ export function BuzzQueue({g,self,go,ended,host}:Props&{ended:boolean,host:boole
  <ol ref={queue}>{ids.map((id,i)=>{
  const p=player(id)
  return <li key={id} className={i<passed?'missed':i===passed?'now':''}>
- <b>{i+1}</b><Face n={p.face}/><strong>{p.id===self?.id?'You':p.name}</strong>
+ <b>{i+1}</b><Face n={p.face}/><strong>{p.name}</strong>
  <small>{i<passed?'Incorrect':i===passed?'Answering':i===passed+1?'Up next':'Waiting'}</small>
  </li>
  })}</ol>

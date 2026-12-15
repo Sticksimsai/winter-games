@@ -72,13 +72,13 @@ export function Play(props:Props){
  const joined=g.players.filter(p=>p.key)
  if(s?.startAt!==undefined)return null
  if(!s&&host)return g.names?<Setup {...props}/>:<Format go={go} online={online}/>
+ const team=self?g.names?.[g.teams.findIndex(t=>t.includes(self.id))]:undefined
  const playing=joined.filter(p=>!s||s.ids.includes(p.id))
  if(!s||self&&!s.ids.includes(self.id))return <section className="play lobby">
  <div className="emblem">{self?<Face n={self.face}/>:<Hourglass size={52}/>}</div>
  <h2>{self?'You’re in, '+self.name+'!':'Waiting room'}</h2>
  <p>{!online?'Reconnecting…':s?'You’re sitting out this game. Wait for the next one.':'Waiting for the host to start the game…'}</p>
- <Teams g={g} self={self?.id}/>
- <People players={playing} g={g} host={false}/>
+ {self?<b>{team&&team+' · '}{playing.length} players</b>:<><Teams g={g}/><People players={playing} g={g} host={false}/></>}
  {self&&<button className="flat" onClick={()=>go('leave')}>Switch player</button>}
  </section>
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)
@@ -99,7 +99,7 @@ export function Play(props:Props){
  try{await go(value===undefined?'buzz':'answer',{answer:value})}finally{lock(false)}
  }
  return <section className={s.party?.lead?'play liveBuzz creative':buzz?'play liveBuzz':s.board||s.party?'play gaming':'play'}>
- {self&&!s.board&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
+ {self&&!s.board&&s.kind!=='cards'&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
  {s.rounds&&s.rounds>1&&<b>Round {s.leg} of {s.rounds}</b>}
  <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended&&buzz&&g.winner?'Judging':ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
  <div className="track"><div style={{width:ended?0:Math.min(100,100*ms/(s.duration*1000))+'%'}}/></div>
@@ -122,7 +122,7 @@ export function Play(props:Props){
  {host&&!buzz&&(!s.party||ended)&&<RoundPicker g={g} go={go}/>}
  {host&&<div className="actions">{!ended?<button className="red" onClick={()=>go('stop')}>{buzz?'Close buzzers':'End round'}</button>:<><button onClick={()=>go('replay')}>{s.party?.lead?'Next player':s.kind==='cards'?'Deal again':s.kind==='hang'?'New word':'Play again'}</button>{s.leg&&s.rounds&&s.leg<s.rounds?<button className="yellow" onClick={()=>go('skip')}>Next round · No points</button>:<button className="yellow" onClick={()=>go('close')}>{s.board||s.party?'Game menu':'Next question'}</button>}<button onClick={()=>go('mode',{mode:2})}>New game</button></>}</div>}
  {ended&&self&&!buzz&&<p>Waiting for the host…</p>}
- {!buzz&&!s.board&&!['bash','vault'].includes(s.kind)&&<Teams g={g} self={self?.id}/>}
- {!buzz&&!s.board&&!s.party&&<People players={playing} g={g} host={host&&ended}/>}
+ {!self&&!buzz&&!s.board&&!['bash','vault'].includes(s.kind)&&<Teams g={g}/>}
+ {!self&&!buzz&&!s.board&&!s.party&&<People players={playing} g={g} host={host&&ended}/>}
  </section>
 }

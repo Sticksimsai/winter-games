@@ -1,0 +1,43 @@
+const {buildSync}=require('esbuild')
+const src=String.raw`
+import {renderToStaticMarkup as render} from 'react-dom/server'
+import {Play} from './app/play'
+import {initial,newBoard} from './app/game'
+import assert from 'node:assert/strict'
+for(const n of [3,10,12,16,24]){
+ const players=Array.from({length:n},(_,i)=>({...initial.players[0],id:'p'+i,name:'GuestNumber'+String(i).padStart(2,'0'),face:i%6,key:'paired',score:0,form:[]})),ids=players.map(x=>x.id)
+ const g={...initial,players,mode:2,open:true,session:{ids,duration:60,ends:Date.now()+60000,submitted:[],answers:{},options:['A','B','C','D']}}
+ const draw=(self,host=false)=>render(<Play g={g} self={self} host={host} online offset={0}/>)
+ const teams=[ids.filter((_,i)=>i%2===0),ids.filter((_,i)=>i%2)]
+ const runs=ids.map((id,i)=>({id,n:i,chain:i,best:i,at:0}))
+ const games={
+ cards:{hands:ids.map(id=>({id,cards:[1,2,3,4],done:false})),left:8},
+ buzz:undefined,text:undefined,choice:undefined,charades:{lead:ids[1]},draw:{lead:ids[1],ink:[]},
+ hang:{turn:0,mask:'____',letters:[]},dots:undefined,
+ golf:{balls:ids.map(id=>({id,x:85,y:225,shots:0,path:[],until:0})),course:0,golfer:1},
+ snap:{snap:{turn:0,faces:{},score:ids.map(()=>0),up:[]}},
+ vault:{cases:{side:0,opened:{},kept:[2,3],bank:[null,null],offer:490}},
+ hunt:{stage:'roam',alive:ids,hunt:{pos:ids.map(()=>38),lit:[],fallen:[]}},
+ imposter:{stage:'clues',alive:ids},mafia:{stage:'night',alive:ids,count:0},
+ race:{runs},bash:{runs},kart:{},circuit:{}}
+ for(const [kind,party] of Object.entries(games)){
+ g.teams=teams;g.names=['bash','vault','dots'].includes(kind)?['Blue','Gold']:[]
+ Object.assign(g.session,{kind,party,board:kind==='dots'?newBoard(teams):undefined,submitted:kind==='buzz'?ids:[]})
+ const tv=draw(undefined,true),phone=draw(players[0])
+ assert(tv&&phone,kind)
+ if(kind==='cards'){
+ const count=html=>(html.match(/class="handOwner"/g)||[]).length
+ assert.equal(count(phone),1)
+ assert.equal(count(tv),Math.min(12,n))
+ assert(phone.includes('Hit')&&phone.includes('Stand')&&!phone.includes('GuestNumber01'))
+ g.session.stopped=true
+ assert.equal(count(draw(players[n-1])),1)
+ g.session.stopped=false
+ }
+ if(kind==='circuit')assert(phone.includes('dashStick')&&!phone.includes('skyMap'))
+ if(kind==='kart')assert(phone.includes('dashStick')&&tv.includes('kartRank'))
+ if(kind==='snap')assert(!phone.includes('GuestNumber01'))
+ }}
+console.log('TV and phone rendering passed for 3, 10, 12, 16 and 24 players')
+`
+new Function('require',buildSync({stdin:{contents:src,loader:'tsx',resolveDir:process.cwd()},jsx:'automatic',bundle:true,platform:'node',packages:'external',write:false}).outputFiles[0].text)(require)

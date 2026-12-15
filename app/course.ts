@@ -71,7 +71,13 @@ export function step(b:Body,x:number,y:number,jump:boolean,t:number,dt:number,da
  if(Math.abs(b.dx)>35)b.side=Math.sign(b.dx)
  const nx=clip(b.x+b.dx*dt,left-53,right+53),ny=clip(b.y+b.dy*dt,rows[3]-54,rows[0]+54)
  if(lane(nx,b.y,map))b.x=nx
+ else b.dx=0
  if(lane(b.x,ny,map))b.y=ny
+ else if(Math.abs(y)>.5&&Math.abs(x)<.3){
+ // A thumb pushing straight up just outside a corner should slide into its opening.
+ const turn=map.posts.find(([px,py])=>Math.abs(b.x-px)<=76&&ny>=py&&ny<=py+pitch)
+ if(turn)b.x+=clip(turn[0]-b.x,-speed*dt,speed*dt)
+ }
  for(const [gx,gy] of gates){
  if(Math.abs(b.y-gy)<=54&&Math.abs(b.x-gx)<18&&b.z<19){
  b.x=gx+(b.x<gx?-18:18);b.dx=0
@@ -86,7 +92,8 @@ export function step(b:Body,x:number,y:number,jump:boolean,t:number,dt:number,da
  })
  if(hit||spun){
  b.hit=t;b.stun=t+.32;b.boost=0;b.dx=b.dy=b.z=0;b.jump=-1
- b.x+=Math.round((rows[0]-b.y)/pitch)%2?94:-94
+ const knock=b.x+(Math.round((rows[0]-b.y)/pitch)%2?94:-94)
+ if(lane(knock,b.y,map))b.x=knock
  }
  b.cp=clip(Math.round((rows[0]-b.y)/pitch),0,3)
  b.progress=progress(b.x,b.y,map)

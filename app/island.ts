@@ -236,6 +236,9 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  if(item.kind==='gem')gem(q.x,q.y+.58+.21*Math.sin(stamp/220),q.z,stamp/370)
  else (item.kind==='cone'?cone:pad)(q.x,q.y,q.z,q.yaw)
  }
+ const labels:number[][]=[]
+ const width=canvas.clientWidth,height=canvas.clientHeight
+ const labelWidth=Math.min(176,Math.max(88,height*.15))
  smooth.forEach(({d,lane},i)=>{
  const tag=tags[i]
  if(tag)tag.hidden=true
@@ -246,9 +249,14 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  if(tag&&i!==index){
  const dx=q.x-x,dz=q.z-z,dy=q.y+3.6-y,along=dx*c+dz*s,depth=along*v+dy*u
  if(depth>9&&depth<42){
+ const left=width/2+height/2*zoom*(dz*c-dx*s)/depth
+ const top=height/2-height/2*zoom*(dy*v-along*u)/depth
+ if(left>labelWidth/2&&left<width-labelWidth/2&&top>height*.17&&
+ !labels.some(([x,y])=>Math.abs(x-left)<labelWidth&&Math.abs(y-top)<Math.max(26,height*.04))){
+ labels.push([left,top])
  tag.hidden=false
- tag.style.left=(50+50*zoom*h/w*(dz*c-dx*s)/depth)+'%'
- tag.style.top=(50-50*zoom*(dy*v-along*u)/depth)+'%'
+ tag.style.left=left+'px';tag.style.top=top+'px'
+ }
  }
  }
  shadow(q.x,q.y,q.z,q.yaw,tilt)

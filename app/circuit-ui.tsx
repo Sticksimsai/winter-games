@@ -1,6 +1,7 @@
-import {memo,useEffect,useRef,useState,type PointerEvent} from 'react'
+import {memo,useEffect,useRef,useState} from 'react'
 import {ChevronsUp,Flag,Gamepad2,Flame,HelpCircle,X,Move} from 'lucide-react'
 import {tracks,type TrackMap,bumperY,rotation,rows,paints,runners,spawn,type Frame} from './course'
+import {bindStick} from './stick'
 import {Confetti} from './festive'
 import type {Game,Player} from './game'
 
@@ -71,42 +72,43 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  const s=g.session!,i=s.ids.indexOf(self.id),skin=s.skins?.[self.id]??i%8
  const [help,guide]=useState(false),[cool,wait]=useState(0)
  const dashId=useRef(0),lastDash=useRef(-5000)
- const stick=useRef({x:0,y:0}),finger=useRef<number|null>(null),seq=useRef(0),lastJump=useRef(-1000),jumpId=useRef(0)
- const [pos,move]=useState(stick.current),[link,status]=useState('Connecting…')
+ const stick=useRef({x:0,y:0}),pad=useRef<HTMLDivElement>(null),seq=useRef(0),lastJump=useRef(-1000),jumpId=useRef(0)
+ const lastSent=useRef(-100),dirty=useRef(false),pending=useRef(0)
+ const [link,status]=useState('Connecting…')
  const socket=useRef<WebSocket|null>(null),ack=useRef(0)
- function send(jump=false){
+ function send(jump=false,urgent=true){
  if(ended)return
+ const ws=socket.current
+ const live=ws?.readyState===1&&performance.now()-ack.current<700
+ if(!urgent&&(performance.now()-lastSent.current<(live?16:85)||(live?ws!.bufferedAmount>512:pending.current>=2)))return
+ dirty.current=false;lastSent.current=performance.now()
  const at=seq.current=Math.max(Date.now(),seq.current+1)
  if(jump)jumpId.current=at
  const {x,y}=stick.current
  const body=JSON.stringify({key:localStorage.aminPlayer,epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0})
- const ws=socket.current
- if(ws?.readyState===1&&ws.bufferedAmount<4096&&performance.now()-ack.current<900){
+ if(live&&ws.bufferedAmount<1024){
  ws.send(body);return
  }
+ pending.current++
  fetch('/controls',{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(1800)})
- .then(r=>{if(r.ok)status('Connected');else if(seq.current===at)status('Syncing…')}).catch(()=>status('Reconnecting…'))
+ .then(r=>{if(r.ok)status('Connected');else if(seq.current===at)status('Syncing…')}).catch(()=>{if(at===seq.current)status('Reconnecting…')}).finally(()=>{pending.current--})
  }
- function release(){
- finger.current=null;stick.current={x:0,y:0};move(stick.current);send()
- }
- function steer(e:PointerEvent<HTMLDivElement>){
- if(ended||help||finger.current!==e.pointerId)return
- const r=e.currentTarget.getBoundingClientRect()
- const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy)
- const scale=Math.max(len,r.width*.285)
- const v=len<r.width*.025?{x:0,y:0}:{x:dx/scale,y:dy/scale}
- const change=Math.hypot(v.x-stick.current.x,v.y-stick.current.y)
- stick.current=v;move(v)
- if(change>.2||len<r.width*.025&&change>0)send()
- }
+ useEffect(()=>{
+ if(ended||help||!pad.current)return
+ return bindStick(pad.current,(x,y,urgent)=>{
+ const prev=stick.current
+ if(!urgent&&x===prev.x&&y===prev.y)return
+ stick.current={x,y};dirty.current=true
+ send(false,urgent&&(x!==prev.x||y!==prev.y))
+ })
+ },[ended,help,g.epoch])
  useEffect(()=>{
  if(ended)return
  let disposed=false,retry=0,lastLabel=0
  function connectStick(){
  if(disposed||!window.WebSocket)return
  const ws=socket.current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/stick')
- ws.onopen=()=>{ack.current=performance.now();send()}
+ ws.onopen=()=>{if(disposed)return;ack.current=performance.now();send()}
  ws.onmessage=e=>{
  const {ok,seq}=JSON.parse(e.data)
  ack.current=performance.now()
@@ -114,18 +116,21 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  status(ok?Math.max(0,Date.now()-seq)+' ms':'Syncing…');lastLabel=ack.current
  }
  }
- ws.onclose=()=>{if(!disposed)retry=window.setTimeout(connectStick,3000)}
+ ws.onclose=()=>{if(!disposed)retry=window.setTimeout(connectStick,650)}
  }
  connectStick()
  send()
- let tick=0
- const timer=setInterval(()=>{wait(Math.max(0,Math.ceil((lastDash.current+4000-performance.now())/1000)));const ws=socket.current
- if(ws?.readyState===1&&performance.now()-ack.current>1800)ws.close()
- tick++
- if(kart?tick%3===0:finger.current!==null?(ws?.readyState===1||tick%3===0):tick%24===0)send()},33)
- window.addEventListener('blur',release)
- return()=>{disposed=true;clearTimeout(retry);socket.current?.close();clearInterval(timer);window.removeEventListener('blur',release)}
- },[ended])
+ let previousCool=0
+ const timer=setInterval(()=>{
+ const now=performance.now(),left=Math.max(0,Math.ceil((lastDash.current+4000-now)/1000))
+ if(previousCool!==left){previousCool=left;wait(left)}
+ const ws=socket.current
+ if(ws?.readyState===1&&now-ack.current>1500)ws.close()
+ const active=kart||stick.current.x!==0||stick.current.y!==0
+ if(dirty.current||now-lastSent.current>=(active?85:550))send(false,false)
+ },16)
+ return()=>{disposed=true;clearTimeout(retry);socket.current?.close();clearInterval(timer)}
+ },[ended,g.epoch])
  function burst(){
  if(ended||performance.now()-lastDash.current<(kart?350:4000))return
  lastDash.current=performance.now();dashId.current=Date.now();wait(4);send();tone?.(930)
@@ -137,15 +142,10 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  try{navigator.vibrate?.(24)}catch{}
  }
  return <div className={kart?"kartRemote":"dashRemote"}>
- {!kart&&<div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>{release();guide(true)}}><HelpCircle/></button></div>}
+ {!kart&&<div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>guide(true)}><HelpCircle/></button></div>}
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
- <div className="dashStick" aria-label="Move in any direction" onPointerDown={e=>{
- if(finger.current!==null||ended)return
- e.currentTarget.setPointerCapture(e.pointerId);finger.current=e.pointerId;steer(e)
- }} onPointerMove={steer} onPointerUp={e=>{if(finger.current===e.pointerId)release()}} onPointerCancel={e=>{if(finger.current===e.pointerId)release()}} onLostPointerCapture={e=>{if(finger.current===e.pointerId)release()}}>
- <i style={{transform:'translate('+pos.x*66+'%,'+pos.y*66+'%)'}}/>
- </div>
+ <div className="dashStick" ref={pad} aria-label="Move in any direction"><i/></div>
  {kart?<button className="turbo" disabled={ended||!fuel} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>Boost ×{fuel}</button>:<div className="skyButtons">
  <button className={cool===4?'skyDash ignited':'skyDash'} disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
  <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>}
@@ -195,7 +195,7 @@ function Labels({frame,people,skin}:{frame:Frame,people:Player[],skin:(i:number)
  const used:{x:number,y:number,w:number}[]=[]
  return <g pointerEvents="none">{frame.players.map((b,i)=>{
  const name=people[i].name,w=Math.min(184,Math.max(68,27+name.length*12))
- const cy=Math.max(218,b.y-9-b.z*.72),y0=cy-58
+ const cy=Math.max(218,b.y-9-b.z*.72)
  let x=0,y=0,found=false
  // Prefer a close label on either side before stacking into other lanes.
  const gap=w/2+38
@@ -214,7 +214,7 @@ function Labels({frame,people,skin}:{frame:Frame,people:Player[],skin:(i:number)
  }
  spots.length=0
  }
- if(!found){x=Math.max(w/2+4,Math.min(1796-w/2,b.x));y=Math.max(190,y0)}
+ if(!found)return null
  used.push({x,y,w})
  const color=paints[skin(i)]
  return <g key={people[i].id}>
@@ -297,6 +297,7 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  const events=new EventSource('/circuit?epoch='+g.epoch)
  let start=0,raf=0,from=previous.current,shown=previous.current
  function animate(now:number){
+ raf=0
  const target=previous.current
  const f=Math.min(1,Math.max(0,(now-start)/32))
  shown=target.done||f>=1?target:{...target,players:target.players.map((b,i)=>{
@@ -314,8 +315,8 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  else if(next.players.some((b,i)=>b.hit>old.players[i].hit))audio.current?.(124)
  else if(next.players.some((b,i)=>b.jump>old.players[i].jump))audio.current?.(620)
  else if(next.players.some((b,i)=>b.boost>next.t&&old.players[i].boost<=old.t))audio.current?.(840)
- from=shown;start=performance.now()-10
- previous.current=next;connect(true);cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)
+ from=shown;start=performance.now()-16
+ previous.current=next;connect(true);if(!raf)raf=requestAnimationFrame(animate)
  }
  events.onerror=()=>connect(false)
  return()=>{events.close();cancelAnimationFrame(raf)}

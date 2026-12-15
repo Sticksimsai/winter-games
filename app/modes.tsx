@@ -30,7 +30,7 @@ export function Modes(props:Props){
  const value=a.faces[i],seen=value!==undefined,matched=seen&&!a.up.includes(i)
  return <button key={i} disabled={!mine||seen||cool||busy||ended} className={matched?'matched':seen?'seen':''} aria-label={'Card '+(i+1)+(seen?' '+fish[value]:'')} onClick={()=>choose('flip',i,a.moves)}><span key={value??'back'}>{seen?fish[value]:'?'}</span></button>
  })}</div>
- <div className="fishPoints">{players.map((x,i)=><b key={x.id} className={i===a.turn&&!ended?'activeSeat':''}><Face n={x.face}/>{x.name} · {a.score[i]}</b>)}</div>
+ <div className="fishPoints">{players.map((x,i)=>(!self||x.id===self.id)&&<b key={x.id} className={i===a.turn&&!ended?'activeSeat':''}><Face n={x.face}/>{x.name} · {a.score[i]}</b>)}</div>
  </div>
  }
  if(c){
@@ -72,6 +72,8 @@ function Valley(props:Props&{choose:(act:string,i:number,step:number,pid?:string
  const cols=small?5:11,rows=small?5:7
  const shadow=p.role==='Shadow',delay=Math.ceil(((p.readyAt??s.ends-s.duration*1000+7000)-Date.now()-offset)/1000)
  const nearby=(i:number)=>distance(at,h.pos[i])<=1
+ const visible=(i:number)=>ended||frame>=0||p.alive!.includes(s.ids[i])||h.fallen.includes(i)||meeting&&h.reported===i
+ const stacks=Array.from(new Set(pos)).filter(v=>v>=0).map(cell=>pos.flatMap((v,j)=>cell===v&&visible(j)?[j]:[])).filter(group=>group.length>1)
  return <div className="arena valley">
  <Results {...props}/>
  {live&&<button className="secretPass" aria-pressed={show} onClick={()=>peek(!show)}>{show?shadow?'Shadow · Ally '+people[s.ids.indexOf(p.partner!)].name:'Keeper · Light the lanterns':'Tap for private role'}</button>}
@@ -87,14 +89,20 @@ function Valley(props:Props&{choose:(act:string,i:number,step:number,pid?:string
  const x=cell%11-left,y=Math.floor(cell/11)-top
  const fallen=!p.alive!.includes(s.ids[i])&&!ended&&frame<0
  if(x<0||y<0||x>=cols||y>=rows||fallen&&!h.fallen.includes(i)&&!(meeting&&h.reported===i))return null
- const group=pos.map((v,k)=>v===cell?k:-1).filter(k=>k>=0),shift=(group.indexOf(i)-(group.length-1)/2)*.27
- return <div key={'actor'+i} className={'walker'+(i===me?' mine':'')+(fallen?' fallen':'')} style={{left:(x+.5+shift)*100/cols+'%',top:(y+.5)*100/rows+'%',width:86/cols+'%',zIndex:i===me?30:i+1}}><Face n={people[i].face}/><b>{people[i].name}</b></div>
+ const group=stacks.find(list=>list.includes(i))
+ if(group&&i!==(group.includes(me)?me:group[0]))return null
+ return <div key={'actor'+i} className={'walker'+(i===me?' mine':'')+(fallen?' fallen':'')} style={{left:(x+.5)*100/cols+'%',top:(y+.5)*100/rows+'%',width:92/cols+'%',zIndex:i===me?30:i+1}}><Face n={people[i].face}/><b>{group?group.length+' here':people[i].name}</b></div>
  })}
  </div>
+ {stacks.map(group=>{
+ const cell=pos[group[0]]
+ if(small&&(cell%11<left||cell%11>=left+cols||Math.floor(cell/11)<top||Math.floor(cell/11)>=top+rows))return null
+ return <small key={cell}>{group.map(j=>people[j].name+(h.fallen.includes(j)?' (out)':'')).join(' · ')}</small>
+ })}
  {meeting&&<div className="tableActions"><button onClick={()=>seek(frame<0?0:-1)}>{frame<0?'▶ Replay last moves':'■ Back to meeting'}</button>{host&&<button className="yellow" onClick={()=>go('phase',{index:step})}>{p.count?'Count votes':'Resume without vote'}</button>}</div>}
  {meeting&&live&&!p.chosen&&<b>Discuss what you saw. Vote out a Shadow.</b>}
  {meeting&&p.chosen&&<b>Vote locked in</b>}
- {(ended||meeting&&live&&!p.chosen)&&<div className="suspects">{people.map((x,i)=>ended?<div key={i}><Face n={x.face}/>{x.name} · {p.roles?.[x.id]}</div>:i!==me&&p.alive!.includes(x.id)&&<button key={i} disabled={busy} onClick={()=>choose('ballot',i,step,x.id)}><Face n={x.face}/>{x.name}</button>)}</div>}
+ {((ended&&!self)||meeting&&live&&!p.chosen)&&<div className="suspects">{people.map((x,i)=>ended?<div key={i}><Face n={x.face}/>{x.name} · {p.roles?.[x.id]}</div>:i!==me&&p.alive!.includes(x.id)&&<button key={i} disabled={busy} onClick={()=>choose('ballot',i,step,x.id)}><Face n={x.face}/>{x.name}</button>)}</div>}
  {!meeting&&live&&<>
  <small>Tap a highlighted tile to move. {show&&shadow?'Get close to a Keeper to tag them.':'Open your role for special actions.'}</small>
  <div className="tableActions">
@@ -102,6 +110,7 @@ function Valley(props:Props&{choose:(act:string,i:number,step:number,pid?:string
  {shadow&&show&&people.map((x,i)=>i!==me&&x.id!==p.partner&&nearby(i)&&p.alive!.includes(x.id)&&<button key={i} disabled={busy||delay>0} onClick={()=>choose('tag',i,step)}>Tag {x.name} {delay>0?delay+'s':''}</button>)}
  {h.fallen.filter(nearby).map(i=><button key={i} className="yellow" disabled={busy} onClick={()=>choose('report',i,step)}>Report {people[i].name}</button>)}
  </div></>}
+ {self&&ended&&<b>Your role · {p.roles?.[self.id]}</b>}
  {self&&!live&&!ended&&<b>Out · Watch the action on TV</b>}
  </div>
 }

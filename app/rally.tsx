@@ -53,6 +53,7 @@ export function Rally(props:Props){
  const order=frame.players.map((k,j)=>({d:k.d,j})).sort((a,b)=>b.d-a.d)
  const k=frame.players[i],best=frame.winner>=0?frame.winner:order[0].d>Math.max(0,order[1]?.d??0)?order[0].j:-1
  const boosted=k.boost>frame.t
+ const tags:number[][]=[]
  return <section className={'rally '+(self?'pilot':'broadcast')+(boosted?' burning':'')+(map?' atlas':'')}>
  {!map&&<canvas ref={canvas} aria-label="Coral Key 3D race"/>}
  {!map&&people.map((who,j)=><span className="kartLabel" key={who.id} hidden style={{borderColor:paints[skins[j]]}}>{who.name}</span>)}
@@ -75,9 +76,12 @@ export function Rally(props:Props){
  {map&&<text x="0" y="5" textAnchor="middle" fill="white" fontSize="19">Coral Key</text>}
  {order.slice().reverse().map(({j,d})=>{
  const p=road(d,frame.players[j].lane)
+ const labelY=p.z+(j%2?15:-9),width=people[j].name.length*6+6
+ const showLabel=map&&Math.abs(p.x)+width/2<179&&Math.abs(labelY)<140&&!tags.some(([x,y,w])=>Math.abs(x-p.x)<(w+width)/2&&Math.abs(y-labelY)<14)
+ if(showLabel)tags.push([p.x,labelY,width])
  return <g key={j} transform={'translate('+p.x+' '+p.z+')'}>
  <circle r={map?5:j===i?14:10} fill={paints[skins[j]]} stroke={i===j?'white':'#121133'} strokeWidth={map?1.5:4}/>
- {map&&<text y={j%2?15:-9} fontSize="9" textAnchor="middle" fill="white" stroke="#161a3a" strokeWidth="3" paintOrder="stroke">{people[j].name}</text>}</g>
+ {showLabel&&<text y={j%2?15:-9} fontSize="9" textAnchor="middle" fill="white" stroke="#161a3a" strokeWidth="3" paintOrder="stroke">{people[j].name}</text>}</g>
  })}
  </svg>
  {!self&&<div className="kartRank">{order.map(({j,d},rank)=><button key={j} aria-pressed={!map&&i===j} onClick={()=>change(j)}><b style={{background:paints[skins[j]]}}>{rank+1}</b>{people[j].name}<small>{Math.max(0,Math.floor(50*d/lap))}%</small></button>)}</div>}

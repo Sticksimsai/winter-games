@@ -49,6 +49,8 @@ export default function Page(){
  const id=setInterval(()=>{tick(Date.now());if(Date.now()+offset>=until)clearInterval(id)},250)
  return()=>clearInterval(id)
  },[g.finalUntil,g.award?.until])
+ const streaming=useRef(false)
+ streaming.current=g.open&&!!g.session&&['circuit','kart'].includes(g.session.kind)
  const fast=useRef(false)
  fast.current=g.open&&g.session?.kind==='hunt'||!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades','race','bash','golf','hunt','snap','vault','mafia','imposter'].includes(g.session.kind)
  async function go(act:string,extra:Record<string,unknown>={}){
@@ -101,7 +103,7 @@ export default function Page(){
  roleSet(type);const key=localStorage.aminPlayer||crypto.randomUUID();localStorage.aminPlayer=key
  ctx.current={id,key,rev:-1}
  let stop=false
- async function loop(){if(stop)return;await go('read');if(!stop)window.setTimeout(loop,document.hidden?4000:fast.current?200:550)}
+ async function loop(){if(stop)return;await go('read');if(!stop)window.setTimeout(loop,document.hidden?4000:fast.current?200:streaming.current?1200:550)}
  loop();return()=>{stop=true}
  },[])
  useEffect(()=>{if(g.winner&&!tv&&!host&&!phone){tone(390);setTimeout(()=>tone(780),140)}},[g.winner])

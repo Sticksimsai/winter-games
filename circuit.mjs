@@ -6,7 +6,11 @@ export function relay(){
  let race,revision=-1
  const viewers=new Set()
  function send(res){
- if(res.destroyed||res.writableNeedDrain||!race)return
+ if(res.destroyed||!race)return
+ if(res.writableNeedDrain){
+ if(!res.waitingFrame){res.waitingFrame=true;res.once('drain',()=>{res.waitingFrame=false;if(viewers.has(res))send(res)})}
+ return
+ }
  const {players,t,winner,done}=race
  res.write('data: '+JSON.stringify({players,t,winner,done},(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)+'\n\n')
  }
@@ -51,6 +55,7 @@ export function relay(){
  }
  function stream(req,res){
  if(!race||req.url!=='/circuit?epoch='+race.epoch)return res.writeHead(409).end()
+ res.socket?.setNoDelay(true)
  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'})
  res.write('retry: 800\n\n')
  viewers.add(res);res.on('close',()=>viewers.delete(res));send(res)

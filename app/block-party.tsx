@@ -56,6 +56,7 @@ export function ToyTV({g,ended,tone}:{g:Game,ended:boolean,tone?:(n:number)=>voi
  const beat=Math.floor((totals[0]+totals[1])/12),last=useRef(beat)
  useEffect(()=>{if(last.current!==beat){last.current=beat;tone?.(winner===0?236:315)}},[beat,tone])
  const shift=Math.max(-12,Math.min(12,(b-a)*12/tugGoal))
+ const crowded=g.teams.some(team=>team.length>4||team.some(id=>(g.players.find(x=>x.id===id)?.name.length||0)>9))
  const size=Math.min(11,30/Math.max(...g.teams.map(t=>t.length)))
  const player=(id:string)=>g.players.find(x=>x.id===id)!
  return <div className="tugMatch">
@@ -73,11 +74,12 @@ export function ToyTV({g,ended,tone}:{g:Game,ended:boolean,tone?:(n:number)=>voi
  const r=runs.find(x=>x.id===id)!
  return <div className={'puller teamHue'+i} key={id} style={{left:(50+(i?1:-1)*(6+(j+.5)*30/team.length))+'%'}}>
  <div className="pullBody" key={r.n} data-pulled={r.n>0}><Puller reverse={i===1} slot={j+i*3} number={g.session!.ids.indexOf(id)+1}/></div>
- <span>{player(id).name} · {r.n}</span>
+ <span>{crowded?'#'+(g.session!.ids.indexOf(id)+1):player(id).name+' · '+r.n}</span>
  </div>
  }))}
  <div className="hemp"/><div className="ribbon"/>
  </div></div>
+ {crowded&&<div className="pullRoster">{g.teams.map((team,i)=><div key={i} className={'teamHue'+i}>{team.map(id=><span key={id}>#{g.session!.ids.indexOf(id)+1} {player(id).name} · {runs.find(r=>r.id===id)!.n}</span>)}</div>)}</div>}
  <small>Pull the ribbon to your line · 25 pulls ahead per player</small>
  {ended&&winner>=0&&<Confetti/>}
  </div>

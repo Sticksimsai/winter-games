@@ -88,9 +88,10 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
  <Demo kind={s.kind} lines={[one,two]}/></section>
- <section className="lineup"><h2>{teams?'Teams':'Playing this round'}</h2>
+ <section className="lineup"><h2>{self?'Your player':teams?'Teams':'Playing this round'}</h2>
  <div className={'cast'+(ids.length>12?' many':'')}>
  {people.map((p,i)=>{
+ if(self&&p.id!==self.id)return null
  const side=teams?g.teams.findIndex(t=>t.includes(p.id)):i
  const label=[['kart','circuit'].includes(s.kind)?runners[s.skins?.[p.id]??i%8]:'',teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
  return <div key={p.id} style={{animationDelay:Math.min(i*65,900)+'ms'}}><Face n={p.face}/><span>{p.name}{self?.id===p.id?' (you)':''}{label&&<small>{label}</small>}</span></div>

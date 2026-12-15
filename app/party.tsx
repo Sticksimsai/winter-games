@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useState,useRef,useEffect} from 'react'
 import {Eye,EyeOff,Drama,LockKeyhole,Spade,Trophy} from 'lucide-react'
 import {Game,Player,total,topHands} from './game'
 import {Face} from './art'
@@ -55,6 +55,28 @@ function Card({n}:{n:number}){
 export function TwentyOne({g,self,ended,go}:Props){
  const s=g.session!,hands=s.party!.hands!,mine=hands.find(h=>h.id===self?.id)
  const [busy,lock]=useState(false)
+ const table=useRef<HTMLDivElement>(null)
+ const [capacity,resize]=useState(12),[page,turn]=useState(0)
+ const pages=self?1:Math.ceil(hands.length/capacity),current=page%pages
+ useEffect(()=>{
+ const node=table.current
+ if(self||!node)return
+ const measure=()=>{
+ const cols=Math.min(4,Math.max(1,Math.floor((node.clientWidth+12)/238)))
+ resize(cols*(window.innerHeight>=880?3:2))
+ }
+ measure()
+ const observer=new ResizeObserver(measure)
+ observer.observe(node)
+ window.addEventListener('resize',measure)
+ return ()=>{observer.disconnect();window.removeEventListener('resize',measure)}
+ },[self?.id])
+ useEffect(()=>{
+ if(pages<=1)return
+ const timer=setInterval(()=>turn(n=>(n+1)%pages),7000)
+ return ()=>clearInterval(timer)
+ },[pages,ended])
+ const visible=mine?[mine]:hands.slice(current*capacity,(current+1)*capacity)
  const revealed=hands.every(h=>h.cards.every(n=>n>=0))&&ended
  const best=revealed?topHands(hands):[]
  const name=(id:string)=>g.players.find(p=>p.id===id)!
@@ -62,21 +84,23 @@ export function TwentyOne({g,self,ended,go}:Props){
  if(!mine||busy||mine.done||ended)return
  lock(true);try{await go(act,{index:mine.cards.length})}finally{lock(false)}
  }
- return <div className="casino">
- <b className="gameFlash" key={revealed?'end':mine?.cards.length+'-'+mine?.done}>{revealed?'Showdown!':mine?.done?total(mine.cards)>21?'Bust!':total(mine.cards)===21?'Perfect 21!':'Standing!':mine&&mine.cards.length>2?'New card!':'Cards dealt!'}</b>
+ return <div ref={table} className="casino">
  <div className="shoe"><div><Card n={-1}/></div>
- <div><strong>{revealed?best.length?best.map(id=>name(id).name).join(' & ')+(best.length>1?' tie!':' wins!'):'Everyone went bust':ended?'Revealing hands…':'Closest to 21 wins'}</strong>
+ <div><strong>{revealed?best.length>3?best.length+' tied winners':best.length?best.map(id=>name(id).name).join(' & ')+(best.length>1?' tie!':' wins!'):'Everyone went bust':ended?'Revealing hands…':'Closest to 21 wins'}</strong>
  <small>{revealed?'Final hands':hands.filter(h=>h.done).length+' / '+hands.length+' ready · '+s.party!.left+' cards left'}</small></div></div>
- {revealed&&best.length>0&&<Confetti/>}
- <div className="handGrid">{[...hands].sort((a,b)=>Number(b.id===self?.id)-Number(a.id===self?.id)).map(h=>{
+ {revealed&&best.length>0&&!self&&<Confetti/>}
+ {pages>1&&<div className="handPages"><button aria-label="Previous hands" onClick={()=>turn((current+pages-1)%pages)}>‹</button>
+ <span>Hands {current*capacity+1}–{Math.min(hands.length,(current+1)*capacity)} of {hands.length}</span>
+ <button aria-label="Next hands" onClick={()=>turn((current+1)%pages)}>›</button></div>}
+ <div className="handGrid">{visible.map(h=>{
  const player=name(h.id),own=h.id===self?.id,show=revealed||own,score=total(h.cards),won=best.includes(h.id)
  return <div key={h.id} className={'hand'+(own?' own':'')+(won?' won':'')}>
- <div className="seat"><Face n={player.face}/><strong>{own?'You':player.name}</strong>{won&&<Trophy fill="#ffdc55"/>}
+ <div className="handOwner"><Face n={player.face}/><strong>{player.name}</strong>{won&&<Trophy fill="#ffdc55"/>}
  <b key={h.cards.length+'-'+h.done+'-'+show}>{show?score>21?'Bust · '+score:score===21?'21!':score:h.done?'Ready':'Playing'}</b></div>
  <div className="fan">{h.cards.map((n,i)=><Card key={i+'-'+n} n={n}/>)}</div>
  {own&&!ended&&(h.done?<div className="partyNote">{score>21?'Bust!':score===21?'Perfect 21!':'Standing on '+score}</div>:<div className="cardActions"><button disabled={busy} onClick={()=>play('hit')}>Hit</button><button disabled={busy} onClick={()=>play('stand')}>Stand</button></div>)}
  </div>
  })}</div>
- <small>Hit for another card or stand to lock your hand. Aces count as 1 or 11. Face cards count as 10.</small>
+ {!ended&&!mine?.done&&<small>Hit for another card or stand to lock your hand. Aces count as 1 or 11. Face cards count as 10.</small>}
  </div>
 }

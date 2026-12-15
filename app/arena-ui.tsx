@@ -4,11 +4,11 @@ import type {Game,Player} from './game'
 import {Face} from './art'
 import {Confetti} from './festive'
 export type Props={g:Game,self?:Player,host:boolean,ended:boolean,offset:number,go:(a:string,data?:Record<string,unknown>)=>Promise<void>}
-export function Results({g}:Props){
+export function Results({g,self}:Props){
  const p=g.session!.party!
  if(!p.summary)return null
- return <div className="arenaWin" role="status">{!!p.champions?.length&&<Confetti/>}<strong>{p.summary}</strong>
- {p.champions?.map(id=>g.players.find(x=>x.id===id)?.name).join(' · ')}</div>
+ return <div className="arenaWin" role="status">{!self&&!!p.champions?.length&&<Confetti/>}<strong>{p.summary}</strong>
+ {self?(p.champions?.includes(self.id)?'You won!':null):p.champions?.map(id=>g.players.find(x=>x.id===id)?.name).join(' · ')}</div>
 }
 export function Hidden(props:Props){
  const {g,host,self,go,ended}=props,s=g.session!,p=s.party!,night=p.stage==='night',clues=p.stage==='clues'
@@ -27,7 +27,7 @@ export function Hidden(props:Props){
  {show?<EyeOff/>:<LockKeyhole/>}<span>{show?<><strong>{p.role}{p.secret?' · '+p.secret:''}</strong><small>{task}</small></>:'Tap to see your secret role'}</span>{!show&&<Eye/>}</button>}
  {!ended&&<b>{self&&!alive?'Watch the remaining players':clues?mine?'Your clue!':name(speaking).name+' gives a clue':night?'Everyone choose privately on your phone.':'Discuss your suspicions before voting.'}</b>}
  {!ended&&!clues&&<div className="phaseMeter"><i style={{width:(p.count||0)/p.alive!.length*100+'%'}}/><span>{p.count} / {p.alive!.length} locked in</span></div>}
- {!self?<div className={'council'+(s.ids.length>16?' fullHall crowded':s.ids.length>10?' crowded':'')}>
+ {!self?<div className={'council'+(s.ids.length>16?' fullHall crowded':s.ids.length>8?' crowded':'')}>
  <div className="felt">
  <div key={ended?'end':night?'moon':speaking}>{ended?'✦':night?'🌙':<Face n={name(speaking).face}/>}</div>
  <strong>{ended?'Case closed':night?'Secret choices':name(speaking).name}</strong>
@@ -39,10 +39,14 @@ export function Hidden(props:Props){
  <Face n={who.face}/><b>{who.name}</b><small>{ended?p.roles?.[id]:out?'Out':''}</small></div>
  })}
  </div>:<div className="suspects">{s.ids.map((id,i)=>{
+ if(self&&ended&&id!==self.id)return null
+ if(self&&!ended&&(clues||!alive||p.chosen))return null
  const who=name(id),out=!p.alive!.includes(id),pick=alive&&!ended&&!clues&&!out&&(!p.chosen)&&!(id===self?.id&&!(night&&p.role==='Doctor'))
  const label=<><Face n={who.face}/><span>{clues&&!ended?(i+1)+'. ':''}{who.name}<small>{ended?p.roles?.[id]:out?'Out':p.chosen===id?'Locked in':''}</small></span></>
  return pick?<button key={id} disabled={busy} onClick={async()=>{lock(true);try{await go('vote',{pid:id,index:p.step});flip(false)}finally{lock(false)}}}>{label}</button>:<div key={id} className={out&&!ended?'eliminated':!ended&&!night&&id===speaking?'activeSeat':''}>{label}</div>
  })}</div>}
+ {self&&alive&&!ended&&p.chosen&&<b role="status">Choice locked in · {name(p.chosen).name}</b>}
+ {self&&alive&&!night&&!clues&&!ended&&!p.chosen&&<b>{mine?'Your turn to speak':name(speaking).name+' is speaking'}</b>}
  {host&&!ended&&<div className="tableActions">{!night&&(!clues||turn+1<p.alive!.length)&&<button onClick={()=>go('speaker',{moves:turn,index:p.step})}>Next speaker →</button>}<button className="yellow" disabled={!night&&!clues&&!p.count} onClick={()=>go('phase',{index:p.step})}>{clues?'Open voting':night?'End night early':'Count votes now'}</button></div>}
  </div>
 }
