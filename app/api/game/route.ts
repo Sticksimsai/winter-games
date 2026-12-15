@@ -7,7 +7,7 @@ import {env} from 'cloudflare:workers'
 import {newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -232,6 +232,7 @@ export async function POST(req:Request){
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
  if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(b.kind==='draw'&&b.duration>120)return err('Drawing rounds last up to 120 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
@@ -247,7 +248,8 @@ export async function POST(req:Request){
  reset();g.mode=2;g.open=true
  if(b.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  g.session={board:mini?newBoard(sides):undefined,kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
- const useAI=b.ai===true&&['charades','draw','hang'].includes(b.kind)
+ if(b.kind==='draw')g.session.easy=b.easy!==false
+ const useAI=!g.session.easy&&b.ai===true&&['charades','draw','hang'].includes(b.kind)
  if(useAI)suggestion??=freshPrompt(b.kind,config)
  prepare(g,g.session,await suggestion)
  g.session.ends=Date.now()+1000*b.duration

@@ -165,5 +165,10 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  if(party.solver||party.revealed||party.hands&&s?.stopped)
  [392,523,659,784].forEach((n,i)=>note(n,.1,.35,'triangle',i*.11))
  },[party?.letters,party?.left,party?.revealed,s?.stopped])
- return {music,toggle,ready,enable,preview,phoneBuzz,tone:(f=630)=>note(f)}
+ function listen(slot:number){
+ if(!active.current)return
+ enable()
+ playSignature(slot,0,true)
+ }
+ return {music,toggle,ready,enable,listen,preview,phoneBuzz,tone:(f=630)=>note(f)}
 }

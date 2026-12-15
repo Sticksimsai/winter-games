@@ -16,7 +16,7 @@ const rules={
  grid:['Crosses go first. On your turn, tap an empty square on your phone.','Line up three marks across, down or diagonally to win.'],
  dots:['Take turns tapping a gap between two dots to draw a line.','Finish a box to claim it and go again. The most boxes wins.'],
  charades:['The actor sees a secret clue on their phone. Act it out without speaking.','Everyone else, buzz in and wait for your name before guessing aloud.'],
- draw:['The artist gets a secret clue. Draw on your phone with no letters or numbers.','Watch the drawing on TV. Buzz in and wait for your name to guess.'],
+ draw:['Look at the secret clue on your phone. Use your finger to draw it in any colour.','Watch the drawing on TV. Buzz in and wait for your name to guess.'],
  hang:['Take turns choosing a letter on your phone. A hit reveals every matching letter.','Uncover the whole word before six misses or the clock runs out.'],
  cards:['Check your private hand. Hit to take a card or stand to keep your total.','Aces count as 1 or 11. Face cards are 10. Get closest to 21 without going over.']
 }

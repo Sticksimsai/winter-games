@@ -3,7 +3,7 @@ export type Player={id:string,name:string,face:number,score:number,key?:string,f
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
 export type PlayKind='buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
- rounds?:number, leg?:number, startAt?:number,
+ easy?:boolean, rounds?:number, leg?:number, startAt?:number,
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
@@ -63,10 +63,10 @@ export function move(s:Session,index:number){
 
 export const partyNames={race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
 export function usesBuzz(kind:PlayKind){return kind==='buzz'||kind==='charades'||kind==='draw'}
-export type Stroke={color:number,points:number[]}
+export type Stroke={color:number,width?:number,points:number[]}
 export type Hand={id:string,cards:number[],done:boolean}
 export type Party=import('./arena').Arena & {
- lead?:string, secret?:string, ink?:Stroke[], revision?:number,
+ lead?:string, secret?:string, ink?:Stroke[], paper?:number, revision?:number,
  mask?:string, letters?:string, misses?:number, turn?:number, solver?:string,
  hands?:Hand[], left?:number, revealed?:boolean, ai?:boolean
 }
@@ -82,4 +82,8 @@ export function total(cards:number[]){
 export function topHands(hands:Hand[]){
  const best=Math.max(0,...hands.map(h=>total(h.cards)).filter(n=>n<=21))
  return hands.filter(h=>best&&total(h.cards)===best).map(h=>h.id)
+}
+
+export const pictures:Record<string,string>={
+ Sun:'☀️',Ball:'⚽',Moon:'🌙',Star:'⭐',Apple:'🍎',Tree:'🌳',Flower:'🌼',Heart:'❤️',Fish:'🐟',Cat:'🐱',Dog:'🐶',House:'🏠',Car:'🚗',Boat:'⛵',Cloud:'☁️',Rainbow:'🌈',Banana:'🍌',Egg:'🥚',Hat:'🎩',Cup:'☕',Cake:'🎂',Balloon:'🎈',Smile:'🙂',Snowman:'⛄',Duck:'🐥',Butterfly:'🦋',Pizza:'🍕',Hand:'✋',Snake:'🐍',Eyes:'👀',Circle:'🔵',Square:'🟧',Triangle:'🔺',Bear:'🐻',Pear:'🍐','Ice cream':'🍦',Orange:'🍊',Bus:'🚌',Bee:'🐝',Leaf:'🍃',Rocket:'🚀',Pencil:'✏️',Bell:'🔔','Flower pot':'🪴',Teddy:'🧸'
 }

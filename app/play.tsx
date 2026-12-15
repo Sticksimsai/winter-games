@@ -1,3 +1,4 @@
+import {Drawing} from './drawing'
 import {Race} from './tap-race'
 import {Golf,Hidden} from './arena-ui'
 import {Clue,Hangman,TwentyOne} from './party'
@@ -9,10 +10,11 @@ import {Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Key
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
-type Props={g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
+type Props={listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
 const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
+ const [easy,simple]=useState(true)
  const [kind,pick]=useState<PlayKind>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
  const paired=g.players.filter(p=>p.key)
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
@@ -26,19 +28,20 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{easy,rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
  <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
  {!!g.names?.length&&<button type="button" onClick={()=>go('draft')}>Back to wheel</button>}</div>
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
- <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(hidden||id==='mafia'||id==='imposter'))time(id==='mafia'?'240':id==='imposter'?'120':'60')}}><Icon/>{label}</button>)}</div>
+ <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(hidden||kind==='draw'||id==='draw'||id==='mafia'||id==='imposter'))time(id==='mafia'?'240':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
  {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
- {['charades','draw','hang'].includes(kind)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
+ {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
+ {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
- <label>Seconds per round<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max="300" required value={duration} onChange={e=>time(e.target.value)}/></label></div>
+ <label>Seconds per round<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
  <b>Players · {ids.length} selected</b>
  {g.names?.length?null:paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {invalid&&<b role="alert">{hidden&&g.names?.length?'Choose individual mode for secret roles.':'Select'} {hidden&&g.names?.length?null:<>{party?'at least '+minimum:'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</>}</b>}
@@ -77,6 +80,7 @@ export function Play(props:Props){
  const ended=!!s.stopped||!seconds||!g.open
  const buzz=usesBuzz(s.kind),lead=s.party?.lead===self?.id&&!!self
  const partyProps={g,self,host,ended,go,offset:props.offset}
+ if(s.kind==='draw')return <Drawing {...partyProps} online={online} seconds={seconds} listen={props.listen}/>
  if(self&&s.kind==='race')return <Race {...partyProps} online={online}/>
  const place=self?s.submitted.indexOf(self.id)+1:0
  const answer=self?s.answers[self.id]:undefined

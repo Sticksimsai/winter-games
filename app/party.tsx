@@ -1,84 +1,21 @@
-import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {Check,Eye,EyeOff,Trash2,Undo2,Drama,LockKeyhole,Spade,Trophy} from 'lucide-react'
-import {Game,Player,Stroke,total,topHands} from './game'
+import {useState} from 'react'
+import {Eye,EyeOff,Drama,LockKeyhole,Spade,Trophy} from 'lucide-react'
+import {Game,Player,total,topHands} from './game'
 import {Face} from './art'
 import {Confetti} from './festive'
 type Props={g:Game,self?:Player,host:boolean,ended:boolean,go:(act:string,data?:Record<string,unknown>)=>Promise<void>}
-const paints=['#172846','#e84459','#ff9700','#15895d','#2867ee','#8e4acb']
-function Paper({g,self,ended,go}:Props){
- const p=g.session!.party!,artist=self?.id===p.lead
- const [ink,set]=useState<Stroke[]>(p.ink||[]),[color,pick]=useState(0)
- const lines=useRef(ink),revision=useRef(p.revision||0),pointer=useRef<number|null>(null),timer=useRef(0)
- const pending=useRef(false),dirty=useRef(false),disposed=useRef(false)
- const [retry,showRetry]=useState(false)
- const active=artist&&!ended
- const full=ink.length>=140||JSON.stringify(ink).length>=12600
- useEffect(()=>{
- disposed.current=false
- return()=>{disposed.current=true;clearTimeout(timer.current)}
- },[])
- useEffect(()=>{
- showRetry(false)
- const t=setTimeout(()=>showRetry(revision.current>(p.revision||0)),1800)
- return()=>clearTimeout(t)
- },[p.revision,ink])
- async function flush(){
- timer.current=0
- if(pending.current||disposed.current)return
- dirty.current=false;pending.current=true
- try{await go('sketch',{ink:lines.current,index:++revision.current})}
- finally{
- pending.current=false
- if(dirty.current&&!timer.current&&!disposed.current)void flush()
- }
- }
- function update(next:Stroke[]){
- lines.current=next;set(next)
- dirty.current=true
- if(!timer.current)timer.current=window.setTimeout(flush,150)
- }
- function draw(e:PointerEvent<SVGSVGElement>,start:boolean){
- if(!active||!e.isPrimary||e.button>0)return
- const rect=e.currentTarget.getBoundingClientRect()
- const x=Math.max(0,Math.min(999,Math.round((e.clientX-rect.left)*1000/rect.width)))
- const y=Math.max(0,Math.min(699,Math.round((e.clientY-rect.top)*700/rect.height)))
- const pt=x*1000+y
- if(start){
- if(full)return
- e.currentTarget.setPointerCapture(e.pointerId);pointer.current=e.pointerId
- update([...lines.current,{color,points:[pt]}])
- }else if(e.pointerId===pointer.current){
- const list=lines.current,last=list.at(-1)
- if(!last||JSON.stringify(list).length>=12600)return
- const old=last.points.at(-1)!
- if(Math.hypot(Math.floor(old/1000)-x,old%1000-y)<6)return
- update([...list.slice(0,-1),{...last,points:[...last.points,pt]}])
- }
- }
- return <div className="sketch">
- <svg className={active?'paper pencil':'paper'} viewBox="0 0 1000 700" aria-label={active?'Draw with your finger':'Live drawing'} onPointerDown={e=>draw(e,true)} onPointerMove={e=>draw(e,false)} onPointerUp={()=>pointer.current=null} onPointerCancel={()=>pointer.current=null}>
- {(!(artist?ink:p.ink)?.length)&&<text x="500" y="370" textAnchor="middle" fill="#7d91af" fontSize="46">{active?'Draw here':'Waiting for a sketch…'}</text>}
- {(artist?ink:p.ink||[]).map((l,i)=><path key={i} stroke={paints[l.color]} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" fill="none" d={'M'+l.points.map(n=>Math.floor(n/1000)+','+n%1000).join(' L')+' l.1 .1'}/>)}
- </svg>
- {active&&<><div className="palette">{paints.map((c,i)=><button key={c} aria-label={['Navy','Red','Orange','Green','Blue','Purple'][i]} aria-pressed={color===i} style={{background:c}} onClick={()=>pick(i)}>{color===i&&<Check/>}</button>)}
- <button aria-label="Undo stroke" disabled={!ink.length} onClick={()=>update(ink.slice(0,-1))}><Undo2/></button>
- <button aria-label="Clear drawing" disabled={!ink.length} onClick={()=>update([])}><Trash2/></button></div>
- {full&&<b>Canvas full · Undo a stroke or clear to keep drawing</b>}
- {retry&&<button className="resend" onClick={()=>update(lines.current)}>Resend drawing</button>}</>}
- </div>
-}
 export function Clue(props:Props){
- const {g,self,host,ended,go}=props,p=g.session!.party!,drawing=g.session!.kind==='draw'
+ const {g,self,host,ended,go}=props,p=g.session!.party!
  const lead=g.players.find(x=>x.id===p.lead)!,mine=self?.id===lead.id
  const [hide,flip]=useState(false)
- return <div className={'clueStage '+(drawing?'drawing':'acting')}>
- {!ended&&<b className="gameFlash">{mine?drawing?'Time to draw!':'Act it out!':'Get ready to buzz!'}</b>}
- <div className="performer"><Face n={lead.face}/><div><strong>{mine?'Your turn':lead.name+(drawing?' is drawing':' is acting')}</strong>
- <small>{mine?(drawing?'No letters or numbers':'No talking or pointing at objects'):'Buzz in and say your guess aloud'}</small></div></div>
+ return <div className="clueStage acting">
+ {!ended&&<b className="gameFlash">{mine?'Act it out!':'Get ready to buzz!'}</b>}
+ <div className="performer"><Face n={lead.face}/><div><strong>{mine?'Your turn':lead.name+' is acting'}</strong>
+ <small>{mine?'No talking or pointing at objects':'Buzz in and say your guess aloud'}</small></div></div>
  {mine&&!p.revealed&&<button className="privateClue" aria-pressed={!hide} onClick={()=>flip(!hide)}>
  <small><LockKeyhole/>Only on your phone</small><strong>{hide?'Tap to show':p.secret||'Getting clue…'}</strong>{hide?<Eye/>:<EyeOff/>}</button>}
  {p.revealed&&<div className="revealWord">The answer was <strong>{p.secret}</strong></div>}
- {drawing?<Paper {...props}/>:!mine&&!p.revealed&&<div className="mime"><Drama/><b>Watch closely!</b></div>}
+ {!mine&&!p.revealed&&<div className="mime"><Drama/><b>Watch closely!</b></div>}
  {host&&!p.revealed&&<button className="revealBtn" onClick={()=>go('reveal')}><Eye/>{ended?'Reveal clue':'Close buzzers & reveal'}</button>}
  </div>
 }

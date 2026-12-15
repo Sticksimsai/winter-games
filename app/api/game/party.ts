@@ -1,5 +1,5 @@
 import {action,deal,view,type Secrets} from './arena'
-import {Game,Session,Party,total,Stroke,partyNames} from '../../game'
+import {Game,Session,Party,pictures,total,Stroke,partyNames} from '../../game'
 
 type Vault=Secrets & {word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
 export type Room=Game & {vault?:Vault}
@@ -56,7 +56,8 @@ export function prepare(g:Room,s:Session,generated?:string){
  return
  }
  const past=v.previous??=[]
- const word=generated&&!past.includes(generated)?generated:prompt(kind,past)
+ const simple=kind==='draw'&&s.easy!==false
+ const word=simple?choose(Object.keys(pictures).filter(key=>!past.includes(key))):generated&&!past.includes(generated)?generated:prompt(kind,past)
  v.previous=[...past.slice(-39),word]
  v.word=word;p.ai=word===generated
  if(kind==='imposter')return
@@ -70,16 +71,18 @@ export function prepare(g:Room,s:Session,generated?:string){
  if(kind==='draw'){p.ink=[];p.revision=0}
  }
 }
-export function playParty(g:Room,id:string,act:string,b:{index:number,letter?:string,ink?:Stroke[]}){
+export function playParty(g:Room,id:string,act:string,b:{index:number,paper?:number,letter?:string,ink?:Stroke[]}){
  const s=g.session!,p=s.party!,v=g.vault!
  if(p.stage||p.runs||p.balls)return action(g,id,act,b)
  if(act==='sketch'&&s.kind==='draw'&&id===p.lead){
  const ink=b.ink
  if(!Array.isArray(ink)||ink.length>140)return false
  if(!Number.isInteger(b.index)||b.index<=(p.revision||0)||b.index>100000)return false
- if(ink.some(line=>!line||!Number.isInteger(line.color)||line.color<0||line.color>5||!Array.isArray(line.points)||!line.points.length||line.points.some(n=>!Number.isInteger(n)||n<0||n>999999)))return false
+ if(ink.some(line=>!line||!Number.isInteger(line.color)||line.color<0||line.color>12||line.width!==undefined&&![8,22,50,90].includes(line.width)||!Array.isArray(line.points)||!line.points.length||line.points.some(n=>!Number.isInteger(n)||n<0||n>999999)))return false
  if(JSON.stringify(ink).length>13000)return false
- p.ink=ink.map(({color,points})=>({color,points}));p.revision=b.index
+ if(b.paper!==undefined&&(!Number.isInteger(b.paper)||b.paper<0||b.paper>11))return false
+ p.paper=b.paper??0
+ p.ink=ink.map(({color,points,width})=>({color,points,width}));p.revision=b.index
  }else if(act==='letter'&&s.kind==='hang'&&s.ids[p.turn!]===id&&typeof b.letter==='string'&&/^[A-Z]$/.test(b.letter)&&!p.letters!.includes(b.letter)&&b.index===p.letters!.length){
  p.letters+=b.letter
  if(!v.word!.includes(b.letter))p.misses=p.misses!+1

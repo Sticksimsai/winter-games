@@ -117,6 +117,14 @@ assert.equal(replayBuzz.g.buzzNumber,2)
 assert.equal(replayBuzz.g.session.passed,0)
 assert.equal(replayBuzz.g.session.submitted.length,0)
 await call('close',host,{epoch:replayBuzz.g.epoch})
+const drawingSettings={...settings,epoch:(await call('read')).g.epoch,kind:'draw'}
+assert.ok((await call('start',host,{...drawingSettings,duration:121})).error)
+const beforeDrawing=row.data
+const timedDrawing=(await call('start',host,{...drawingSettings,duration:120})).g
+assert.equal(timedDrawing.session.duration,120)
+assert.equal(timedDrawing.session.easy,true)
+await call('close',host,{epoch:timedDrawing.epoch})
+row.data=beforeDrawing
 const phone=async key=>(await call('read',key,{phoneView:true})).g.session.party
 for(const kind of ['charades','draw']){
  const epoch=await start(kind)
@@ -130,11 +138,20 @@ for(const kind of ['charades','draw']){
  assert.ok((await call('buzz',a,{epoch})).error)
  assert.ok((await call('reveal',b,{epoch})).error)
  if(kind==='draw'){
+ assert.ok(load('app/game.ts').pictures[secret])
  const ink=[{color:1,points:[4,121231]}]
  assert.ok((await call('sketch',b,{epoch,ink,index:1})).error)
  assert.deepEqual((await call('sketch',a,{epoch,ink,index:1})).g.session.party.ink,ink)
  assert.deepEqual((await phone(b)).ink,ink)
  assert.ok((await call('sketch',a,{epoch,ink:[],index:1})).error)
+ const art=[{color:10,width:90,points:[34567]},{color:12,width:50,points:[123456]}]
+ assert.ok((await call('sketch',a,{epoch,ink:art,index:2,paper:12})).error)
+ assert.ok((await call('sketch',a,{epoch,ink:[{color:0,width:900,points:[2]}],index:2})).error)
+ assert.ok(!(await call('sketch',a,{epoch,ink:art,index:2,paper:1})).error)
+ const tv=(await call('read')).g.session.party
+ assert.equal(tv.paper,1)
+ assert.deepEqual(tv.ink,art)
+ assert.equal(tv.secret,undefined)
  }
  assert.equal((await call('buzz',b,{epoch})).g.winner,'2')
  assert.equal((await call('reveal',host,{epoch})).g.session.party.secret,secret)
