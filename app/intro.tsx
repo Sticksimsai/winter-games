@@ -11,7 +11,7 @@ const rules={
 
  bash:['Face the other team and tap PULL on your phone to tug the rope.','Get the ribbon to your line with a 25-tap lead per player. If time runs out, the side ahead wins.'],
  race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
- golf:['One shot per turn. Watch the dotted line on TV as you aim and set power on your phone. Tap Putt.','Five strokes each. Fewest to sink wins, otherwise closest wins. A missed turn costs a stroke.'],
+ golf:['One shot per turn. Tap the map to aim. Set power, check the dotted path and tap Putt.','Five strokes each. Fewest to sink wins, otherwise closest wins. A missed turn costs a stroke.'],
  imposter:['Check your phone privately. Everyone gets the same word except one Imposter.','Give one related clue each. Vote for the Imposter. If the vote ties, the Imposter escapes.'],
  mafia:['At night the Mafia picks a victim, the Doctor protects someone and villagers make cover picks.','By day, vote someone out. Catch the Mafia before only two remain. A tie eliminates nobody.'],
 

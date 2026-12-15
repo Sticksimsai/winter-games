@@ -16,8 +16,15 @@ export function battle(teams:string[][],runs:Run[]){
 export const courses=[
  {title:'Sunset Grove',hole:[773,225],walls:[[400,0,78,102],[400,348,78,102]]},
  {title:'Lagoon Run',hole:[795,320],walls:[[298,0,60,256],[555,205,65,245]]},
- {title:'Alpine Pass',hole:[800,134],walls:[[305,142,156,166],[645,0,48,180]]}
+ {title:'Alpine Pass',hole:[800,134],walls:[[305,142,156,166],[645,0,48,180]]},
+ {title:'Moonlight Cove',hole:[796,232],walls:[[225,153,70,144],[460,0,64,162],[460,282,64,168],[640,180,52,90]]}
 ]
+// Aim for open ground at the tee. On later shots, start pointed at the cup.
+export function initialAim(ball:Ball,index:number){
+ if(!ball.shots)return [[0,65],[23,45],[-28,53],[34,37]][index]
+ const [x,y]=courses[index].hole,dx=x-ball.x,dy=y-ball.y
+ return [Math.round(Math.atan2(dy,dx)*180/Math.PI),Math.max(5,Math.min(100,Math.round((Math.hypot(dx,dy)+16)/8.15)))]
+}
 export function putt(ball:Ball,index:number,angle:number,power:number,now:number){
  const {walls,hole:[hx,hy]}=courses[index]
  let {x,y}=ball

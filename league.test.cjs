@@ -48,6 +48,20 @@ assert.equal(new Set(sounds.map(x=>[x.base,x.voice,...x.riff].join(','))).size,2
 const hostCode=crypto.randomUUID()
 const env={AMIN_ADMIN:hostCode}
 const arena=load('app/api/game/arena.ts',{'../../arena':load('app/arena.ts')})
+{
+ const {courses,initialAim,putt}=load('app/arena.ts')
+ const room={vault:{}},rotation=[]
+ for(let i=0;i<5;i++){
+ const party={}
+ arena.deal(room,{kind:'golf',party,ids:['p']})
+ rotation.push(party.course)
+ const ball=party.balls[0],[heading,strength]=initialAim(ball,party.course)
+ const shot=putt(ball,party.course,heading*Math.PI/180,strength/100,0)
+ assert.ok(shot.x>ball.x+200&&shot.y>=13&&shot.y<=437)
+ }
+ assert.deepEqual(rotation,[0,1,2,3,0])
+ console.log('Four courses rotate back to the first with valid opening shots')
+}
 const api=load('app/api/game/route.ts',{'./arena':arena,'./party':load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
 let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
 let cookie=''
