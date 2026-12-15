@@ -108,3 +108,43 @@ try{
  socketRace.stop()
  web.close()
 }
+
+const {drive,kartStart,road,items,lap,slipstream}=await import('./app/kart.ts')
+for(let i=0;i<24;i++){
+ const k=kartStart(i)
+ let won=false
+ for(let n=0;n<6000&&!won;n++)won=drive(k,0,0,false,n/60,1/60,true)
+ assert.ok(won&&k.d>=2*lap)
+}
+for(const item of items){
+ const k={...kartStart(0),lane:item.lane,d:item.d-.1,v:25}
+ drive(k,0,0,false,2,.016,true)
+ if(item.kind==='gem'){
+ assert.equal(k.fuel,2)
+ drive(k,0,0,true,3,.016,true)
+ assert.equal(k.fuel,1)
+ assert.ok(k.boost>3)
+ }else if(item.kind==='pad')assert.ok(k.boost>2)
+ else assert.ok(k.hit>2)
+}
+for(const lane of [-7,0,7]){
+ const start=road(0,lane),end=road(lap,lane)
+ assert.ok(Math.hypot(start.x-end.x,start.z-end.z)<1e-5)
+}
+const tow=[{...kartStart(0),d:6,v:25},kartStart(0)]
+slipstream(tow)
+assert.ok(tow[1].draft&&!tow[0].draft)
+const kartRace=relay(),stamp=Date.now()
+try{
+ ids.forEach(me=>kartRace.observe({g:{epoch,session:{ids,kind:'kart',duration:100,ends:stamp+100000}},me,rev:1,now:stamp},'pilot-'+me))
+ kartRace.stream({url:'/circuit?epoch=4'},{writeHead(){},on(){},end(){},write(s){if(s.startsWith('data:'))frame=JSON.parse(s.slice(6))}})
+ ids.forEach((id,i)=>assert.ok(kartRace.input({epoch,key:'pilot-'+id,x:i===0?.5:0,y:0,seq:stamp,dash:i===1?stamp:0})))
+ await wait(240)
+ assert.ok(frame.players.every(k=>k.v>0))
+ assert.ok(frame.players[0].lane>kartStart(0).lane)
+ assert.equal(frame.players[1].fuel,0)
+ assert.ok(frame.players[1].d>frame.players[2].d)
+ await wait(1200)
+ assert.ok(frame.players.every(k=>k.v<1))
+ console.log('Kart race, 24 finishes, pickups, drafting, five controls and disconnect braking passed')
+}finally{kartRace.stop()}

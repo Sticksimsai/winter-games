@@ -570,7 +570,24 @@ const hunt:Scene[]=[false,true].map(review=>u=>{
  </>
 })
 
-export const scenes:Record<PlayKind,Scene[]>={hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
+const kart:Scene[]=[false,true].map(power=>u=><>
+ <path d="M0 15h320v143H0" fill="#73dcff"/><path d="M0 53H320V158H0" fill="#91d640"/>
+ <path d="M132 53H188L320 158H0Z" fill="#555878"/>
+ {[0,1,2,3,4].map(i=>{
+ const t=(i/5+u*2)%1
+ return <path key={i} d={'M159 '+(53+t*t*105)+'h4v9h-4Z'} fill="white"/>
+ })}
+ <g transform={at(160+Math.sin(u*6)*53,119)}>
+ <Btn x={-30} y={-8} w={60} h={22} c={red}/>
+ <Head x={0} y={-19} s={1.3}/>
+ {[-1,1].map(j=><g key={j}><rect x={j*24-6} y={3} width="12" height="16" rx="4" fill={ink}/>
+ {power&&u>.36&&<path d={'M'+j*14+' 14l5 0 -2 22 -7 -22'} fill={gold}/>}</g>)}
+ </g>
+ <Btn x={58} y={20} w={204} h={24} label={power?'Ride arrows · Tap boost':'Steer left & right · 2 laps'}/>
+ {power&&<Burst x={160} y={100} p={r(u,.33,.8)}/>}
+</>)
+
+export const scenes:Record<PlayKind,Scene[]>={kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 
 export function Stage({kind,t}:{kind:PlayKind,t:number}){
  const step=t<LEN?0:1,u=cl((t-step*LEN)/LEN)

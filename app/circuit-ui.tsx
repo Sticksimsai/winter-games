@@ -42,11 +42,11 @@ const Critter=memo(function Critter({n}:{n:number}){
  </g>
 })
 function Icon({n}:{n:number}){return <svg aria-hidden="true" viewBox="-32 -35 64 64"><Critter n={n}/></svg>}
-export function Outfits({chosen,choose}:{chosen:number,choose:(n:number)=>Promise<void>}){
+export function Outfits({chosen,choose,kart}:{kart?:boolean,chosen:number,choose:(n:number)=>Promise<void>}){
  const [busy,set]=useState(false)
  return <div className="costumes"><strong>Choose your racer</strong><div>{runners.map((name,n)=>
  <button key={name} disabled={busy} aria-pressed={chosen===n} onClick={async()=>{set(true);try{await choose(n)}finally{set(false)}}}><Icon n={n}/>{name}</button>)}</div>
- <small>Watch the TV. Steer with your thumb and tap Jump with the other hand.</small></div>
+ <small>{kart?'Auto-drive · Left/right to steer · Pull back to brake · Tap Boost':'Watch the TV. Steer with your thumb and tap Jump with the other hand.'}</small></div>
 }
 export function CourseGuide(){
  const [open,show]=useState(false)
@@ -66,7 +66,8 @@ function RaceHelp({close,ready=false}:{close:()=>void,ready?:boolean}){
  {!ready&&<small>The race keeps running while this guide is open.</small>}
  </dialog>
 }
-function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
+export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?:number}){
+ const kart=fuel!==undefined
  const s=g.session!,i=s.ids.indexOf(self.id),skin=s.skins?.[self.id]??i%8
  const [help,guide]=useState(false),[cool,wait]=useState(0)
  const dashId=useRef(0),lastDash=useRef(-5000)
@@ -121,12 +122,12 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  const timer=setInterval(()=>{wait(Math.max(0,Math.ceil((lastDash.current+4000-performance.now())/1000)));const ws=socket.current
  if(ws?.readyState===1&&performance.now()-ack.current>1800)ws.close()
  tick++
- if(finger.current!==null?(ws?.readyState===1||tick%3===0):tick%24===0)send()},33)
+ if(kart?tick%3===0:finger.current!==null?(ws?.readyState===1||tick%3===0):tick%24===0)send()},33)
  window.addEventListener('blur',release)
  return()=>{disposed=true;clearTimeout(retry);socket.current?.close();clearInterval(timer);window.removeEventListener('blur',release)}
  },[ended])
  function burst(){
- if(ended||performance.now()-lastDash.current<4000)return
+ if(ended||performance.now()-lastDash.current<(kart?350:4000))return
  lastDash.current=performance.now();dashId.current=Date.now();wait(4);send();tone?.(930)
  try{navigator.vibrate?.([20,25,20])}catch{}
  }
@@ -135,8 +136,8 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  lastJump.current=performance.now();send(true);tone?.(742)
  try{navigator.vibrate?.(24)}catch{}
  }
- return <div className="dashRemote">
- <div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>{release();guide(true)}}><HelpCircle/></button></div>
+ return <div className={kart?"kartRemote":"dashRemote"}>
+ {!kart&&<div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>{release();guide(true)}}><HelpCircle/></button></div>}
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
  <div className="dashStick" aria-label="Move in any direction" onPointerDown={e=>{
@@ -145,11 +146,11 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  }} onPointerMove={steer} onPointerUp={e=>{if(finger.current===e.pointerId)release()}} onPointerCancel={e=>{if(finger.current===e.pointerId)release()}} onLostPointerCapture={e=>{if(finger.current===e.pointerId)release()}}>
  <i style={{transform:'translate('+pos.x*66+'%,'+pos.y*66+'%)'}}/>
  </div>
- <div className="skyButtons">
+ {kart?<button className="turbo" disabled={ended||!fuel} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>Boost ×{fuel}</button>:<div className="skyButtons">
  <button className={cool===4?'skyDash ignited':'skyDash'} disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
- <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>
+ <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>}
  </div>
- <div className="remoteHelp"><Gamepad2/>{ended?'Look at the TV for results':'Turn sideways · Watch the TV'}</div>
+ {!kart&&<div className="remoteHelp"><Gamepad2/>{ended?'Look at the TV for results':'Turn sideways · Watch the TV'}</div>}
  </div>
 }
 

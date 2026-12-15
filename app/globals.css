@@ -1302,3 +1302,48 @@ body:has(.dashRemote){overflow:hidden}
 .forest{grid-auto-rows:minmax(0,1fr)}
 .arena .forest button:disabled,.arena .shoal button:disabled,.arena .strongroom button:disabled{opacity:1}
 @media(max-width:700px){.council .seat{font-size:11px}.seat .face{width:38px;height:38px}.felt{font-size:16px}.felt .face{height:50px;width:50px}}
+
+/* Sunburst Rally */
+.setup .kind button[data-game=kart]:not([aria-pressed=true]){background:#ffeb99;border-color:#f6981c}
+body:has(.rally){overflow:hidden}
+.rally{position:fixed;inset:0;z-index:60;background:linear-gradient(#39b8fc,#adf2ff 24%,#ffe4ba 41%,#6dd3cb);color:white;font:clamp(16px,2.4vh,30px) Fred;isolation:isolate;overflow:hidden;touch-action:none;user-select:none}
+.rally canvas,.slipstream{position:absolute;inset:0;width:100%;height:100%}
+.slipstream{background:repeating-conic-gradient(from 0deg,#fff9 0deg .4deg,transparent .6deg 10deg);mask-image:radial-gradient(ellipse,transparent 54%,black);animation:windRush .35s infinite}
+@keyframes windRush{to{scale:1.3;opacity:.15}}
+.raceBar,.telemetry,.kartRank{position:absolute;display:flex;align-items:center;gap:.4em;z-index:1}
+.raceBar{top:max(2vh,env(safe-area-inset-top));left:2%;right:2%;flex-wrap:wrap}
+.raceBar strong,.raceBar span,.rally .raceBar button,.kartRank button,.telemetry{padding:.4em .75em;border:1px solid #fff6;border-radius:1.3em;background:#101633df;box-shadow:0 3px 0 #0b103577;color:white;font:inherit;display:flex;align-items:center;gap:.4em;height:auto}
+.raceBar strong{margin-right:auto}
+.rally button[aria-pressed=true]{background:#ffdb3d;color:#161641}
+.kartRank{top:12%;left:2%;bottom:12%;flex-direction:column;align-items:start;overflow:auto;padding:.25em;font-size:clamp(14px,2vh,26px)}
+.kartRank button{width:100%;justify-content:flex-start;padding:.22em .65em .22em .22em}
+.kartRank small{margin-left:auto;padding-left:.6em}
+.kartRank b{border-radius:50%;width:1.6em;line-height:1.6;color:#11162d}
+.kartMap{position:absolute;right:2%;top:12%;width:min(21vw,27vh);filter:drop-shadow(0 5px 4px #11354672)}
+.atlas{background:radial-gradient(#2ec9cd,#136297)}
+.atlas .kartMap{width:74%;height:88%;top:10%}
+.telemetry{bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap;gap:.8em}
+.telemetry b{color:#ffdb3d;font-size:1.34em}
+.raceNotice{position:absolute;left:50%;top:21%;translate:-50%;font:italic 5vh Fred;color:#fff468;text-shadow:0 3px #d74b0f,0 5px #55154e;animation:seatIn .24s both}
+.rally .dashResult{z-index:5}
+.kartWarning{position:absolute;top:20%;left:30%;background:#112347;padding:10px}
+.kartRemote .padsArea{position:absolute;bottom:max(5%,env(safe-area-inset-bottom));left:4%;width:92%;flex-direction:row;align-items:center}
+.kartRemote .dashStick{width:min(36vw,39dvh);opacity:.81}
+.kartRemote .turbo{width:min(28vw,28dvh);aspect-ratio:1;height:auto;flex-direction:column;border-radius:50%;padding:0;font:clamp(14px,2.8vh,24px) Fred;background:radial-gradient(circle at 40% 22%,#ffdf4a,#ff5716 62%,#ad1648);box-shadow:inset 0 0 0 4px #ffffff75,0 6px #6d1544,0 10px 22px #3c0a44aa;border:3px solid #fff4cb;touch-action:none;gap:0}
+.kartRemote button.turbo svg{width:43%;height:43%}
+.kartRemote .turbo:disabled{background:#253257}
+.pilot .telemetry{top:max(2vh,env(safe-area-inset-top));bottom:auto;font-size:14px}
+.pilot .kartMap{width:min(25vw,25vh);top:16%}
+.pilot .raceBar{font-size:15px}
+@media(orientation:portrait){
+.pilot .telemetry{top:9%}
+.pilot .raceNotice{top:27%;font-size:8vw}
+.pilot .kartMap{top:16%;width:31vw}
+.pilot .kartRemote .turbo{font-size:4vw}
+.broadcast .raceBar{font-size:13px}
+.broadcast .kartRank{top:20%;font-size:12px;bottom:32%}
+}
+.kartTip{position:absolute;top:17%;left:50%;translate:-50%;padding:.35em .8em;background:#13163cd9;border-radius:1em;white-space:nowrap;font:900 clamp(12px,2vh,19px) Nun}
+.rally .dashResult{font-size:clamp(18px,3vh,38px)}
+@media(orientation:portrait){.kartTip{top:16%;left:35%;font-size:3.3vw}}
+.kartLabel{position:absolute;translate:-50% -100%;font:clamp(11px,1.8vh,22px) Fred;padding:.08em .45em;border:2px solid;border-radius:1em;background:#14142ad9;pointer-events:none;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

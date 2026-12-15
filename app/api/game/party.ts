@@ -44,6 +44,7 @@ export function prepare(g:Room,s:Session,generated?:string){
  const p:Party={}
  s.party=p
  deal(g,s)
+ if(kind==='kart')return
  if(kind==='circuit'){s.track=v.track=((v.track??-1)+1)%4;return}
  if(p.snap||p.cases||p.hunt||p.runs||p.balls||kind==='mafia')return
  if(kind==='cards'){

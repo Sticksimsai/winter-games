@@ -439,7 +439,8 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  raceEpoch=(await call('replay',host,{epoch:raceEpoch})).g.epoch
  }
  row=JSON.parse(prior)
- const round=(await call('start',host,{...settings,kind:'circuit',epoch:current.g.epoch,rounds:2})).g
+ for(const gameKind of ['circuit','kart']){
+ const round=(await call('start',host,{...settings,kind:gameKind,epoch:current.g.epoch,rounds:2})).g
  const epoch=round.epoch
  assert.ok((await call('costume',a,{epoch,index:9})).error)
  assert.ok((await call('costume',host,{epoch,index:0})).error)
@@ -450,7 +451,8 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  assert.ok((await call('costume',b,{epoch,index:4})).error)
  assert.ok((await call('award',a,{epoch,pid:'1',round:1})).error)
  row=JSON.parse(prior)
- console.log('Circuit character choices and countdown lock passed')
+ }
+ console.log('Circuit and kart character choices and countdown lock passed')
 }
 assert.ok((await call('start',host,{...settings,kind:'grid',epoch:(await call('read')).g.epoch})).error)
 const gridEpoch=await start('dots')

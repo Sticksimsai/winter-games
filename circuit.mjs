@@ -1,3 +1,4 @@
+import {kartStart,drive,slipstream} from './app/kart.ts'
 import {spawn,step,tracks} from './app/course.ts'
 
 // The single Render process owns the race. Only the league backend awards points.
@@ -21,9 +22,10 @@ export function relay(){
  while(r.t<target&&!r.done){
  const dt=Math.min(.016,target-r.t)
  r.t+=dt
+ if(r.kart)slipstream(r.players)
  r.players.forEach((b,i)=>{
  const c=r.controls[i],active=now-c.at<420
- if(step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash,r.track)&&!r.done){
+ if((r.kart?drive(b,active?c.x:0,active?c.y:0,active&&c.dash,r.t,dt,active):step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash,r.track))&&!r.done){
  r.winner=i;r.done=true
  }
  c.jump=false;c.dash=false
@@ -37,11 +39,12 @@ export function relay(){
  const g=data.g,s=g?.session
  if(!g||data.rev<revision)return
  revision=data.rev
- if(s?.kind!=='circuit'||s.startAt===0){if(race)stop();return}
+ const kart=s?.kind==='kart'
+ if(!kart&&s?.kind!=='circuit'||s.startAt===0){if(race)stop();return}
  if(!race||race.epoch!==g.epoch){
  stop()
- const players=s.ids.map((_,i)=>spawn(i))
- race={track:tracks[s.track]??tracks[0],epoch:g.epoch,start:Date.now()+s.ends-data.now-s.duration*1000,duration:s.duration,t:0,players,controls:players.map(()=>({at:0,seq:0})),winner:-1,done:false,timer:setInterval(tick,1000/60)}
+ const players=s.ids.map((_,i)=>kart?kartStart(i):spawn(i))
+ race={kart,track:tracks[s.track]??tracks[0],epoch:g.epoch,start:Date.now()+s.ends-data.now-s.duration*1000,duration:s.duration,t:0,players,controls:players.map(()=>({at:0,seq:0})),winner:-1,done:false,timer:setInterval(tick,1000/60)}
  }
  if(data.me&&s.ids.includes(data.me))race.controls[s.ids.indexOf(data.me)].key=key
  if(s.stopped&&!race.done){tick();race.done=true;clearInterval(race.timer);viewers.forEach(send)}

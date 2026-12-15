@@ -8,6 +8,7 @@ import {Demo} from './demo'
 
 const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
+ kart:['Race two laps of Coral Key. Auto-drive follows the bends. Steer left or right and pull back to brake.','Collect blue crystals for Boost. Follow a rival for extra speed. Ride gold arrows and avoid cones. First over the line or furthest at time wins.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
  snap:['Take turns flipping two cards on your phone. Look for matching sea friends.','Keep every pair and go again. A miss passes the turn. Most pairs wins!'],
@@ -70,7 +71,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  return()=>clearInterval(id)
  },[at])
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
- const title=s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
+ const title=s.kind==='kart'?'Sunburst Rally · Coral Key':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
  const [one,two]=rules[s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
@@ -84,14 +85,14 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
  <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
- {s.kind==='circuit'&&self&&ids.includes(self.id)?<Outfits chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
+ {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
  <Demo kind={s.kind} lines={[one,two]}/></section>
  <section className="lineup"><h2>{teams?'Teams':'Playing this round'}</h2>
  <div className={'cast'+(ids.length>12?' many':'')}>
  {people.map((p,i)=>{
  const side=teams?g.teams.findIndex(t=>t.includes(p.id)):i
- const label=[s.kind==='circuit'?runners[s.skins?.[p.id]??i%8]:'',teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
+ const label=[['kart','circuit'].includes(s.kind)?runners[s.skins?.[p.id]??i%8]:'',teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
  return <div key={p.id} style={{animationDelay:Math.min(i*65,900)+'ms'}}><Face n={p.face}/><span>{p.name}{self?.id===p.id?' (you)':''}{label&&<small>{label}</small>}</span></div>
  })}
  </div></section>
