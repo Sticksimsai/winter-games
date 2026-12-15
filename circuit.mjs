@@ -31,7 +31,7 @@ export function relay(){
  }
  if(target>=r.duration)r.done=true
  if(r.done)clearInterval(r.timer)
- viewers.forEach(send)
+ if(r.done||now-(r.sent||0)>=30){r.sent=now;viewers.forEach(send)}
  }
  function observe(data,key){
  const g=data.g,s=g?.session
@@ -41,7 +41,7 @@ export function relay(){
  if(!race||race.epoch!==g.epoch){
  stop()
  const players=s.ids.map((_,i)=>spawn(i))
- race={epoch:g.epoch,start:Date.now()+s.ends-data.now-s.duration*1000,duration:s.duration,t:0,players,controls:players.map(()=>({at:0,seq:0})),winner:-1,done:false,timer:setInterval(tick,40)}
+ race={epoch:g.epoch,start:Date.now()+s.ends-data.now-s.duration*1000,duration:s.duration,t:0,players,controls:players.map(()=>({at:0,seq:0})),winner:-1,done:false,timer:setInterval(tick,1000/60)}
  }
  if(data.me&&s.ids.includes(data.me))race.controls[s.ids.indexOf(data.me)].key=key
  if(s.stopped&&!race.done){tick();race.done=true;clearInterval(race.timer);viewers.forEach(send)}

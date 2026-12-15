@@ -1,10 +1,10 @@
 // Distances and hit areas are shared by the TV renderer and the Render simulation.
-export const rows=[782,609,436,263,90]
+export const rows=[782,609,436,263]
 export const left=110,right=1690,pitch=173
-export const gates=[[395,782],[1280,782],[1050,609],[650,436],[1460,436],[1340,263],[420,263],[890,90],[1510,90]]
-export const pads=[[590,782],[1500,609],[420,609],[300,436],[1120,436],[1070,263],[510,90],[1280,90]]
-export const bumpers=[[965,782],[715,609],[925,436],[755,263],[330,90],[1110,90]]
-export const sweepers=[[1370,609],[440,436],[1540,263],[675,90]]
+export const gates=[[395,782],[1280,782],[1050,609],[650,436],[1460,436],[1340,263],[420,263]]
+export const pads=[[590,782],[1500,609],[420,609],[300,436],[1120,436],[1070,263]]
+export const bumpers=[[965,782],[715,609],[925,436],[755,263]]
+export const sweepers=[[1370,609],[440,436],[1540,263]]
 export const posts=rows.slice(1).map((y,i)=>[i%2?left:right,y])
 export const runners=['Pip','Coco','Mochi','Sprout','Fizz','Panda','Sunny','Nova']
 export const paints=['#ff607f','#32d9c3','#b48aff','#93d641','#4baaff','#ff9f4a','#ffe04c','#f769ca']
@@ -19,18 +19,18 @@ const clip=(a:number,l:number,h:number)=>Math.min(h,Math.max(l,a))
 const width=right-left
 export function progress(x:number,y:number){
  // Project onto the nearest horizontal stretch or turn, including when reversing.
- const i=clip(Math.round((rows[0]-y)/pitch),0,4)
+ const i=clip(Math.round((rows[0]-y)/pitch),0,3)
  const inTurn=x>=right-53||x<=left+53
  let distance=i*(width+pitch)+clip(i%2?right-x:x-left,0,width)
  if(inTurn){
  const corner=x>=right-53?(y>rows[2]?0:2):(y>rows[2]?1:3)
- if(y<=rows[corner]&&y>=rows[corner+1]){
+ if(corner<3&&y<=rows[corner]&&y>=rows[corner+1]){
  const across=Math.max(0,x>=right-53?right-x:x-left)
  const rise=rows[corner]-y
  distance=corner*(width+pitch)+width+rise+across*(2*rise/pitch-1)
  }
  }
- return clip(100*distance/(5*width+4*pitch),0,100)
+ return clip(100*distance/(4*width+3*pitch),0,100)
 }
 function lane(x:number,y:number){
  if(rows.some(r=>Math.abs(y-r)<=54))return true
@@ -46,7 +46,7 @@ export function step(b:Body,x:number,y:number,jump:boolean,t:number,dt:number,da
  b.dx+=(speed*x/norm-b.dx)*Math.min(1,dt*19)
  b.dy+=(speed*y/norm-b.dy)*Math.min(1,dt*19)
  if(Math.abs(b.dx)>15)b.side=Math.sign(b.dx)
- const nx=clip(b.x+b.dx*dt,left-53,right+53),ny=clip(b.y+b.dy*dt,rows[4]-54,rows[0]+54)
+ const nx=clip(b.x+b.dx*dt,left-53,right+53),ny=clip(b.y+b.dy*dt,rows[3]-54,rows[0]+54)
  if(lane(nx,b.y))b.x=nx
  if(lane(b.x,ny))b.y=ny
  for(const [gx,gy] of gates){
@@ -65,7 +65,7 @@ export function step(b:Body,x:number,y:number,jump:boolean,t:number,dt:number,da
  b.hit=t;b.stun=t+.32;b.boost=0;b.dx=b.dy=b.z=0;b.jump=-1
  b.x+=Math.round((rows[0]-b.y)/pitch)%2?94:-94
  }
- b.cp=clip(Math.round((rows[0]-b.y)/pitch),0,4)
+ b.cp=clip(Math.round((rows[0]-b.y)/pitch),0,3)
  b.progress=progress(b.x,b.y)
- return b.cp===4&&b.x>=right
+ return b.cp===3&&b.x<=left
 }

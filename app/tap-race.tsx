@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
+import {ToyPad,ToyTV} from './block-party'
 import {Crown,Flame,Zap} from 'lucide-react'
 import {Face} from './art'
 import {Confetti} from './festive'
 import {goal,type Run} from './arena'
 import type {Game,Player} from './game'
 
-type Props={g:Game,self?:Player,ended:boolean,online:boolean,offset:number,go:(a:string,data?:Record<string,unknown>)=>Promise<void>}
+type Props={tone?:(n:number)=>void,g:Game,self?:Player,ended:boolean,online:boolean,offset:number,go:(a:string,data?:Record<string,unknown>)=>Promise<void>}
 const palette=['#ff6686','#45eada','#ffcd46','#a68aff','#4dc5ff','#ff924f','#c5f55f','#fa81e0']
 const badge=(n:number)=>n>=90?'Final push!':n>=70?'Unstoppable!':n>=50?'Halfway there!':n>=30?'On fire!':n>=10?'Keep going!':'Tap the circle!'
 function Clock({g,offset}:{g:Game,offset:number}){
@@ -54,7 +55,7 @@ function Pad({g,self,ended,go,online,offset,mine}:Props&{mine:Run,self:Player}){
  function tap(){
  if(ended||!online||Date.now()+offset>=s.ends)return
  total.current=Math.max(total.current,mine.n)
- if(total.current>=goal)return
+ if(s.kind==='race'&&total.current>=goal)return
  const at=performance.now()
  chain.current=at-last.current<475?chain.current+1:1
  last.current=at;taps.current.push(at)
@@ -62,6 +63,7 @@ function Pad({g,self,ended,go,online,offset,mine}:Props&{mine:Run,self:Player}){
  if(total.current===goal||total.current===1)void flush()
  if(total.current%10===0){try{navigator.vibrate?.(22)}catch{}}
  }
+ if(s.kind!=='race')return <ToyPad seconds={Math.max(0,Math.ceil((s.ends-Date.now()-offset)/1000))} {...{g,self,n,tap,ended,online}}/>
  const message=!online?'Reconnecting…':ended?won?p.champions!.length>1?'Tied!':'You won!':'Race over':n===goal?'Finishing…':badge(n)
  return <div className="racePad" style={{'--heat':Math.min(1,rate/12)} as CSSProperties}>
  <div className="tapPlayer"><Face n={self.face}/>{self.name}</div>
@@ -87,6 +89,7 @@ export function Race(props:Props){
  const {g,self,ended,offset}=props,p=g.session!.party!,runs=p.runs!
  const mine=runs.find(r=>r.id===self?.id)
  if(self&&mine)return <Pad {...props} self={self} mine={mine}/>
+ if(g.session!.kind!=='race')return <ToyTV g={g} ended={ended} tone={props.tone}/>
  const max=Math.max(...runs.map(r=>r.n))
  const top=runs.filter(r=>r.n===max&&max>0)
  const player=(id:string)=>g.players.find(x=>x.id===id)!

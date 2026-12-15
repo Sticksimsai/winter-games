@@ -235,13 +235,14 @@ export async function POST(req:Request){
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
- if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','circuit','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','circuit','bash','ghosts','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(b.kind==='draw'&&b.duration>120)return err('Drawing rounds last up to 120 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
+ if(b.kind==='bash'&&(!named||g.teams.length!==2))return err('Choose two teams for Block Bash')
  const sides=named?g.teams:b.ids.map(id=>[id])
  const minimum=b.kind==='mafia'?4:b.kind==='imposter'?3:['race','golf','circuit'].includes(b.kind)?2:1
  if(b.ids.length<minimum)return err('Select at least '+minimum+' players')

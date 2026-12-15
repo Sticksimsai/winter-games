@@ -275,6 +275,13 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  for(const id of ids.slice(2))assert.ok(!(await call('claim',key(id),{pid:id})).error)
  const game=async()=> (await call('read',host,{adminView:true})).g
  let savedByDoctor=false
+ assert.ok((await call('start',host,{...settings,ids,kind:'bash',epoch:(await game()).epoch})).error)
+ const kids=await start('ghosts',ids)
+ time+=2000
+ for(const k of keys)assert.ok(!(await call('tap',k,{epoch:kids,index:12})).error)
+ assert.equal((await game()).session.party.summary,'Sky full of stars!')
+ assert.ok(!(await game()).open)
+ await call('close',host,{epoch:kids})
  for(const kind of ['race','golf','imposter','mafia','mafia']){
  const epoch=(await call('start',host,{...settings,ids,kind,rounds:1,epoch:(await game()).epoch})).g.epoch
  assert.ok(!(await phone(a)))
@@ -478,6 +485,25 @@ const scored=await admin('record',{results,round:lobby.round})
 lobby.teams.forEach((t,i)=>t.forEach(id=>assert.equal(scored.players.find(p=>p.id===id).score,[3,1,0][i])))
 await admin('mode',{mode:2})
 assert.equal((await admin('configure',{names:[]})).mode,2)
+{
+ const saved=JSON.stringify(row)
+ await admin('mode',{mode:2})
+ await admin('configure',{names:['Sea','Sun']})
+ for(let i=0;i<6;i++)await admin('spin')
+ const team=await admin('ready')
+ const epoch=await start('bash',team.teams.flat())
+ assert.ok(!(await call('tap',a,{epoch,index:2})).error)
+ assert.ok((await call('tap',a,{epoch,index:1})).error)
+ const result=await admin('stop')
+ assert.deepEqual(result.session.party.champions,team.teams.find(t=>t.includes('1')))
+ const reset=await admin('replay')
+ assert.ok(reset.session.party.runs.every(r=>r.n===0))
+ assert.equal((await admin('stop')).session.party.summary,'Draw!')
+ const {battle}=load('app/arena.ts')
+ assert.equal(battle([['1'],['2','3']],[{id:'1',n:11},{id:'2',n:10},{id:'3',n:10}]).winner,0)
+ row=JSON.parse(saved)
+ console.log('Ghost Pop co-op, team tapping, unequal sides, replay and draw passed')
+}
 console.log('Team names, admin access, balanced draft, late arrivals, team scoring and solo setup passed')
 await call('logout')
 assert.ok((await call('record',host,match)).error)
@@ -530,7 +556,7 @@ async function sessionRegression(){
  const upstream=await api.POST(new Request(url,{...init,headers:{'Content-Type':'application/json'}}))
  return new Response(await upstream.text(),{status:upstream.status})
  }
- new Function('createServer','fetch','relay',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay)
+ new Function('createServer','fetch','relay','attachControls',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{})
  async function request(body,session=''){
  const req=Readable.from([JSON.stringify({key:host,adminView:true,...body})])
  Object.assign(req,{url:'/api/game',method:'POST',headers:{cookie:session,'content-type':'application/json'}})

@@ -1,11 +1,11 @@
-import {goal,putt,courses} from '../../arena'
+import {battle,stars,starGoal,goal,putt,courses} from '../../arena'
 import type {Room} from './party'
 import type {Session,Party} from '../../game'
 export type Secrets={roles?:Record<string,string>,votes?:Record<string,string>,course?:number}
 export function deal(g:Room,s:Session){
  const {ids,kind}=s,p=s.party!,v=g.vault!
  delete v.roles;delete v.votes
- if(kind==='race')p.runs=ids.map(id=>({id,n:0,chain:0,best:0,at:0}))
+ if(['race','bash','ghosts'].includes(kind))p.runs=ids.map(id=>({id,n:0,chain:0,best:0,at:0}))
  if(kind==='golf'){
  p.course=v.course=((v.course??-1)+1)%courses.length
  p.balls=ids.map((id,i)=>({id,x:85,y:225+Math.sin(i*2.4)*Math.min(140,ids.length*9),shots:0,path:[],until:0}))
@@ -24,9 +24,18 @@ export function finish(g:Room){
  const s=g.session!,p=s.party!
  if(p.runs){
  p.finishAt??=Math.min(Date.now(),s.ends)
+ if(s.kind==='bash'){
+ const {winner}=battle(g.teams,p.runs)
+ p.champions=winner<0?[]:g.teams[winner]
+ p.summary=winner<0?'Draw!':g.names![winner]+' wins!'
+ }else if(s.kind==='ghosts'){
+ p.summary=stars(p.runs)>=starGoal(p.runs)?'Sky full of stars!':'Great teamwork!'
+ p.champions=[]
+ }else{
  const max=Math.max(...p.runs.map(r=>r.n))
  p.champions=p.runs.filter(r=>max&&r.n===max).map(r=>r.id)
  p.summary=max===goal?'Finish line!':'Time called'
+ }
  }
  if(p.balls){
  const [x,y]=courses[p.course!].hole
@@ -78,11 +87,11 @@ export function action(g:Room,id:string,act:string,b:{index:number,angle?:number
  const s=g.session!,p=s.party!,v=g.vault!,now=Date.now()
  if(act==='tap'&&p.runs){
  const run=p.runs.find(x=>x.id===id)!
- if(!Number.isInteger(b.index)||b.index<=run.n||b.index>goal||b.index>Math.ceil((now-s.ends+s.duration*1000)*.024)+3)return false
+ if(!Number.isInteger(b.index)||b.index<=run.n||(s.kind==='race'&&b.index>goal)||b.index>Math.ceil((now-s.ends+s.duration*1000)*.024)+3)return false
  run.n=b.index
  run.chain=Number.isInteger(b.chain)?Math.max(1,Math.min(b.chain!,run.n)):1
  run.best=Math.max(run.best,run.chain);run.at=now
- if(run.n===goal)finish(g)
+ if((s.kind==='race'&&run.n===goal)||(s.kind==='ghosts'&&stars(p.runs)>=starGoal(p.runs)))finish(g)
  }else if(act==='putt'&&p.balls){
  const ball=p.balls.find(x=>x.id===id)!
  if(ball.shots!==b.index||ball.until>now||!Number.isFinite(b.angle)||!Number.isFinite(b.power)||b.power!<.05||b.power!>1)return false

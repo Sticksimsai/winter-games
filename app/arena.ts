@@ -6,6 +6,13 @@ export type Arena={
  role?:string,chosen?:string,roles?:Record<string,string>,out?:string,news?:string
 }
 export const goal=100
+export const starGoal=(runs:Run[])=>runs.length*12
+export const stars=(runs:Run[])=>runs.reduce((n,r)=>n+r.n,0)
+export function battle(teams:string[][],runs:Run[]){
+ const totals=teams.map(t=>stars(runs.filter(r=>t.includes(r.id))))
+ const [a,b]=totals.map((n,i)=>n/teams[i].length)
+ return {totals,a,b,winner:a===b?-1:a>b?0:1}
+}
 export const courses=[
  {title:'Pine Bend',hole:[810,120],walls:[[320,200,52,250],[565,0,52,225]]},
  {title:'Twin Peaks',hole:[806,333],walls:[[260,0,54,285],[585,170,54,280]]},

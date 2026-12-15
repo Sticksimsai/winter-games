@@ -1096,3 +1096,54 @@ body:has(.dashRemote){overflow:hidden}
 .dashStrip:has(>div:nth-child(9)){font-size:clamp(12px,1.85vh,24px)}
 .dashStrip:has(>div:nth-child(15)) svg{display:none}
 @media(max-width:760px){.courseTop{flex-wrap:wrap}.courseTop button{font-size:13px;padding:3px 7px}.dashStrip>div{font-size:12px}}
+
+/* Block Bash and Ghost Pop */
+.teamHue0{--toy:#66fcff;--toyDark:#095da1}
+.teamHue1{--toy:#ffad78;--toyDark:#b3275d}
+.teamHue2{--toy:#f3e2ff;--toyDark:#6751cf}
+.toyBoard,.starSky,.toyPad{width:100%;text-align:center;color:white;background:radial-gradient(ellipse at top,#484699,#191646);border-radius:24px;overflow:hidden;position:relative;font-family:Fred,sans-serif}
+.toyBoard>strong,.starSky>strong,.toyPad>strong{display:block;font-size:clamp(20px,3.6vh,42px);padding:.8vh 0;color:#ffdf71}
+.toyField{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#fafcff}
+.toyHalf{background:radial-gradient(ellipse at bottom,var(--toyDark),#17183f);display:grid;justify-items:center;align-content:start;padding:1vh .4vw;gap:3px;overflow:hidden}
+.toyHalf>b{font-size:clamp(18px,3.4vh,42px);color:var(--toy);overflow-wrap:anywhere}
+.toyHalf>span{font-size:clamp(13px,2.2vh,26px)}
+.toyStack{display:grid;grid-template:repeat(5,1fr)/repeat(4,1fr);height:clamp(100px,23vh,350px);aspect-ratio:1.15;max-width:88%;background:#100c334f;border-bottom:5px solid var(--toy);margin:1.6vh auto .6vh;gap:3px;transform:perspective(600px) rotateX(10deg)}
+.toyStack i{background:linear-gradient(145deg,var(--toy),var(--toyDark));filter:hue-rotate(var(--tile));border-radius:15%;border:2px solid #fff8;box-shadow:inset 0 5px #fff6,inset -6px -6px #12083d45,0 4px #0b123f;animation:brickDrop .26s ease-out}
+@keyframes brickDrop{from{transform:translateY(-14vh) rotate(-17deg);opacity:.2}75%{transform:scale(1.12,.8)}}
+.toyRoster,.toyRoster span,.toyPad header,.booFriends,.tugRail span{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px}
+.toyRoster span{font-size:clamp(13px,1.9vh,24px);padding:3px 9px;border-radius:20px;background:#120f40aa}
+.toyRoster b{color:var(--toy,#ffdf71);animation:toyHop .22s}
+.toyRoster span :is(img,svg),.toyPad header :is(img,svg){width:2em;height:2em}
+.tugRail{position:relative;margin:5vh 9% 3vh;border-radius:30px;background:#ff835a;height:2vh;box-shadow:0 0 0 3px white}
+.tugRail:after{content:'';position:absolute;inset:-1vh 50%;border-left:3px dashed white}
+.tugRail>div{background:#43e2ff;border-radius:30px 0 0 30px;position:relative;height:100%;transition:width .25s}
+.tugRail span{position:absolute;right:0;bottom:0;transform:translate(50%,12%);flex-wrap:nowrap;z-index:1;gap:0}
+.tugRail b{padding:5px;background:#211849;border-radius:100%}
+.boo{width:min(7.5vh,8vw);animation:booFloat 1.6s ease-in-out infinite alternate;overflow:visible}
+.boo:last-child{animation-delay:-.8s}
+@keyframes booFloat{to{transform:translateY(-7%) rotate(5deg)}}
+@keyframes toyHop{50%{transform:scale(1.24)}}
+.starSky{padding:2vh;background:radial-gradient(ellipse at bottom,#ad63cb,#4f449b 55%,#181440)}
+.starField{display:flex;flex-wrap:wrap;justify-content:center;max-width:74vh;margin:2vh auto}
+.starField i{font:normal min(5vh,7vw)/1.05 sans-serif;color:#ffffff30;width:10%}
+.starField .litStar{color:#ffea83;text-shadow:0 0 15px #ffac30;animation:toyHop .45s}
+.booFriends{font-size:clamp(24px,5vh,60px);gap:4vw;margin:1.5vh}
+.booFriends b{animation:toyHop .2s}
+.booFriends .boo{width:min(14vh,17vw)}
+.toyPad{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;min-height:85dvh;gap:8px;padding:14px;background:radial-gradient(circle,var(--toyDark),#131336);touch-action:none;user-select:none}
+.toyPad header{position:static;color:white;font-size:20px;background:none;padding:0;height:auto}
+.toyPad button{position:relative;touch-action:none;width:min(70vw,42dvh);aspect-ratio:1;height:auto;padding:8%;background:radial-gradient(circle,#fff,var(--toy));border-radius:50%;border:6px solid white;box-shadow:0 10px var(--toyDark),0 0 50px var(--toy);-webkit-touch-callout:none}
+.toyPad button:active{transform:translateY(6px) scale(.95)}
+.toyPad button .boo{width:100%;height:auto;pointer-events:none}
+.toyPad i{position:absolute;top:0;right:5%;font-size:52px;color:#ffdb48;text-shadow:0 3px #261257;animation:starRise .5s both;pointer-events:none}
+@keyframes starRise{to{opacity:0;transform:translateY(-50px) rotate(20deg)}}
+.toyPad>b{font-size:clamp(30px,7vh,68px)}
+.toyPad small{font-size:18px}
+@media(max-height:480px){.toyPad{display:grid;grid-template-columns:1fr 1fr}.toyPad button{grid-column:2;grid-row:1/5;justify-self:center;width:min(40vw,62dvh)}}
+@media(prefers-reduced-motion:reduce){.boo,.toyStack i,.toyRoster b,.starField i,.booFriends b{animation:none}}
+.setup .kind button[data-game=bash]:not([aria-pressed=true]){background:linear-gradient(115deg,#aff5ff 49%,#ffcfb5 51%);border-color:#8abbf6}
+.setup .kind button[data-game=ghosts]:not([aria-pressed=true]){background:#f4e6ff;border-color:#bb90ff}
+.showtime:has(.toyBoard,.starSky) main>.title,.showtime:has(.toyBoard,.starSky) footer{display:none}
+.showtime:has(.toyBoard,.starSky) main{margin-top:1vh}
+.toyStack{position:relative}
+.toyStack output{position:absolute;inset:30% 0 auto;font-size:clamp(18px,3vh,34px);color:white;text-shadow:0 3px 4px #261144;animation:starRise .9s ease-out both}

@@ -8,7 +8,7 @@ for(let i=0;i<24;i++){
  let won=false
  for(let j=0;j<3600&&!won;j++){
  const turning=b.y>rows[b.cp]+40&&b.cp>0
- const up=turning||b.cp<4&&(b.cp%2?b.x<=left:b.x>=right)
+ const up=turning||b.cp<3&&(b.cp%2?b.x<=left:b.x>=right)
  const x=up?0:b.cp%2?-1:1,y=up?-1:0
  const jump=[...gates,...bumpers,...sweepers].some(([gx,gy])=>(gx-b.x)*x>35&&(gx-b.x)*x<82&&Math.abs(gy-b.y)<75)
  won=step(b,x,y,jump,j/60,1/60)
@@ -17,6 +17,7 @@ for(let i=0;i<24;i++){
  assert.ok(won,'Spawn '+i+' can finish')
 }
 const route=rows.flatMap((y,i)=>[[i%2?right:left,y],[i%2?left:right,y]])
+assert.equal(rows.length,4)
 const percents=route.map(([x,y])=>progress(x,y))
 assert.equal(percents[0],0)
 assert.equal(percents.at(-1),100)
@@ -62,3 +63,34 @@ try{
  assert.ok(!JSON.stringify(frame).includes('key-'))
  console.log('All spawns finish, gates block, five paired controls stream, stale controls expire')
 }finally{server.stop()}
+
+const {createServer}=await import('node:http')
+const {once}=await import('node:events')
+const {WebSocket}=await import('ws')
+const {attachControls}=await import('./controls.mjs')
+const web=createServer(),socketRace=relay(),pads=[]
+attachControls(web,socketRace)
+web.listen(0,'127.0.0.1')
+await once(web,'listening')
+const addr='127.0.0.1:'+web.address().port
+try{
+ const t=Date.now()
+ const state={epoch,session:{...g.session,ends:t+60000}}
+ ids.forEach(me=>socketRace.observe({g:state,me,rev:1,now:t},'key-'+me))
+ await Promise.all(ids.map(async id=>{
+ const ws=new WebSocket('ws://'+addr+'/stick',{origin:'http://'+addr})
+ pads.push(ws)
+ await once(ws,'open')
+ const payload={epoch,seq:t,x:1,y:0,key:'key-'+id}
+ for(const expected of [true,false]){
+ ws.send(JSON.stringify(payload))
+ const [data]=await once(ws,'message')
+ assert.deepEqual(JSON.parse(data),{seq:t,ok:expected})
+ }
+ }))
+ console.log('Five simultaneous WebSocket controls acknowledged and duplicate packets rejected')
+}finally{
+ pads.forEach(ws=>ws.terminate())
+ socketRace.stop()
+ web.close()
+}

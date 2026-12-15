@@ -44,7 +44,7 @@ function RaceHelp({close,ready=false}:{close:()=>void,ready?:boolean}){
  return <dialog className="skyGuide" ref={box} onCancel={close} aria-label="How to play">
  <button aria-label="Close guide" onClick={close}><X/></button>
  <h2>How to play</h2>
- <p>Find your number. Follow the arrows from bottom left to the flag at the top right.</p>
+ <p>Find your number. Follow the arrows from bottom left to the flag at the top left.</p>
  <div><Move/><b>Steer</b>Drag the left stick. Let go to brake.</div>
  <div><ChevronsUp/><b>Jump</b>Tap before a pink hurdle, bouncing drum or spinning arm. Keep steering.</div>
  <div><Flame/><b>Dash</b>Get a short burst of speed. Recharges in 4 seconds.</div>
@@ -58,12 +58,18 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  const dashId=useRef(0),lastDash=useRef(-5000)
  const stick=useRef({x:0,y:0}),finger=useRef<number|null>(null),seq=useRef(0),lastJump=useRef(-1000),jumpId=useRef(0)
  const [pos,move]=useState(stick.current),[link,status]=useState('Connecting…')
+ const socket=useRef<WebSocket|null>(null),ack=useRef(0)
  function send(jump=false){
  if(ended)return
  const at=seq.current=Math.max(Date.now(),seq.current+1)
  if(jump)jumpId.current=at
  const {x,y}=stick.current
- fetch('/controls',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:localStorage.aminPlayer,epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0}),signal:AbortSignal.timeout(1800)})
+ const body=JSON.stringify({key:localStorage.aminPlayer,epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0})
+ const ws=socket.current
+ if(ws?.readyState===1&&ws.bufferedAmount<4096&&performance.now()-ack.current<900){
+ ws.send(body);return
+ }
+ fetch('/controls',{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(1800)})
  .then(r=>{if(r.ok)status('Connected');else if(seq.current===at)status('Syncing…')}).catch(()=>status('Reconnecting…'))
  }
  function release(){
@@ -81,11 +87,29 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
  }
  useEffect(()=>{
  if(ended)return
+ let disposed=false,retry=0,lastLabel=0
+ function connectStick(){
+ if(disposed||!window.WebSocket)return
+ const ws=socket.current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/stick')
+ ws.onopen=()=>{ack.current=performance.now();send()}
+ ws.onmessage=e=>{
+ const {ok,seq}=JSON.parse(e.data)
+ ack.current=performance.now()
+ if(ack.current-lastLabel>500){
+ status(ok?Math.max(0,Date.now()-seq)+' ms':'Syncing…');lastLabel=ack.current
+ }
+ }
+ ws.onclose=()=>{if(!disposed)retry=window.setTimeout(connectStick,3000)}
+ }
+ connectStick()
  send()
  let tick=0
- const timer=setInterval(()=>{wait(Math.max(0,Math.ceil((lastDash.current+4000-performance.now())/1000)));if(finger.current!==null||++tick%12===0)send()},110)
+ const timer=setInterval(()=>{wait(Math.max(0,Math.ceil((lastDash.current+4000-performance.now())/1000)));const ws=socket.current
+ if(ws?.readyState===1&&performance.now()-ack.current>1800)ws.close()
+ tick++
+ if(finger.current!==null?(ws?.readyState===1||tick%3===0):tick%24===0)send()},33)
  window.addEventListener('blur',release)
- return()=>{clearInterval(timer);window.removeEventListener('blur',release)}
+ return()=>{disposed=true;clearTimeout(retry);socket.current?.close();clearInterval(timer);window.removeEventListener('blur',release)}
  },[ended])
  function burst(){
  if(ended||performance.now()-lastDash.current<4000)return
@@ -116,7 +140,7 @@ function Remote({g,self,ended,seconds,tone}:Props&{self:Player}){
 }
 
 const Track=memo(function Track(){
- const route='M110 782H1690V609H110V436H1690V263H110V90H1690'
+ const route='M110 782H1690V609H110V436H1690V263H110'
  return <>
  <defs>
  <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#6857da"/><stop offset=".55" stopColor="#ff96bf"/><stop offset="1" stopColor="#ffc881"/></linearGradient>
@@ -157,8 +181,8 @@ const Track=memo(function Track(){
  <rect x="-18" y="-64" width="36" height="120" rx="10" fill="url(#foam)"/>
  {[-60,54].map(y=><ellipse key={y} cy={y} rx="21" ry="11" fill="url(#bumpGloss)" stroke="#9e165a" strokeWidth="3"/>)}
  </g>)}
- <rect x="1676" y="29" width="35" height="122" fill="url(#checks)"/>
- <text x="1717" y="105" fontSize="42">🏁</text>
+ <rect x="93" y="202" width="35" height="122" fill="url(#checks)"/>
+ <text x="40" y="278" fontSize="42">🏁</text>
  <text x="184" y="793" textAnchor="middle" fontSize="24" fill="white">GO!</text>
  </>
 })
@@ -185,6 +209,17 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  audio.current=tone
  useEffect(()=>{
  const events=new EventSource('/circuit?epoch='+g.epoch)
+ let start=0,raf=0,from=previous.current,shown=previous.current
+ function animate(now:number){
+ const target=previous.current
+ const f=Math.min(1,Math.max(0,(now-start)/32))
+ shown=target.done||f>=1?target:{...target,players:target.players.map((b,i)=>{
+ const a=from.players[i]
+ return {...b,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f}
+ })}
+ paint(shown)
+ if(f<1&&!target.done)raf=requestAnimationFrame(animate)
+ }
  events.onmessage=e=>{
  const next=JSON.parse(e.data) as Frame
  if(next.players.length!==s.ids.length)return
@@ -193,10 +228,11 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  else if(next.players.some((b,i)=>b.hit>old.players[i].hit))audio.current?.(124)
  else if(next.players.some((b,i)=>b.jump>old.players[i].jump))audio.current?.(620)
  else if(next.players.some((b,i)=>b.boost>next.t&&old.players[i].boost<=old.t))audio.current?.(840)
- previous.current=next;connect(true);paint(next)
+ from=shown;start=performance.now()-10
+ previous.current=next;connect(true);cancelAnimationFrame(raf);raf=requestAnimationFrame(animate)
  }
  events.onerror=()=>connect(false)
- return()=>events.close()
+ return()=>{events.close();cancelAnimationFrame(raf)}
  },[g.epoch])
  const finished=ended||frame.done
  const win=people[frame.winner]
@@ -217,13 +253,13 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  const rank=1+ranked.filter(r=>r.progress>frame.players[i].progress).length
  return <div key={who.id} className={rank===1&&pct?'frontRunner':''}><b key={rank}>{rank}{rank===1||rank===21?'st':rank===2||rank===22?'nd':rank===3||rank===23?'rd':'th'}</b><Icon n={skin(i)}/><span>#{i+1} {who.name}<i style={{width:pct+'%',background:paints[skin(i)]}}/></span><em>{pct}%</em></div>
  })}</div>
- <svg className="skyMap" viewBox="0 0 1800 870" aria-label="Shared obstacle course">
+ <svg className="skyMap" viewBox="0 173 1800 697" aria-label="Shared obstacle course">
  <Track/>
  <Hazards t={frame.t}/>
  {frame.players.map((b,i)=><g key={i} transform={'translate('+b.x+' '+b.y+')'}>
  <ellipse rx={21-b.z*.1} ry="9" cy="6" opacity=".33" fill="#161043"/>
  {b.boost>frame.t&&<path d={'M0 0l'+(-b.dx*.18)+' '+(-b.dy*.18)} stroke="#ffef88" strokeWidth="13" strokeLinecap="round"/>}
- <g transform={'translate(0 '+Math.max(44-b.y,-10-b.z*.75)+')'}>
+ <g transform={'translate(0 '+Math.max(217-b.y,-10-b.z*.75)+')'}>
  <g transform={'scale('+b.side+' 1) rotate('+(b.stun>frame.t?frame.t*600:Math.sin(frame.t*20)*Math.min(8,Math.hypot(b.dx,b.dy)*.04))+')'}><Critter n={skin(i)}/></g>
  <rect x="-15" y="9" width="30" height="22" rx="9" fill="#192355" stroke="white" strokeWidth="1.5"/>
  <text y="26" fontSize="17" textAnchor="middle" fill="white">{i+1}</text>

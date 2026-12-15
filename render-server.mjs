@@ -1,10 +1,11 @@
+import {attachControls} from './controls.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {relay} from './circuit.mjs'
 const course=relay()
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
 const types={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain'}
-createServer(async(req,res)=>{
+const server=createServer(async(req,res)=>{
  try{
  const path=req.url.split('?')[0]
  if(path==='/healthz')return res.end('ok')
@@ -38,4 +39,6 @@ createServer(async(req,res)=>{
  const data=await readFile('render-dist/'+file)
  res.writeHead(200,{'Content-Type':types[file.split('.').pop()]}).end(data)
  }catch(e){res.writeHead(e.code==='ENOENT'?404:502).end()}
-}).listen(process.env.PORT||10000,'0.0.0.0')
+})
+attachControls(server,course)
+server.listen(process.env.PORT||10000,'0.0.0.0')
