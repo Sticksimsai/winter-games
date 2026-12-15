@@ -47,7 +47,8 @@ assert.equal(new Set(sounds.map(x=>[x.base,x.voice,...x.riff].join(','))).size,2
 }
 const hostCode=crypto.randomUUID()
 const env={AMIN_ADMIN:hostCode}
-const api=load('app/api/game/route.ts',{'./party':load('app/api/game/party.ts',{'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
+const arena=load('app/api/game/arena.ts',{'../../arena':load('app/arena.ts')})
+const api=load('app/api/game/route.ts',{'./arena':arena,'./party':load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
 let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
 let cookie=''
 async function call(act,key=host,data={}){
@@ -246,6 +247,87 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  }
  }finally{Date.now=now;row=JSON.parse(saved)}
  console.log('All nine briefings, hidden content, countdown gates, full timers, recap and series completion passed')
+}
+{
+ const saved=JSON.stringify(row),now=Date.now
+ let time=now()
+ Date.now=()=>time
+ try{
+ const keys=[a,b,...Array.from({length:3},()=>crypto.randomUUID())]
+ const ids=keys.map((_,i)=>String(i+1)),key=id=>keys[ids.indexOf(id)]
+ for(const id of ids.slice(2))assert.ok(!(await call('claim',key(id),{pid:id})).error)
+ const game=async()=> (await call('read',host,{adminView:true})).g
+ let savedByDoctor=false
+ for(const kind of ['race','golf','imposter','mafia','mafia']){
+ const epoch=(await call('start',host,{...settings,ids,kind,rounds:1,epoch:(await game()).epoch})).g.epoch
+ assert.ok(!(await phone(a)))
+ await call('countdown',host,{epoch})
+ time+=4000
+ const current=await game(),p=current.session.party
+ assert.ok(!current.vault&&!p.role&&!p.secret&&!p.roles)
+ if(kind==='race'){
+ assert.ok((await call('tap',a,{epoch,index:80})).error)
+ const batch=await Promise.all(keys.map((k,i)=>call('tap',k,{epoch,index:i+3,chain:i+3})))
+ assert.ok(batch.every(r=>!r.error))
+ assert.deepEqual((await game()).session.party.runs.map(x=>x.n),[3,4,5,6,7])
+ assert.ok((await call('tap',a,{epoch,index:2})).error)
+ time+=6000
+ const won=await call('tap',a,{epoch,index:80,chain:42})
+ assert.deepEqual(won.g.session.party.champions,['1'])
+ assert.equal(won.g.session.party.runs[0].best,42)
+ assert.ok((await call('tap',b,{epoch,index:80})).error)
+ }else if(kind==='golf'){
+ const shot={epoch,index:0,power:1,angle:0}
+ assert.ok((await call('putt',a,{...shot,power:8})).error)
+ assert.ok((await Promise.all(keys.map(k=>call('putt',k,shot)))).every(r=>r.g))
+ assert.ok((await call('putt',a,{...shot,index:1})).error)
+ assert.ok((await game()).session.party.balls.every(b=>b.shots===1&&b.path.length>1&&b.x>12&&b.x<888))
+ const {putt,courses}=load('app/arena.ts')
+ for(const [i,c] of courses.entries()){
+ const [x,y]=c.hole
+ assert.ok(putt({id:'1',x:x-70,y,shots:0},i,0,.35,time).sunk)
+ }
+ time+=70000
+ assert.ok((await game()).session.party.champions.length)
+ }else{
+ const roles=await Promise.all(keys.map(phone))
+ assert.ok(roles.every(p=>p.role&&!p.roles))
+ const spy=ids[roles.findIndex(x=>x.role===(kind==='mafia'?'Mafia':'Imposter'))]
+ const safe=ids.filter(x=>x!==spy)
+ const vote=(id,pid,index)=>call('vote',key(id),{epoch,pid,index})
+ if(kind==='imposter'){
+ assert.ok(!roles[ids.indexOf(spy)].secret)
+ assert.equal(new Set(roles.map(r=>r.secret).filter(Boolean)).size,1)
+ assert.ok((await vote(spy,safe[0],1)).error)
+ assert.ok((await call('phase',a,{epoch,index:1})).error)
+ await call('phase',host,{epoch,index:1})
+ }else{
+ const doctor=ids[roles.findIndex(x=>x.role==='Doctor')]
+ assert.ok(doctor&&spy&&doctor!==spy)
+ const victim=safe.find(i=>i!==doctor)
+ const save=savedByDoctor=!savedByDoctor
+ await vote(spy,victim,1)
+ assert.ok((await vote(spy,doctor,1)).error)
+ assert.ok(!(await game()).session.party.chosen)
+ await vote(doctor,save?victim:doctor,1)
+ for(const id of safe.filter(x=>x!==doctor))await vote(id,spy,1)
+ const day=(await game()).session.party
+ assert.equal(day.stage,'vote')
+ assert.equal(day.alive.length,save?5:4)
+ if(!save)assert.ok((await vote(victim,spy,2)).error)
+ }
+ const alive=(await game()).session.party.alive
+ for(const id of alive)assert.ok(!(await vote(id,id===spy?alive.find(x=>x!==spy):spy,2)).error)
+ const result=(await game()).session.party
+ assert.equal(result.stage,'finished')
+ assert.deepEqual(result.champions,safe)
+ assert.ok(result.roles[spy])
+ }
+ assert.equal((await game()).round,1)
+ await call('close',host,{epoch})
+ }
+ }finally{Date.now=now;row=JSON.parse(saved)}
+ console.log('Five phones, simultaneous taps and putts, role privacy, ballots and day/night resolution passed')
 }
 const gridEpoch=await start('grid')
 const play=(key,moves,index,epoch=gridEpoch)=>call('move',key,{moves,index,epoch})

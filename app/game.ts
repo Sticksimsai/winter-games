@@ -1,7 +1,7 @@
 export type Outcome='W'|'D'|'L'
 export type Player={id:string,name:string,face:number,score:number,key?:string,form:Outcome[]}
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
-export type PlayKind='buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'
+export type PlayKind='buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
  rounds?:number, leg?:number, startAt?:number,
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
@@ -61,11 +61,11 @@ export function move(s:Session,index:number){
  return true
 }
 
-export const partyNames={charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
+export const partyNames={race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
 export function usesBuzz(kind:PlayKind){return kind==='buzz'||kind==='charades'||kind==='draw'}
 export type Stroke={color:number,points:number[]}
 export type Hand={id:string,cards:number[],done:boolean}
-export type Party={
+export type Party=import('./arena').Arena & {
  lead?:string, secret?:string, ink?:Stroke[], revision?:number,
  mask?:string, letters?:string, misses?:number, turn?:number, solver?:string,
  hands?:Hand[], left?:number, revealed?:boolean, ai?:boolean

@@ -1,3 +1,4 @@
+import {finish,resolve} from './arena'
 import {Room,prepare,playParty,visibleParty,freshPrompt} from './party'
 import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
@@ -58,7 +59,7 @@ export async function POST(req:Request){
  g.open=!pending.stopped
  }
  const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
- if(expired){g.open=false;g.session!.stopped=true}
+ if(expired)finish(g)
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
  const name=String(b.name||'').trim().slice(0,18),face=Math.abs(Number(b.face)|0)%50000
  function reset(){g.finale=false;delete g.finalUntil;delete g.award;delete g.session;g.epoch++;g.open=false;g.winner=''}
@@ -95,7 +96,7 @@ export async function POST(req:Request){
  if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
  delete mine.key
  if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
- }else if(['letter','sketch','hit','stand'].includes(act)){
+ }else if(['tap','putt','vote','letter','sketch','hit','stand'].includes(act)){
  if(!mine||!g.session?.party||!g.open||g.epoch!==b.epoch||!g.session.ids.includes(mine.id)||!playParty(g,mine.id,act,b))return err('That move is no longer available')
  }else if(act==='move'){
  const s=g.session,board=s?.board
@@ -122,6 +123,12 @@ export async function POST(req:Request){
  if(!host)return err('Only the host can do that')
  if(g.session?.ids.includes(pid)&&['remove','release'].includes(act))return err('Finish the game before removing a player')
  switch(act){
+ case 'phase':{
+ const s=g.session
+ if(!s?.party?.stage||!g.open||g.epoch!==b.epoch||b.index!==s.party.step)return err('Phase has changed')
+ if(s.party.stage==='vote'&&!s.party.count)return err('Wait for a vote')
+ resolve(g);break
+ }
  case 'countdown':{
  const s=g.session
  if(!s||s.startAt!==0||g.epoch!==b.epoch)return err('Countdown already started')
@@ -213,13 +220,16 @@ export async function POST(req:Request){
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
- if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
  const sides=named?g.teams:b.ids.map(id=>[id])
+ const minimum=b.kind==='mafia'?4:b.kind==='imposter'?3:['race','golf'].includes(b.kind)?2:1
+ if(b.ids.length<minimum)return err('Select at least '+minimum+' players')
+ if(named&&['mafia','imposter'].includes(b.kind))return err('Choose individual mode for hidden roles')
  const mini=['grid','dots'].includes(b.kind)
  if(['charades','draw','cards'].includes(b.kind)&&b.ids.length<2)return err('Select at least two players')
  if(mini&&sides.length!==2)return err('Check the number of sides')
@@ -233,7 +243,7 @@ export async function POST(req:Request){
  if(b.rounds)brief(g.session,1,b.rounds)
  break
  }
- case 'stop':if(g.session&&b.epoch===g.epoch){g.session.stopped=true;g.open=false}break
+ case 'stop':if(g.session&&b.epoch===g.epoch){if(g.session.party)finish(g);else{g.session.stopped=true;g.open=false}}break
  case 'replay':{
  if(!g.session||b.epoch!==g.epoch)return err('Game changed')
  const session=g.session

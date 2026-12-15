@@ -50,7 +50,7 @@ export default function Page(){
  return()=>clearInterval(id)
  },[g.finalUntil,g.award?.until])
  const fast=useRef(false)
- fast.current=!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades'].includes(g.session.kind)
+ fast.current=!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades','race','golf'].includes(g.session.kind)
  async function go(act:string,extra:Record<string,unknown>={}){
  const c=ctx.current,session=auth.current
  if(session.pending)return
@@ -58,7 +58,7 @@ export default function Page(){
  if(changing){session.pending=true;session.version++;setSigning(true)}
  const version=session.version
  if(act==='buzz')phoneBuzz(ps.findIndex(p=>p.id===me))
- else if(!['read','create','sketch','incorrect','award','continue'].includes(act))tone()
+ else if(!['read','create','tap','sketch','incorrect','award','continue'].includes(act))tone()
  const adminView=new URLSearchParams(location.search).has('admin')
  async function send(action:string,data:Record<string,unknown>={}){
  const res=await fetch('/api/game',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView,phoneView:new URLSearchParams(location.search).has('room'),act:action,epoch:g.epoch,spin:g.spin,...data,...(session.proof?{memoryOnly:true,sessionProof:session.proof}:{})}),signal:AbortSignal.timeout(8000)})
@@ -71,7 +71,7 @@ export default function Page(){
  let r=await send(act,extra)
  // Ignore refreshes that started before login, logout or a remount.
  if(c!==ctx.current||version!==session.version)return
- if(r.error){notify(r.error);return}
+ if(r.error){if(act==='tap')return;notify(r.error);return}
  if(act==='login'){
  session.proof=''
  at=Date.now()

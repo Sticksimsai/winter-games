@@ -145,6 +145,15 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  if(board.winners)[523,659,784,1047].forEach((n,i)=>note(n,.11,.5,'triangle',.2+i*.11))
  },[s?.board?.moves])
  const party=s?.party
+ const streaks=party?.runs?.reduce((n,r)=>n+Math.floor(r.best/10),0)
+ const strokes=party?.balls?.reduce((n,b)=>n+b.shots,0)
+ useEffect(()=>{
+ if(!tv||!ready||!party)return
+ if(party.champions?.length){[523,659,784,1047,1318].forEach((n,i)=>note(n,.12,.35,'triangle',i*.095));return}
+ if(streaks){note(660,.08,.12);note(988,.08,.22,'triangle',.08)}
+ if(strokes){note(130,.12,.1);note(1110,.06,.13,'triangle',.035)}
+ if(party.stage){const dark=party.stage==='night';[0,1,2].forEach(i=>note(dark?392/(1+i*.5):392*(1+i*.25),.1,.38,'triangle',i*.15))}
+ },[tv,ready,streaks,strokes,party?.step,party?.champions?.length])
  useEffect(()=>{
  if(!tv||!party)return
  if(party.hands){

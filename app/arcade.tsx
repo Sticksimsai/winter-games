@@ -5,12 +5,13 @@ type Props={g:Game,self?:Player,go:(act:string,data?:Record<string,unknown>)=>Pr
 export function RoundPicker({g,go}:Props){
  const s=g.session!,board=s.board
  const dealt=s.party?.hands?.every(h=>h.cards.every(n=>n>=0))
- const suggested=s.party?.hands?dealt?topHands(s.party.hands):[]:s.party?.solver?[s.party.solver]:board?.winners?.flatMap(i=>board.sides[i])||[]
+ const suggested=s.party?.champions|| (s.party?.hands?dealt?topHands(s.party.hands):[]:s.party?.solver?[s.party.solver]:board?.winners?.flatMap(i=>board.sides[i])||[])
  const sides=g.names?.length?g.teams:s.ids.map(id=>[id])
  const [pick,set]=useState('')
  const names=sides.map((t,i)=>g.names?.[i]||g.players.find(p=>p.id===t[0])?.name)
  return <section className="roundPicker">
  <strong>Who won round {g.round}?</strong>
+ {!!s.party?.champions?.length&&!g.names?.length&&<button className="yellow" onClick={()=>go('record',{round:g.round,results:Object.fromEntries(s.ids.map(id=>[id,suggested.includes(id)?suggested.length>1&&!s.party?.stage?'D':'W':'L']))})}>Confirm {suggested.length>1&&!s.party.stage?'tie · +1 each':'winners · +3 each'}</button>}
  {dealt&&!g.names?.length&&suggested.length>1&&<button className="yellow" onClick={()=>go('record',{round:g.round,results:Object.fromEntries(s.ids.map(id=>[id,suggested.includes(id)?'D':'L']))})}>Give tied winners 1 point each</button>}
  <div className="actions">{sides.map((t,i)=><button key={i} aria-pressed={pick===t[0]} onClick={()=>set(t[0])}>
  {t.includes(g.winner)?'⚡ ':t.some(id=>suggested.includes(id))?'★ ':''}{names[i]}</button>)}

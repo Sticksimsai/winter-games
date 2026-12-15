@@ -1,22 +1,24 @@
+import {Race,Golf,Hidden} from './arena-ui'
 import {Clue,Hangman,TwentyOne} from './party'
 import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
 import {Format,Teams} from './teams'
 import {useState,useEffect} from 'react'
-import {BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Grid3x3,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
+import {Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Grid3x3,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
 type Props={g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
-const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade]] as const
+const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [kind,pick]=useState<PlayKind>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
  const paired=g.players.filter(p=>p.key)
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
  const mini=kind in arcade,count=g.names?.length||ids.length
- const party=kind in partyNames,invalid=mini&&count!==2||party&&kind!=='hang'&&ids.length<2
- const hints={charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
+ const hidden=kind==='mafia'||kind==='imposter',minimum=kind==='mafia'?4:kind==='imposter'?3:2
+ const party=kind in partyNames,invalid=mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
+ const hints={race:'First to 80 taps wins. Watch the streaks on TV!',golf:'Aim on your phone. Race to the cup across three rotating courses.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
  return <form className="setup"  onSubmit={e=>{
  e.preventDefault()
@@ -30,15 +32,15 @@ function Setup({g,go,online}:Props){
  {!!g.names?.length&&<button type="button" onClick={()=>go('draft')}>Back to wheel</button>}</div>
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
- <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id)}}><Icon/>{label}</button>)}</div>
+ <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(hidden||id==='mafia'||id==='imposter'))time(id==='mafia'?'240':id==='imposter'?'120':'60')}}><Icon/>{label}</button>)}</div>
  {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
- {kind!=='cards'&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
+ {['charades','draw','hang'].includes(kind)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
  <label>Seconds per round<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max="300" required value={duration} onChange={e=>time(e.target.value)}/></label></div>
  <b>Players · {ids.length} selected</b>
  {g.names?.length?null:paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
- {invalid&&<b role="alert">Select {party?'at least 2':'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</b>}
+ {invalid&&<b role="alert">{hidden&&g.names?.length?'Choose individual mode for secret roles.':'Select'} {hidden&&g.names?.length?null:<>{party?'at least '+minimum:'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</>}</b>}
  <button className="yellow" disabled={starting||invalid||!ids.length||!online}><Gamepad2/>{starting?'Getting ready…':'Show how to play'}</button>
  </form>
 }
@@ -73,7 +75,7 @@ export function Play(props:Props){
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)
  const ended=!!s.stopped||!seconds||!g.open
  const buzz=usesBuzz(s.kind),lead=s.party?.lead===self?.id&&!!self
- const partyProps={g,self,host,ended,go}
+ const partyProps={g,self,host,ended,go,offset:props.offset}
  const place=self?s.submitted.indexOf(self.id)+1:0
  const answer=self?s.answers[self.id]:undefined
  const disabled=ended||!online||busy||!!answer
@@ -90,7 +92,7 @@ export function Play(props:Props){
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
- :s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
+ :s.kind==='race'?<Race {...partyProps}/>:s.kind==='golf'?<Golf {...partyProps}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
  {s.party&&<Clue {...partyProps}/>}
  <div className="guessPanel">
  {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>

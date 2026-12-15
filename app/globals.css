@@ -805,3 +805,80 @@ dialog.briefing{position:fixed;inset:0;width:100%;height:100%;max-width:none;max
  @keyframes countPop{0%{transform:scale(.46) rotate(-14deg)}24%{transform:scale(1.1) rotate(4deg)}50%,100%{transform:none}}
  @keyframes joinBounce{0%,100%{opacity:0;transform:translate(-50%,80%) scale(.6)}12%,85%{opacity:1;transform:translate(-50%,0) scale(1)}}
 }
+
+/* Multiplayer stage */
+.setup .kind button[data-game=race]:not([aria-pressed=true]){background:#ffe4b0;border-color:#ffa747}
+.setup .kind button[data-game=golf]:not([aria-pressed=true]){background:#cafcdb;border-color:#27b893}
+.setup .kind button[data-game=imposter]:not([aria-pressed=true]){background:#fee2ed;border-color:#fe95bd}
+.setup .kind button[data-game=mafia]:not([aria-pressed=true]){background:#e3e1ff;border-color:#ab91ff}
+.arena{width:100%;display:grid;justify-items:center;gap:clamp(10px,1.6vh,24px);color:#fff;font:clamp(18px,3vh,40px)/1.18 Fred;text-align:center;min-width:0}
+.arena>small{font:900 clamp(14px,2vh,27px) Nun;color:#c7ddff}
+.arena button{color:var(--ink);font:inherit;min-height:50px;height:auto;padding:10px 18px}
+.arenaWin{display:grid;gap:6px;justify-items:center;color:#fff;animation:stagePop .35s both;overflow-wrap:anywhere}
+.arenaWin strong,.raceTitle,.phaseHead{display:flex;justify-content:center;align-items:center;gap:.35em;color:#ffe069;line-height:1.2}
+.arenaWin strong,.phaseHead{font-size:1.45em}
+.board:has(.race){background:repeating-linear-gradient(120deg,#1c225c 0 22px,#1a2058 22px 44px)}
+.lanes{display:grid;width:min(100%,1380px);gap:clamp(6px,1.15vh,16px)}
+.lane{display:grid;grid-template-columns:22% minmax(0,1fr) 2em 3.3em;gap:.5em;align-items:center;border-radius:1em;padding:.28em .6em;background:#0b123e99;box-shadow:0 2px 0 #8996f72b}
+.lane>span,.lane small,.ballKey span,.suspects>*,.putter label{display:flex;align-items:center;gap:.36em;overflow-wrap:anywhere;min-width:0}
+.lane>span{text-align:left}
+.lane .face,.suspects .face{flex:none;width:1.8em;height:1.8em}
+.rail,.phaseMeter{position:relative;height:1.25em;background:#080c2c;border-radius:2em;box-shadow:inset 0 3px 5px #0008,0 1px 0 #6675aa}
+.rail i,.phaseMeter i{display:block;border-radius:inherit;height:100%;transition:width .2s;box-shadow:inset 0 3px 0 #fff6,0 0 16px #65fffb45;background-image:repeating-linear-gradient(120deg,transparent 0 15px,#fff4 15px 25px)}
+.rail:after{content:'';position:absolute;inset:0 3% 0 auto;width:.7em;background:repeating-conic-gradient(white 0 25%,#171936 0 50%) 0/ .36em .36em}
+.rail em{opacity:0;position:absolute;left:40%;bottom:40%;color:#122248;background:#ffdb55;z-index:2;white-space:nowrap;border:2px solid;border-radius:.45em;padding:.13em .55em;animation:runStreak 1.05s both;pointer-events:none;font-style:normal}
+.lane small{color:#ffe07b}
+.race .tapDisc{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;display:flex;flex-direction:column;gap:0;width:min(62vw,32vh);aspect-ratio:1;border-radius:50%;border:6px solid #ffefac;margin:12px 0 25px;background:radial-gradient(circle at 45% 18%,#ffbd47,#ff593e 48%,#ea1554 90%);color:#fff;box-shadow:0 12px #991443,0 0 0 12px #321845,0 0 52px #ff796299;text-shadow:0 3px #ad2146}
+.race .tapDisc:active{transform:translateY(7px);box-shadow:0 5px #991443,0 0 0 10px #321845}
+.tapDisc svg{width:30%;height:24%}
+.tapDisc strong{font:clamp(36px,7vh,84px) Fred;animation:countPop .21s}
+@keyframes runStreak{0%,100%{transform:translateY(22%) scale(.6);opacity:0}18%,78%{transform:translateY(-18%) scale(1) rotate(-6deg);opacity:1}}
+.board:has(.golfArena){background:radial-gradient(ellipse at top,#176068,#0c2444)}
+.greens{display:block;box-sizing:content-box;width:min(96%,108vh);background:#168d72;border-radius:4%;overflow:hidden;box-shadow:0 0 0 5px #fed87c,0 0 0 10px #694133,0 12px 0 4px #091432;margin:12px auto;touch-action:none}
+.ballKey{display:flex;flex-wrap:wrap;gap:.55em;justify-content:center;font-size:.82em}
+.ballKey span{background:#101c44;padding:.28em .65em;border-radius:1.6em}
+.ballKey b{border-radius:50%;color:#142345;line-height:1.6;width:1.6em;flex:none}
+.putter{width:100%;display:grid;gap:14px}
+.putter label{justify-content:center}
+.putter input{width:54%;padding:0;accent-color:#ffd353}
+.undercover{padding:2vh 2vw 3vh;background:radial-gradient(ellipse at top,#4e4197,#261855);border:2px solid #b4afff66;border-radius:26px}
+.midnight{background:radial-gradient(#fae8ff55 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#141437,#292861)}
+.phaseHead,.phaseNews{animation:stagePop .45s both}
+.phaseHead svg{fill:currentColor;width:1.25em;height:1.25em}
+.phaseNews{background:#ffe9bd;color:#312150;padding:.32em .8em;border-radius:.65em}
+.phaseMeter{width:min(100%,480px);height:1.65em;overflow:hidden}
+.phaseMeter i{background-color:#177c71}
+.phaseMeter span{position:absolute;inset:0;display:grid;place-items:center;font:900 .8em Nun;text-shadow:0 2px 2px #101335}
+.suspects{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.suspects>*{border-radius:16px;padding:.5em;background:#151638;text-align:left;justify-content:flex-start;max-width:100%}
+.suspects button{background:white;border:3px solid #76eaca;box-shadow:0 4px #28ad9f}
+.suspects small,.secretPass small{display:block;font:.78em Nun;color:#7bffde}
+.suspects .eliminated{opacity:.63}
+.undercover .secretPass{background:#101334;color:white;border:2px dashed #ffda67;width:100%;min-height:80px}
+.secretPass svg{flex:none}
+.controller .arena{font-size:19px}
+.controller .lane{grid-template-columns:30% minmax(0,1fr) 1.5em 2.65em;font-size:15px;gap:5px;padding:6px}
+.controller .lane svg{width:18px;height:18px}
+.controller .lane .face{width:24px;height:24px}
+.controller .rail em{left:0}
+.controller .suspects{display:grid;grid-template-columns:1fr 1fr}
+.controller .suspects>*{font-size:16px;padding:9px 5px}
+.controller .ballKey{font-size:15px}
+@media(min-width:1100px){.setup .kind{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.rail em,.tapDisc strong,.arenaWin,.phaseNews,.phaseHead{animation:none}.rail i{transition:none}}
+@media(min-width:900px) and (orientation:landscape){
+ .showtime:has(.arena) main>.title,.showtime:has(.arena) footer{display:none}
+ .showtime:has(.arena) main{margin-top:1vh}
+ .showtime .play.gaming:has(.arena){display:grid;grid-template-columns:1fr auto;justify-items:center;align-items:center;padding:1.6vh 1.4vw;gap:1vh}
+ .showtime .play.gaming:has(.arena)>*{grid-column:1/-1}
+ .showtime .play.gaming:has(.arena)>.countdown{grid-row:1;grid-column:2;justify-self:end}
+ .showtime .play.gaming:has(.arena)>h2{grid-row:1;grid-column:1;justify-self:start;margin:0}
+ .showtime .play.gaming:has(.arena)>.track{max-width:none}
+ .showtime .golfArena{grid-template-columns:minmax(0,1fr) minmax(185px,19%);gap:1.5vh 1.6vw;align-items:center}
+ .showtime .golfArena .greens{grid-column:1;grid-row:1/5;width:min(97%,126vh)}
+ .showtime .golfArena>*:not(.greens){grid-column:2}
+ .showtime .golfArena .ballKey{flex-direction:column;align-items:stretch}
+ .showtime .golfArena .ballKey span{font-size:clamp(16px,2.35vh,34px)}
+ .showtime .lanes:has(.lane:nth-child(8)){grid-template-columns:1fr 1fr;font-size:clamp(16px,2.4vh,32px)}
+ .showtime .lanes:has(.lane:nth-child(8)) .lane{grid-template-columns:30% minmax(0,1fr) 1.7em 2.8em}
+}

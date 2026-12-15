@@ -1,6 +1,7 @@
+import {action,deal,view,type Secrets} from './arena'
 import {Game,Session,Party,total,Stroke,partyNames} from '../../game'
 
-type Vault={word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
+type Vault=Secrets & {word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
 export type Room=Game & {vault?:Vault}
 type Config={ANTHROPIC_API_KEY?:string,ANTHROPIC_MODEL?:string}
 const words='penguin castle balloon cupcake rainbow giraffe snowman cricket dragon toaster suitcase dolphin rocket camera pancake banana umbrella bicycle piano popcorn carrot elephant octopus pizza sunshine dinosaur moonlight garden campfire jungle mitten pillow snowflake lemon carrot library flower chimney magnet telescope spider volcano robot necklace mountain unicorn pirate train cowboy treasure beach mermaid guitar butterfly turtle pumpkin hockey astronaut submarine airplane snowball sandwich windmill monkey crocodile football helicopter waterfall cactus rollercoaster flamingo dolphin lighthouse dinosaur caterpillar pineapple hedgehog skateboard kangaroo slippers badminton popcorn chocolate watermelon'.toUpperCase().split(' ')
@@ -42,6 +43,8 @@ export function prepare(g:Room,s:Session,generated?:string){
  delete v.word;delete v.deck
  const p:Party={}
  s.party=p
+ deal(g,s)
+ if(p.runs||p.balls||kind==='mafia')return
  if(kind==='cards'){
  const deck=v.deck=shuffle(Math.ceil(ids.length/6))
  p.hands=ids.map(id=>{
@@ -56,6 +59,7 @@ export function prepare(g:Room,s:Session,generated?:string){
  const word=generated&&!past.includes(generated)?generated:prompt(kind,past)
  v.previous=[...past.slice(-39),word]
  v.word=word;p.ai=word===generated
+ if(kind==='imposter')return
  if(kind==='hang'){
  p.mask='_'.repeat(word.length);p.misses=0;p.letters='';p.turn=(v.turn??0)%ids.length
  v.turn=p.turn+1
@@ -68,6 +72,7 @@ export function prepare(g:Room,s:Session,generated?:string){
 }
 export function playParty(g:Room,id:string,act:string,b:{index:number,letter?:string,ink?:Stroke[]}){
  const s=g.session!,p=s.party!,v=g.vault!
+ if(p.stage||p.runs||p.balls)return action(g,id,act,b)
  if(act==='sketch'&&s.kind==='draw'&&id===p.lead){
  const ink=b.ink
  if(!Array.isArray(ink)||ink.length>140)return false
@@ -96,6 +101,7 @@ export function playParty(g:Room,id:string,act:string,b:{index:number,letter?:st
 export function visibleParty(s:Session,v:Vault|undefined,id:string,ended:boolean){
  if(!s.party)return
  const p={...s.party}
+ view(p,v,id,ended)
  if(s.kind==='hang'&&ended||p.revealed||id&&p.lead===id)p.secret=v?.word
  if(p.hands)p.hands=p.hands.map(h=>({...h,cards:ended||h.id===id?h.cards:h.cards.map(()=>-1)}))
  return p
