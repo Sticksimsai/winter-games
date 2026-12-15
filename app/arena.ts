@@ -1,11 +1,11 @@
 export type Run={id:string,n:number,chain:number,best:number,at:number}
 export type Ball={id:string,x:number,y:number,shots:number,path:number[][],until:number,sunk?:boolean}
 export type Arena={
- runs?:Run[],balls?:Ball[],course?:number,champions?:string[],summary?:string,
+ finishAt?:number,runs?:Run[],balls?:Ball[],course?:number,champions?:string[],summary?:string,
  stage?:'night'|'vote'|'clues'|'finished',step?:number,alive?:string[],count?:number,
  role?:string,chosen?:string,roles?:Record<string,string>,out?:string,news?:string
 }
-export const goal=80
+export const goal=100
 export const courses=[
  {title:'Pine Bend',hole:[810,120],walls:[[320,200,52,250],[565,0,52,225]]},
  {title:'Twin Peaks',hole:[806,333],walls:[[260,0,54,285],[585,170,54,280]]},

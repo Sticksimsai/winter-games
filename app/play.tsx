@@ -1,4 +1,5 @@
-import {Race,Golf,Hidden} from './arena-ui'
+import {Race} from './tap-race'
+import {Golf,Hidden} from './arena-ui'
 import {Clue,Hangman,TwentyOne} from './party'
 import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
@@ -18,7 +19,7 @@ function Setup({g,go,online}:Props){
  const mini=kind in arcade,count=g.names?.length||ids.length
  const hidden=kind==='mafia'||kind==='imposter',minimum=kind==='mafia'?4:kind==='imposter'?3:2
  const party=kind in partyNames,invalid=mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
- const hints={race:'First to 80 taps wins. Watch the streaks on TV!',golf:'Aim on your phone. Race to the cup across three rotating courses.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
+ const hints={race:'First to 100 taps wins. Watch the streaks on TV!',golf:'Aim on your phone. Race to the cup across three rotating courses.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
  return <form className="setup"  onSubmit={e=>{
  e.preventDefault()
@@ -76,6 +77,7 @@ export function Play(props:Props){
  const ended=!!s.stopped||!seconds||!g.open
  const buzz=usesBuzz(s.kind),lead=s.party?.lead===self?.id&&!!self
  const partyProps={g,self,host,ended,go,offset:props.offset}
+ if(self&&s.kind==='race')return <Race {...partyProps} online={online}/>
  const place=self?s.submitted.indexOf(self.id)+1:0
  const answer=self?s.answers[self.id]:undefined
  const disabled=ended||!online||busy||!!answer
@@ -92,7 +94,7 @@ export function Play(props:Props){
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
- :s.kind==='race'?<Race {...partyProps}/>:s.kind==='golf'?<Golf {...partyProps}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
+ :s.kind==='race'?<Race {...partyProps} online={online}/>:s.kind==='golf'?<Golf {...partyProps}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
  {s.party&&<Clue {...partyProps}/>}
  <div className="guessPanel">
  {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>

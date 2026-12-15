@@ -23,6 +23,7 @@ export function deal(g:Room,s:Session){
 export function finish(g:Room){
  const s=g.session!,p=s.party!
  if(p.runs){
+ p.finishAt??=Math.min(Date.now(),s.ends)
  const max=Math.max(...p.runs.map(r=>r.n))
  p.champions=p.runs.filter(r=>max&&r.n===max).map(r=>r.id)
  p.summary=max===goal?'Finish line!':'Time called'

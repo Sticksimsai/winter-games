@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {Flame,Flag,LockKeyhole,Moon,Sun,Eye,EyeOff,Zap} from 'lucide-react'
-import {courses,goal,type Ball} from './arena'
+import {LockKeyhole,Moon,Sun,Eye,EyeOff} from 'lucide-react'
+import {courses,type Ball} from './arena'
 import type {Game,Player} from './game'
 import {Face} from './art'
 import {Confetti} from './festive'
@@ -11,45 +11,6 @@ function Results({g}:Props){
  if(!p.summary)return null
  return <div className="arenaWin" role="status">{!!p.champions?.length&&<Confetti/>}<strong>{p.summary}</strong>
  {p.champions?.map(id=>g.players.find(x=>x.id===id)?.name).join(' · ')}</div>
-}
-export function Race(props:Props){
- const {g,self,go,ended}=props,s=g.session!,runs=s.party!.runs!,mine=runs.find(r=>r.id===self?.id)
- const total=useRef(mine?.n||0),last=useRef(0),chain=useRef(0),sending=useRef(false)
- const [number,set]=useState(total.current)
- const player=(id:string)=>g.players.find(x=>x.id===id)!
- const acknowledged=mine?.n||0
- useEffect(()=>{
- if(!mine||ended)return
- async function flush(){
- if(sending.current||total.current<=acknowledged)return
- sending.current=true
- try{await go('tap',{index:total.current,chain:chain.current})}finally{sending.current=false}
- }
- const t=setInterval(flush,185)
- return()=>clearInterval(t)
- },[acknowledged,ended])
- function tap(){
- if(ended||!mine||total.current>=goal)return
- const at=performance.now()
- chain.current=at-last.current<475?chain.current+1:1;last.current=at
- set(++total.current)
- if(chain.current%10===0){try{navigator.vibrate?.(25)}catch{}}
- }
- const leader=[...runs].sort((a,b)=>b.n-a.n)[0]
- return <div className="arena race">
- {leader.n>0&&!ended&&!self&&<b key={leader.id} className="gameFlash">{player(leader.id).name} takes the lead!</b>}
- <div className="raceTitle"><Flag/> First to {goal} taps {leader.n>0&&<> · {player(leader.id).name} leads</>}</div>
- {mine&&!ended&&<button className="tapDisc" onPointerDown={e=>{if(e.button===0){e.preventDefault();tap()}}} onClick={e=>{if(!e.detail)tap()}} aria-label="Tap to race">
- <Zap fill="currentColor"/><strong key={number}>{number||'TAP!'}</strong><small>{number===goal?'Finishing…':chain.current+' in a row'}</small></button>}
- <Results {...props}/>
- <div className="lanes">{runs.map((r,i)=>{
- const n=mine===r&&!ended?Math.max(r.n,number):r.n,who=player(r.id),milestone=Math.floor(r.best/10)
- return <div className="lane" key={r.id}>
- <span><Face n={who.face}/>{who.name}</span><div className="rail"><i style={{width:n/goal*100+'%',backgroundColor:color(i)}}/>
- {milestone>0&&!ended&&<em key={milestone}>{milestone*10} streak!</em>}</div><b>{n}</b><small><Flame fill="#ff8446"/>{r.best}</small></div>
- })}</div>
- <small>Flame shows your best streak. Keep tapping without a pause!</small>
- </div>
 }
 function Marble({ball,index}:{ball:Ball,index:number}){
  const node=useRef<SVGGElement>(null)

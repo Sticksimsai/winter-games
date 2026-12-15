@@ -266,16 +266,22 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  const current=await game(),p=current.session.party
  assert.ok(!current.vault&&!p.role&&!p.secret&&!p.roles)
  if(kind==='race'){
- assert.ok((await call('tap',a,{epoch,index:80})).error)
+ assert.ok((await call('tap',a,{epoch,index:100})).error)
  const batch=await Promise.all(keys.map((k,i)=>call('tap',k,{epoch,index:i+3,chain:i+3})))
  assert.ok(batch.every(r=>!r.error))
  assert.deepEqual((await game()).session.party.runs.map(x=>x.n),[3,4,5,6,7])
  assert.ok((await call('tap',a,{epoch,index:2})).error)
  time+=6000
- const won=await call('tap',a,{epoch,index:80,chain:42})
+ const eighty=(await call('tap',a,{epoch,index:80,chain:30})).g
+ assert.ok(eighty.open)
+ assert.equal(eighty.session.party.runs[0].n,80)
+ assert.ok((await call('tap',a,{epoch,index:101})).error)
+ const won=await call('tap',a,{epoch,index:100,chain:42})
+ assert.equal(won.g.session.party.finishAt,time)
+ assert.equal(won.g.session.party.runs[0].n,100)
  assert.deepEqual(won.g.session.party.champions,['1'])
  assert.equal(won.g.session.party.runs[0].best,42)
- assert.ok((await call('tap',b,{epoch,index:80})).error)
+ assert.ok((await call('tap',b,{epoch,index:100})).error)
  }else if(kind==='golf'){
  const shot={epoch,index:0,power:1,angle:0}
  assert.ok((await call('putt',a,{...shot,power:8})).error)

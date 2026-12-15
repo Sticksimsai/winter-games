@@ -5,7 +5,7 @@ import {Game,Player,arcade,partyNames} from './game'
 
 const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
- race:['Tap the big button on your phone as fast as you can. First to 80 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
+ race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
  golf:['Touch the course to aim your numbered ball. Adjust the power, then tap Putt.','Everyone plays at once. Bounce off the rails and reach the cup first. Closest wins on time.'],
  imposter:['Check your phone privately. Everyone gets the same word except one Imposter.','Give one related clue each. Vote for the Imposter. If the vote ties, the Imposter escapes.'],
  mafia:['At night the Mafia picks a victim, the Doctor protects someone and villagers make cover picks.','By day, vote someone out. Catch the Mafia before only two remain. A tie eliminates nobody.'],
