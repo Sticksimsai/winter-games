@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Users,Timer,Play,Star,Flag} from 'lucide-react'
 import {Face} from './art'
 import {Game,Player,arcade,partyNames} from './game'
+import {Demo} from './demo'
 
 const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
@@ -82,7 +83,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
  {s.kind==='circuit'&&self&&ids.includes(self.id)?<Outfits chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
- {[one,two].map((line,i)=><div key={i}><b>{i+1}</b><span>{line}</span></div>)}</section>
+ <Demo kind={s.kind} lines={[one,two]}/></section>
  <section className="lineup"><h2>{teams?'Teams':'Playing this round'}</h2>
  <div className={'cast'+(ids.length>12?' many':'')}>
  {people.map((p,i)=>{
