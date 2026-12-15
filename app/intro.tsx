@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {Outfits,CourseGuide} from './circuit-ui'
 import {runners,tracks} from './course'
 import {useEffect,useRef,useState} from 'react'
@@ -82,7 +83,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <span>{online?'Get ready!':'Reconnecting…'}</span>
  </div>:<div className="introScene">
  <Kick/>
- <div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
+ <PlayerButton/><div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
  <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
  {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">

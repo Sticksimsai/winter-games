@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {Check,Eye,EyeOff,Trash2,Undo2,Redo2,Eraser,PaintBucket,Volume2,Brush,Zap} from 'lucide-react'
 import {Game,Player,Stroke,pictures} from './game'
@@ -127,7 +128,7 @@ export function Drawing(props:Props&{online:boolean,seconds:number,listen?:(slot
  const message=!online?'Reconnecting…':current?current===self?.id?'Your turn to guess!':player(current).name+' is guessing':ended?'Buzzers closed':'Buzz when you know it!'
  const answer=p.revealed&&<b className="paintAnswer">It was {p.secret}!</b>
  if(self)return <section className="paintPhone">
- <div className="paintLine"><Face n={self.face}/>{self.name}<b>{clock}</b></div>
+ <div className="paintLine"><Face n={self.face}/>{self.name}<PlayerButton compact/><b>{clock}</b></div>
  {mine&&!p.revealed?<button className="paintClue" aria-pressed={!hidden} onClick={()=>hide(!hidden)}>
  {hidden?<><Eye/>Show clue</>:<><span>{pictures[p.secret||'']}</span>{p.secret}<EyeOff/></>}</button>:answer||<strong>{artist.name} is drawing</strong>}
  <Paper {...props}/>

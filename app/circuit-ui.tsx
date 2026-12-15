@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {memo,useEffect,useRef,useState} from 'react'
 import {ChevronsUp,Flag,Gamepad2,Flame,HelpCircle,X,Move} from 'lucide-react'
 import {tracks,type TrackMap,bumperY,rotation,rows,paints,runners,spawn,type Frame} from './course'
@@ -142,7 +143,7 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  try{navigator.vibrate?.(24)}catch{}
  }
  return <div className={kart?"kartRemote":"dashRemote"}>
- {!kart&&<div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><button className="remoteGuide" aria-label="How to play" onClick={()=>guide(true)}><HelpCircle/></button></div>}
+ {!kart&&<div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><PlayerButton compact/><button className="remoteGuide" aria-label="How to play" onClick={()=>guide(true)}><HelpCircle/></button></div>}
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
  <div className="dashStick" ref={pad} aria-label="Move in any direction"><i/></div>
@@ -331,7 +332,7 @@ function CourseTV({g,host,seconds,ended,go,tone,audioToggle,audible}:Props){
  if(host&&frame.done&&!ended&&!stopped.current){stopped.current=true;void go('stop')}
  },[frame.done,ended,host])
  return <section className="circuitTV">
- <div className="courseTop"><strong><Flag/>Skyline Scramble <small>{map.name}</small></strong><span>{!linked?'Connecting…':finished?'Finish':seconds+'s'}</span>
+ <div className="courseTop"><PlayerButton compact/><strong><Flag/>Skyline Scramble <small>{map.name}</small></strong><span>{!linked?'Connecting…':finished?'Finish':seconds+'s'}</span>
  <button onClick={()=>guide(true)}><HelpCircle size={18}/>How to play</button>
  {audioToggle&&<button onClick={audioToggle}>{audible?'Mute':'Enable sound'}</button>}
  {host&&!finished&&<button onClick={()=>go('stop')}>End race</button>}</div>

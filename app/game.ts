@@ -87,3 +87,14 @@ export function topHands(hands:Hand[]){
 export const pictures:Record<string,string>={
  Sun:'☀️',Ball:'⚽',Moon:'🌙',Star:'⭐',Apple:'🍎',Tree:'🌳',Flower:'🌼',Heart:'❤️',Fish:'🐟',Cat:'🐱',Dog:'🐶',House:'🏠',Car:'🚗',Boat:'⛵',Cloud:'☁️',Rainbow:'🌈',Banana:'🍌',Egg:'🥚',Hat:'🎩',Cup:'☕',Cake:'🎂',Balloon:'🎈',Smile:'🙂',Snowman:'⛄',Duck:'🐥',Butterfly:'🦋',Pizza:'🍕',Hand:'✋',Snake:'🐍',Eyes:'👀',Circle:'🔵',Square:'🟧',Triangle:'🔺',Bear:'🐻',Pear:'🍐','Ice cream':'🍦',Orange:'🍊',Bus:'🚌',Bee:'🐝',Leaf:'🍃',Rocket:'🚀',Pencil:'✏️',Bell:'🔔','Flower pot':'🪴',Teddy:'🧸'
 }
+
+// Index-based games and hidden roles must be dealt again when seats change.
+export function removalPlan(g:Game,id:string){
+ const s=g.session
+ if(!s?.ids.includes(id))return 'release'
+ const min=s.kind==='hunt'?5:s.kind==='mafia'?4:s.kind==='imposter'?3:
+ ['kart','circuit','race','bash','cards','draw','charades','dots','grid','vault'].includes(s.kind)?2:1
+ if(s.ids.length<=min||g.names?.length&&g.teams.some(t=>t.length===1&&t.includes(id)))return 'lobby'
+ if(['buzz','text','choice','cards'].includes(s.kind)||(['charades','draw'].includes(s.kind)&&s.party?.lead!==id))return 'continue'
+ return 'restart'
+}

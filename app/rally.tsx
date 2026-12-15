@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {useEffect,useRef,useState} from 'react'
 import {Camera,Flag,Volume2,VolumeX} from 'lucide-react'
 import {createTrack} from './island'
@@ -58,7 +59,7 @@ export function Rally(props:Props){
  {!map&&<canvas ref={canvas} aria-label="Coral Key 3D race"/>}
  {!map&&people.map((who,j)=><span className="kartLabel" key={who.id} hidden style={{borderColor:paints[skins[j]]}}>{who.name}</span>)}
  {!map&&boosted&&<div className="slipstream"/>}
- <div className="raceBar">
+ <div className="raceBar"><PlayerButton compact/>
  <strong><Flag size={20} fill="#ffdf39"/>{self?self.name:'Sunburst Rally'}</strong>
  <span>{ready?done?'Finish':seconds+'s':'Connecting…'}</span>
  {!self&&<><button aria-pressed={camera===-1} onClick={()=>change(-1)}>Auto</button>

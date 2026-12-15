@@ -4,7 +4,7 @@ import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
 import {eq,and} from 'drizzle-orm'
 import {env} from 'cloudflare:workers'
-import {newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
+import {removalPlan,newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
  const b=await req.json() as {easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
@@ -121,10 +121,14 @@ export async function POST(req:Request){
  }else if(act==='claim'){
  if(!p||p.key||mine)return err('Player unavailable')
  p.key=key
- }else if(act==='leave'){
- if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
+ }else if(act==='leave'||act==='switch'){
+ if(!mine||b.epoch!==undefined&&b.epoch!==g.epoch)return err('Game changed. Check your player.')
+ if(act==='switch'){
+ if(!p||p.key)return err('Player unavailable')
+ p.key=key
+ }
  delete mine.key
- if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
+ if(!g.session&&named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
  }else if(['flip','box','walk','tag','light','report','ballot','tap','aim','putt','vote','letter','sketch','hit','stand'].includes(act)){
  if(!mine||!g.session?.party||!g.open||g.epoch!==b.epoch||!g.session.ids.includes(mine.id)||!playParty(g,mine.id,act,b))return err('That move is no longer available')
  }else if(act==='move'){
@@ -152,6 +156,41 @@ export async function POST(req:Request){
  if(!host)return err('Only the host can do that')
  if(g.session?.ids.includes(pid)&&['remove','release'].includes(act))return err('Finish the game before removing a player')
  switch(act){
+ case 'kick':{
+ const s=g.session,plan=removalPlan(g,pid)
+ if(!p||b.epoch!==g.epoch||!p.key&&!s?.ids.includes(pid)&&!drafted.includes(pid))return err('Player or game changed')
+ delete p.key
+ g.teams=g.teams.map(t=>t.filter(id=>id!==pid))
+ if(g.pick===pid)g.pick=''
+ if(!s||plan==='release'){
+ if(named&&drafted.includes(pid)&&!s){g.mode=1;g.epoch++}
+ break
+ }
+ if(plan==='lobby'){
+ reset();g.mode=named?1:2
+ break
+ }
+ s.ids=s.ids.filter(id=>id!==pid)
+ delete s.skins?.[pid]
+ delete s.answers[pid]
+ const index=s.submitted.indexOf(pid)
+ if(index>=0&&index<(s.passed||0))s.passed=(s.passed||0)-1
+ s.submitted=s.submitted.filter(id=>id!==pid)
+ if(plan==='restart'){
+ reset()
+ g.session={...s,party:undefined,board:s.board?newBoard(named?g.teams:s.ids.map(id=>[id])):undefined,answers:{},submitted:[],passed:0,stopped:false}
+ prepare(g,g.session)
+ brief(g.session,s.leg||1,s.rounds||1)
+ }else{
+ if(usesBuzz(s.kind))g.winner=s.submitted[s.passed||0]||''
+ if(s.party?.hands)s.party.hands=s.party.hands.filter(h=>h.id!==pid)
+ const allSubmitted=(usesBuzz(s.kind)||['text','choice'].includes(s.kind))&&s.submitted.length===s.ids.length-(s.party?.lead?1:0)
+ if(s.party?.hands?.every(h=>h.done)||allSubmitted){
+ s.stopped=true;g.open=false
+ }
+ }
+ break
+ }
  case 'passGolf':{
  const p=g.session?.party
  if(expired||!g.open||!p?.balls||g.epoch!==b.epoch||p.balls[p.golfer??0].id!==pid||p.balls[p.golfer??0].shots!==b.index||!passGolf(g))return err('Turn changed')
@@ -317,11 +356,12 @@ export async function POST(req:Request){
  const changed=!passive||seed||extend||added||expired||launched
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
  const session=g.session
- const answers=host&&b.adminView?session?.answers:mine&&session?.answers[mine.id]?{[mine.id]:session.answers[mine.id]}:{}
+ const paired=g.players.find(x=>x.key===key)
+ const answers=host&&b.adminView?session?.answers:paired&&session?.answers[paired.id]?{[paired.id]:session.answers[paired.id]}:{}
  const now=Date.now()
  const {vault,...publicGame}=g
  const briefing=session?.startAt!==undefined
- const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?mine?.id||'':'',!!session.stopped||now>=session.ends):undefined
+ const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined
  return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')

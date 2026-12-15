@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {useState,useEffect,useRef} from 'react'
 import {courses,initialAim,strokes,type Ball} from './arena'
 import {Fairway} from './fairway'
@@ -25,7 +26,7 @@ function PhoneGolf({overhead,view,g,self,online,go,offset,ball,ready,status,cloc
  }
  const nudge=(by:number)=>setAngle(v=>v+by>180?-179:v+by< -180?179:v+by)
  return <section className="clubHouse">
- <div className="clubTop"><b>{index+1}/{courses.length} · {course.title}</b><span>{clock}</span></div>
+ <div className="clubTop"><PlayerButton compact/><b>{index+1}/{courses.length} · {course.title}</b><span>{clock}</span></div>
  <div className="clubMap">
  <Fairway {...{index,ball,offset,aim,overhead}} onAim={active?target:undefined}/>
  <button className="planToggle" onClick={()=>view(!overhead)}>{overhead?'3D view':'Top view'}</button>
@@ -67,7 +68,7 @@ export function Golf({g,self,host,go,online,ended,offset,seconds,tone}:Props){
  const name=mine?'Your turn':active.name+'’s turn'
  if(self)return <PhoneGolf key={ball.id+'-'+ball.shots} {...{overhead,view,g,self,go,online,offset,ball,clock,rolling,finish}} ready={!finish&&mine&&!rolling&&seconds>0} status={finish?p.summary||'Finished':rolling?active.name+' is putting':name}/>
  return <section className="golfTV">
- <div className="golfHeading"><b>⛳ {p.course!+1}/{courses.length} · {course.title}</b><span>{finish?p.summary:rolling?active.name+' · Stroke '+ball.shots:name+' · '+(ball.shots+1)+' / '+strokes}</span><b>{finish?'Results':clock}</b></div>
+ <div className="golfHeading"><PlayerButton compact/><b>⛳ {p.course!+1}/{courses.length} · {course.title}</b><span>{finish?p.summary:rolling?active.name+' · Stroke '+ball.shots:name+' · '+(ball.shots+1)+' / '+strokes}</span><b>{finish?'Results':clock}</b></div>
  <div className="linksStage">
  <Fairway index={p.course!} ball={ball} offset={offset} aim={rolling||finish?undefined:p.aim||[heading*Math.PI/180,strength/100]}/>
  {finish&&<div className="golfScores"><strong>{p.champions?.map(id=>who(id).name).join(' · ')||'Round over'}</strong>

@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {Rally} from './rally'
 import {Circuit} from './circuit-ui'
 import {Drawing} from './drawing'
@@ -46,7 +47,7 @@ function Setup({g,go,online}:Props){
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
  <label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
- <b>Players · {ids.length} selected</b>
+ <div className="actions"><b>Players · {ids.length} selected</b><PlayerButton/></div>
  {g.names?.length?null:paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {wrongSides&&<b role="alert">Choose Change format, then select two teams and spin the wheel.</b>}
  {invalid&&!wrongSides&&<b role="alert">{hidden&&g.names?.length?'Choose individual mode for secret roles.':'Select'} {hidden&&g.names?.length?null:<>{party?'at least '+minimum:'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</>}</b>}
@@ -73,13 +74,13 @@ export function Play(props:Props){
  if(s?.startAt!==undefined)return null
  if(!s&&host)return g.names?<Setup {...props}/>:<Format go={go} online={online}/>
  const team=self?g.names?.[g.teams.findIndex(t=>t.includes(self.id))]:undefined
- const playing=joined.filter(p=>!s||s.ids.includes(p.id))
+ const playing=s?g.players.filter(p=>s.ids.includes(p.id)):joined
  if(!s||self&&!s.ids.includes(self.id))return <section className="play lobby">
  <div className="emblem">{self?<Face n={self.face}/>:<Hourglass size={52}/>}</div>
  <h2>{self?'You’re in, '+self.name+'!':'Waiting room'}</h2>
  <p>{!online?'Reconnecting…':s?'You’re sitting out this game. Wait for the next one.':'Waiting for the host to start the game…'}</p>
  {self?<b>{team&&team+' · '}{playing.length} players</b>:<><Teams g={g}/><People players={playing} g={g} host={false}/></>}
- {self&&<button className="flat" onClick={()=>go('leave')}>Switch player</button>}
+ {self&&<PlayerButton/>}
  </section>
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)
  const ended=!!s.stopped||!seconds||!g.open

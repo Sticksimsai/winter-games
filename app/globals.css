@@ -1466,3 +1466,24 @@ body:has(.rally){overflow:hidden}
 .pilot .raceBar strong{max-width:32%}
 .pilot .telemetry{max-width:55%}
 @media(orientation:portrait){.pilot .raceBar strong{max-width:75%}.pilot .telemetry{max-width:96%}.pilot .kartTip{max-width:64%;white-space:normal}}
+
+/* Player access lives in each controller's own toolbar, clear of gameplay. */
+body button.playerAccess{width:auto;min-width:0;height:auto;min-height:38px;aspect-ratio:auto;padding:7px 12px;border:1px solid #bdd6ff99;border-radius:14px;box-shadow:0 3px #0b1633;background:#243c73;color:white;font:16px Fred;white-space:nowrap;touch-action:manipulation;pointer-events:auto}
+body .lobby button.playerAccess{padding:12px 22px;background:#ffda54;color:#17284d;font-size:20px}
+.roundline,.toyPad>div,.courseTop,.paintLine{flex-wrap:wrap}
+body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess{font-size:14px;padding:6px 9px}
+.playerMenu{width:min(450px,94vw);padding:0;max-height:85dvh;border:3px solid #142545;border-radius:25px;color:#15284a;background:#fffdf8;box-shadow:0 7px #111e40;overscroll-behavior:contain}
+.playerMenu::backdrop{background:#061230bb}
+.playerMenu section{padding:0 18px 20px;text-align:center}
+.playerMenuTitle{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fffdf8;padding:14px 0;border-bottom:1px solid #cad6ec;z-index:1}
+.playerMenu h2,.playerMenu h3{font:clamp(21px,5vw,28px) Fred;overflow-wrap:anywhere;text-align:left;color:#15284a;text-shadow:none;margin:0}
+.playerMenu h3{margin-top:16px}
+.playerMenu p{text-align:left;font:800 16px/1.4 Nun;overflow-wrap:anywhere}
+.playerMenu button{height:auto;min-height:43px;white-space:normal;font-size:16px;padding:8px 13px}
+.menuPlayers{display:grid;gap:10px;margin:14px 0 20px}
+.menuPlayers button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;text-align:left;color:#142545;background:#f0f6ff;border:1px solid #bdcbe7;box-shadow:0 3px #cad5eb;width:100%;gap:10px}
+.menuPlayers .face{width:44px;height:44px}
+.menuPlayers span{overflow-wrap:anywhere;font:19px Fred}
+.menuPlayers small{display:block;font:900 13px Nun;color:#435a81}
+.menuPlayers b{color:#254da0}
+.presenter .bar{height:auto;min-height:68px;padding-block:8px;flex-wrap:wrap}

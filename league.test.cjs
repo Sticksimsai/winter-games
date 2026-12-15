@@ -102,6 +102,42 @@ assert.equal(g.players[3].form.length,0)
 assert.equal((await call('undo',host,{match:g.history[0].id})).g.players[0].score,0)
 await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
 const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(await call('read')).g.epoch}
+{
+ const snapshot=structuredClone(row)
+ const c=crypto.randomUUID()
+ await call('claim',c,{pid:'3'})
+ let test=(await call('start',host,{...settings,ids:['1','2','3']})).g
+ const opts={epoch:test.epoch,pid:'1'}
+ await call('buzz',a,opts);await call('buzz',b,opts)
+ assert.ok((await call('kick',b,opts)).error)
+ assert.ok((await call('kick',host,{...opts,epoch:-1})).error)
+ const kicked=(await call('kick',host,opts)).g
+ assert.deepEqual(kicked.session.ids,['2','3'])
+ assert.equal(kicked.winner,'2')
+ assert.equal((await call('read',a)).me,'')
+ assert.ok((await call('buzz',a,opts)).error)
+ assert.deepEqual(kicked.history,test.history)
+ assert.deepEqual(kicked.players.map(x=>x.score),test.players.map(x=>x.score))
+ assert.ok((await call('switch',b,{...opts,pid:'3'})).error)
+ assert.equal((await call('switch',b,opts)).me,'1')
+ assert.equal((await call('claim',a,{pid:'2'})).me,'2')
+ assert.equal((await call('leave',a,opts)).me,'')
+ assert.equal((await call('claim',a,{pid:'2'})).me,'2')
+ await call('close',host,opts)
+ test=(await call('start',host,{...settings,epoch:(await call('read')).g.epoch,kind:'cards',ids:['1','2','3']})).g
+ const cards=(await call('kick',host,{epoch:test.epoch,pid:'1'})).g
+ assert.deepEqual(cards.session.party.hands.map(h=>h.id),['2','3'])
+ assert.equal((await call('kick',host,{epoch:test.epoch,pid:'2'})).g.session,undefined)
+ await call('claim',a,{pid:'2'})
+ test=(await call('start',host,{...settings,epoch:(await call('read')).g.epoch,kind:'golf',ids:['2','3']})).g
+ const restarted=(await call('kick',host,{epoch:test.epoch,pid:'3'})).g
+ assert.equal(restarted.session.startAt,0)
+ assert.deepEqual(restarted.session.ids,['2'])
+ assert.equal(restarted.session.leg,1)
+ assert.ok(restarted.epoch>test.epoch)
+ row=snapshot
+ console.log('Host removal, handoff, queue promotion, hand filtering, restart and minimum player checks passed')
+}
 assert.ok((await call('start',a,settings)).error)
 const {epoch}=(await call('start',host,settings)).g
 const queue=await Promise.all([call('buzz',a,{epoch}),call('buzz',b,{epoch})])

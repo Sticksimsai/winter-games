@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {useEffect,useRef,type CSSProperties} from 'react'
 import {battle,tugGoal} from './arena'
 import {Confetti} from './festive'
@@ -43,7 +44,7 @@ function Puller({slot,number,reverse=false}:{slot:number,number:number,reverse?:
 export function ToyPad({g,self,n,tap,ended,online,seconds}:{seconds:number,g:Game,self:Player,n:number,tap:()=>void,ended:boolean,online:boolean}){
  const side=g.teams.findIndex(t=>t.includes(self.id))
  return <div className={'toyPad teamHue'+side}>
- <div><Puller slot={g.teams[side].indexOf(self.id)+side*3} number={g.session!.ids.indexOf(self.id)+1}/>{self.name} · {g.names![side]}</div>
+ <div><Puller slot={g.teams[side].indexOf(self.id)+side*3} number={g.session!.ids.indexOf(self.id)+1}/>{self.name} · {g.names![side]}<PlayerButton compact/></div>
  <strong>{ended?g.session!.party?.summary||'Time’s up!':!online?'Reconnecting…':'Tap to pull!'}</strong>
  <button aria-label="Pull rope" disabled={ended||!online} onPointerDown={e=>{if(e.button===0){e.preventDefault();tap()}}} onClick={e=>{if(!e.detail)tap()}}>
  PULL{n>0&&<i key={n}>+1</i>}</button>

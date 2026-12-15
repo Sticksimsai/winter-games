@@ -50,7 +50,14 @@ export function relay(){
  const players=s.ids.map((_,i)=>kart?kartStart(i):spawn(i))
  race={kart,track:tracks[s.track]??tracks[0],epoch:g.epoch,start:Date.now()+s.ends-data.now-s.duration*1000,duration:s.duration,t:0,players,controls:players.map(()=>({at:0,seq:0})),winner:-1,done:false,timer:setInterval(tick,1000/60)}
  }
- if(data.me&&s.ids.includes(data.me))race.controls[s.ids.indexOf(data.me)].key=key
+ race.controls.forEach((c,i)=>{
+ const id=s.ids[i]
+ if(c.key&&((c.key===key&&data.me!==id)||g.players&&!g.players.find(p=>p.id===id)?.key))race.controls[i]={at:0,seq:0}
+ if(data.me===id){
+ if(c.key!==key)race.controls[i]={key,at:0,seq:0}
+ else c.key=key
+ }
+ })
  if(s.stopped&&!race.done){tick();race.done=true;clearInterval(race.timer);viewers.forEach(send)}
  }
  function stream(req,res){

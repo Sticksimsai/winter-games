@@ -1,3 +1,4 @@
+import {PlayerButton} from './player-menu'
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {ToyPad,ToyTV} from './block-party'
 import {Crown,Flame,Zap} from 'lucide-react'
@@ -66,7 +67,7 @@ function Pad({g,self,ended,go,online,offset,mine}:Props&{mine:Run,self:Player}){
  if(s.kind!=='race')return <ToyPad seconds={Math.max(0,Math.ceil((s.ends-Date.now()-offset)/1000))} {...{g,self,n,tap,ended,online}}/>
  const message=!online?'Reconnecting…':ended?won?p.champions!.length>1?'Tied!':'You won!':'Race over':n===goal?'Finishing…':badge(n)
  return <div className="racePad" style={{'--heat':Math.min(1,rate/12)} as CSSProperties}>
- <div className="tapPlayer"><Face n={self.face}/>{self.name}</div>
+ <div className="tapPlayer"><Face n={self.face}/>{self.name}<PlayerButton compact/></div>
  <div className="padWatch"><Clock g={g} offset={offset}/><small>seconds</small></div>
  <div className="padCentre">
  <button type="button" className="tapTarget" aria-label={'Tap to race, '+n+' of '+goal} disabled={ended||!online||n===goal}
