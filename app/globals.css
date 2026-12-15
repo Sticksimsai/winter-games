@@ -750,6 +750,21 @@ dialog.briefing{position:fixed;inset:0;width:100%;height:100%;max-width:none;max
 .instructions div+div{margin-top:1em}
 .instructions b{background:#ffda4a;flex:none;border-radius:50%;width:1.5em;line-height:1.5;text-align:center;font-family:Fred}
 .instructions div:last-child b{background:#60ebce}
+.demo{border:3px solid #111c48;border-radius:clamp(14px,2.2vh,28px);box-shadow:0 4px #111c48;background:#16205a;overflow:hidden;margin-bottom:1em;line-height:0}
+.demoStage{display:block;width:100%;height:auto;max-height:34vh}
+.instructions div:not(.demo){border-radius:.7em;padding:.3em .45em;margin-inline:-.45em;transition:background .35s,opacity .35s;opacity:.55}
+.instructions div.on{background:#ffe9a3;opacity:1}
+.instructions div.on:last-child{background:#c9f7ea}
+.instructions div.demo+div+div{margin-top:.35em}
+@media(min-width:761px){
+ .stageCards:has(.demo){grid-template-columns:1.7fr 1fr}
+ .instructions:has(.demo){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:clamp(16px,1.6vw,34px);align-items:center}
+ .instructions:has(.demo) h2{grid-column:1/-1}
+ .instructions .demo{grid-row:2/4;margin:0;align-self:center}
+ .instructions:has(.demo) div:not(.demo){font-size:clamp(15px,min(1.4vw,2.4vh),32px);line-height:1.25;margin-inline:0;align-items:center}
+ .instructions div.demo+div+div{margin-top:.5em}
+ .introScene:has(.demo) h1{font-size:clamp(46px,min(9vw,10vh),132px)}
+}
 .lineup{background:linear-gradient(135deg,#24255fed,#151942ea);color:#fff}
 .lineup h2{color:#69f8d6}
 .cast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vh 1vw}
