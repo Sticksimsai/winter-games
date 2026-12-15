@@ -125,7 +125,7 @@ export async function POST(req:Request){
  if(!mine||g.session?.ids.includes(mine.id))return err('Wait for the host to finish the game')
  delete mine.key
  if(named&&drafted.includes(mine.id)){g.teams.forEach((team,i)=>g.teams[i]=team.filter(id=>id!==mine.id));g.mode=1;g.pick='';g.epoch++}
- }else if(['tap','aim','putt','vote','letter','sketch','hit','stand'].includes(act)){
+ }else if(['flip','box','walk','tag','light','report','ballot','tap','aim','putt','vote','letter','sketch','hit','stand'].includes(act)){
  if(!mine||!g.session?.party||!g.open||g.epoch!==b.epoch||!g.session.ids.includes(mine.id)||!playParty(g,mine.id,act,b))return err('That move is no longer available')
  }else if(act==='move'){
  const s=g.session,board=s?.board
@@ -157,9 +157,16 @@ export async function POST(req:Request){
  if(expired||!g.open||!p?.balls||g.epoch!==b.epoch||p.balls[p.golfer??0].id!==pid||p.balls[p.golfer??0].shots!==b.index||!passGolf(g))return err('Turn changed')
  break
  }
+ case 'speaker':{
+ const p=g.session?.party
+ if(!g.open||g.epoch!==b.epoch||!p?.alive||!['clues','vote'].includes(p.stage!)||p.step!==b.index||b.moves!==(p.speaker??0))return err('Turn changed')
+ p.speaker=((p.speaker??0)+1)%p.alive.length
+ break
+ }
  case 'phase':{
  const s=g.session
  if(!s?.party?.stage||!g.open||g.epoch!==b.epoch||b.index!==s.party.step)return err('Phase has changed')
+ if(s.party.hunt&&s.party.stage!=='meeting')return err('Report first')
  if(s.party.stage==='vote'&&!s.party.count)return err('Wait for a vote')
  resolve(g);break
  }
@@ -254,18 +261,19 @@ export async function POST(req:Request){
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
- if(!['buzz','text','choice','grid','dots','charades','draw','hang','cards','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(!['buzz','text','choice','snap','hunt','vault','dots','charades','draw','hang','cards','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(b.kind==='draw'&&b.duration>120)return err('Drawing rounds last up to 120 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
+ if(b.kind==='vault'&&(!named||g.teams.length!==2))return err('Choose two teams for Vault Rivals')
  if(b.kind==='bash'&&(!named||g.teams.length!==2))return err('Choose two teams for Tug of War')
  const sides=named?g.teams:b.ids.map(id=>[id])
- const minimum=b.kind==='mafia'?4:b.kind==='imposter'?3:['race','circuit'].includes(b.kind)?2:1
+ const minimum=b.kind==='hunt'?5:b.kind==='mafia'?4:b.kind==='imposter'?3:['race','circuit'].includes(b.kind)?2:1
  if(b.ids.length<minimum)return err('Select at least '+minimum+' players')
- if(named&&['mafia','imposter'].includes(b.kind))return err('Choose individual mode for hidden roles')
+ if(named&&['hunt','mafia','imposter'].includes(b.kind))return err('Choose individual mode for hidden roles')
  const mini=['grid','dots'].includes(b.kind)
  if(['charades','draw','cards'].includes(b.kind)&&b.ids.length<2)return err('Select at least two players')
  if(mini&&sides.length!==2)return err('Check the number of sides')

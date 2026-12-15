@@ -50,7 +50,7 @@ export default function Page(){
  return()=>clearInterval(id)
  },[g.finalUntil,g.award?.until])
  const fast=useRef(false)
- fast.current=!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades','race','bash','golf'].includes(g.session.kind)
+ fast.current=g.open&&g.session?.kind==='hunt'||!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades','race','bash','golf','hunt','snap','vault','mafia','imposter'].includes(g.session.kind)
  async function go(act:string,extra:Record<string,unknown>={}){
  const c=ctx.current,session=auth.current
  if(session.pending)return

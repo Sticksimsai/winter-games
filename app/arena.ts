@@ -1,8 +1,16 @@
 export type Run={id:string,n:number,chain:number,best:number,at:number}
 export type Ball={id:string,x:number,y:number,shots:number,path:number[][],until:number,sunk?:boolean}
+export const prizes=[0,1,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,75000,100000,250000,500000,1000000]
+export const lights=[0,5,10,33,43,66,71,76]
+export const stones=[12,13,15,17,19,20,26,28,35,41,48,50,56,57,59,61,63,64]
+export const distance=(a:number,b:number)=>Math.max(Math.abs(a%11-b%11),Math.abs(Math.floor(a/11)-Math.floor(b/11)))
 export type Arena={
+ speaker?:number,partner?:string,readyAt?:number,replay?:number[][],
+ snap?:{turn:number,score:number[],faces:Record<number,number>,up:number[],until:number,moves:number},
+ cases?:{side:number,kept:number[],opened:Record<number,number>,bank:(number|null)[],offer?:number,moves:number,last?:number},
+ hunt?:{pos:number[],lit:number[],fallen:number[],reported?:number},
  golfer?:number,lastShot?:number,aim?:number[],finishAt?:number,runs?:Run[],balls?:Ball[],course?:number,champions?:string[],summary?:string,
- stage?:'night'|'vote'|'clues'|'finished',step?:number,alive?:string[],count?:number,
+ stage?:'roam'|'meeting'|'night'|'vote'|'clues'|'finished',step?:number,alive?:string[],count?:number,
  role?:string,chosen?:string,roles?:Record<string,string>,out?:string,news?:string
 }
 export const goal=100

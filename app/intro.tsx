@@ -10,6 +10,9 @@ const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choic
 const rules={
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
+ snap:['Take turns flipping two cards on your phone. Look for matching sea friends.','Keep every pair and go again. A miss passes the turn. Most pairs wins!'],
+ vault:['Each team reserves one case. Take turns opening other cases. Agree who will tap for your team.','Bank an offer to lock your score or risk your reserved case. The higher prize wins.'],
+ hunt:['Tap nearby paths to move. Keepers light all eight lanterns. Two secret Shadows can tag nearby Keepers out.','Report a fallen friend nearby to replay movements and vote. Catch both Shadows before time runs out or they outnumber the Keepers.'],
  bash:['Face the other team and tap PULL on your phone to tug the rope.','Get the ribbon to your line with a 25-tap lead per player. If time runs out, the side ahead wins.'],
  race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
  golf:['One shot per turn. Tap the map to aim. Set power, check the dotted path and tap Putt.','Five strokes each. Fewest to sink wins, otherwise closest wins. A missed turn costs a stroke.'],

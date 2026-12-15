@@ -45,7 +45,7 @@ export function prepare(g:Room,s:Session,generated?:string){
  s.party=p
  deal(g,s)
  if(kind==='circuit'){s.track=v.track=((v.track??-1)+1)%4;return}
- if(p.runs||p.balls||kind==='mafia')return
+ if(p.snap||p.cases||p.hunt||p.runs||p.balls||kind==='mafia')return
  if(kind==='cards'){
  const deck=v.deck=shuffle(Math.ceil(ids.length/6))
  p.hands=ids.map(id=>{
@@ -74,7 +74,7 @@ export function prepare(g:Room,s:Session,generated?:string){
 }
 export function playParty(g:Room,id:string,act:string,b:{index:number,paper?:number,letter?:string,ink?:Stroke[]}){
  const s=g.session!,p=s.party!,v=g.vault!
- if(p.stage||p.runs||p.balls)return action(g,id,act,b)
+ if(p.snap||p.cases||p.stage||p.runs||p.balls)return action(g,id,act,b)
  if(act==='sketch'&&s.kind==='draw'&&id===p.lead){
  const ink=b.ink
  if(!Array.isArray(ink)||ink.length>140)return false
@@ -105,7 +105,7 @@ export function playParty(g:Room,id:string,act:string,b:{index:number,paper?:num
 export function visibleParty(s:Session,v:Vault|undefined,id:string,ended:boolean){
  if(!s.party)return
  const p={...s.party}
- view(p,v,id,ended)
+ view(p,v,id,ended,s.ids)
  if(s.kind==='hang'&&ended||p.revealed||id&&p.lead===id)p.secret=v?.word
  if(p.hands)p.hands=p.hands.map(h=>({...h,cards:ended||h.id===id?h.cards:h.cards.map(()=>-1)}))
  return p

@@ -536,7 +536,41 @@ const cards:Scene[]=[u=>{
   </>
  }]
 
-export const scenes:Record<PlayKind,Scene[]>={circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
+const snap:Scene[]=[false,true].map(pair=>u=><>
+ <T x={160} y={24} s={15} f={gold}>{pair?'Match two to play again':'Flip two cards'}</T>
+ {[0,1,2,3].map(i=>{
+ const x=28+68*i,t=i===0?.16:i===2?.51:2,open=u>t&& (pair||u<.83)
+ return <g key={i}>
+ <Btn x={x} y={43} w={58} h={71} c={open?cream:sky} label={open?'':'?'} s={25}/>
+ {open&&<Head x={x+29} y={78} s={1.4*pop(r(u,t,t+.1))} c={i===0||pair?gold:pink}/>}
+ <Tap x={x+29} y={85} p={r(u,t-.1,t+.13)}/></g>
+ })}
+ <T x={160} y={145} o={r(u,.61,.69)} s={16} f={mint}>{pair?'+1 pair!':'Next player'}</T>
+</>)
+const vault:Scene[]=[false,true].map(offer=>u=><>
+ <T x={160} y={25} s={16} f={gold}>{offer?'Bank the offer or keep playing?':'Each team keeps one case'}</T>
+ {[0,1,2,3].map(i=>{
+ const held=i===0&&u>.2||i===3&&u>.55
+ return <Btn key={i} x={28+i*68} y={48} w={58} h={42} c={held||offer&&i%3===0?gold:red} label={offer&&i===2?'£500':String(i+1)} s={16}/>
+ })}
+ {offer?<><Btn x={41} y={110} w={113} h={30} c={mint} label="Bank £60,000"/><Btn x={164} y={110} w={114} h={30} label="Keep playing"/><Tap x={95} y={126} p={r(u,.48,.85)}/></>:<>
+ <Head x={57} y={119} c={mint}/><Head x={261} y={119} c={pink}/><Tap x={57} y={72} p={r(u,.1,.35)}/><Tap x={261} y={72} p={r(u,.45,.7)}/></>}
+</>)
+const hunt:Scene[]=[false,true].map(review=>u=>{
+ const x=50+162*ez(r(review?1-u:u,.12,.64))
+ return <>
+ <T x={160} y={24} s={15} f={gold}>{review?'Replay the trail & vote':'Walk to a shrine and light it'}</T>
+ <rect x="22" y="38" width="276" height="81" rx="15" fill="#19555b"/>
+ <path d="M50 80H260" stroke={mint} strokeDasharray="4 4" strokeWidth="3"/>
+ <circle cx={252} cy={80} r={18} fill={x>200?gold:ink}/>
+ <Burst x={252} y={80} p={r(u,.59,.84)}/>
+ <Head x={x} y={80+Math.sin(u*36)*3} c={sky}/>
+ {review&&<Head x={150} y={53} c={red} mood={1}/>}
+ <T x={160} y={143} f={mint} s={14}>{review?'Who was nearby?':x>200?'1 / 8 lit':'Keepers vs two Shadows'}</T>
+ </>
+})
+
+export const scenes:Record<PlayKind,Scene[]>={hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 
 export function Stage({kind,t}:{kind:PlayKind,t:number}){
  const step=t<LEN?0:1,u=cl((t-step*LEN)/LEN)

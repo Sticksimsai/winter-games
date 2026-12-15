@@ -237,7 +237,7 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  try{
  const begin=(kind,rounds)=>call('start',host,{...settings,epoch:JSON.parse(row.data).epoch,kind,rounds,options:['a','b','c','d']})
  assert.ok((await begin('draw',11)).error)
- for(const kind of ['cards','draw','charades','grid','dots','choice','text','hang','buzz']){
+ for(const kind of ['cards','draw','charades','snap','dots','choice','text','hang','buzz']){
  const {g}=await begin(kind,2)
  const epoch=g.epoch
  assert.equal(g.session.startAt,0)
@@ -303,6 +303,39 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  row=JSON.parse(before)
  }
  console.log('Solo hole in one and multiplayer handoff passed')
+ }
+ {
+ const before=JSON.stringify(row)
+ let epoch=await start('snap',ids)
+ assert.ok((await call('flip',b,{epoch,index:0,moves:0})).error)
+ const deck=JSON.parse(row.data).vault.stash
+ let moves=0
+ for(let i=0;i<6;i++){
+ for(let index of [deck.indexOf(i),deck.lastIndexOf(i)]){
+ const r=await call('flip',a,{epoch,index,moves:moves++})
+ assert.ok(!r.error&&!r.g.vault)
+ assert.equal(Object.keys(r.g.session.party.snap.faces).length,moves)
+ }}
+ assert.deepEqual((await game()).session.party.champions,['1'])
+ row=JSON.parse(before)
+ epoch=await start('hunt',ids)
+ const roles=await Promise.all(keys.map(phone)),spy=roles.findIndex(x=>x.role==='Shadow')
+ assert.equal(roles.filter(x=>x.role==='Shadow').length,2)
+ assert.ok(!(await game()).session.party.role&&!roles.find(x=>x.role==='Keeper').partner)
+ const victim=roles.findIndex(x=>x.role==='Keeper')
+ assert.ok((await call('tag',keys[spy],{epoch,index:victim,moves:1})).error)
+ time+=8100
+ const near=(i,j)=>Math.max(Math.abs(i%11-j%11),Math.abs(Math.floor(i/11)-Math.floor(j/11)))
+ const pos=roles[spy].hunt.pos
+ if(near(pos[spy],pos[victim])>1)assert.ok((await call('walk',keys[spy],{epoch,index:38,moves:1})).g)
+ assert.ok((await call('tag',keys[spy],{epoch,index:victim,moves:1})).g)
+ const meeting=(await call('report',keys[spy],{epoch,index:victim,moves:1})).g.session.party
+ assert.ok(meeting.replay.length&&!meeting.roles)
+ for(const id of meeting.alive)await call('ballot',key(id),{epoch,index:0,pid:id===ids[spy]?meeting.alive.find(x=>x!==id):ids[spy],moves:2})
+ assert.equal((await game()).session.party.stage,'roam')
+ assert.ok(!(await game()).session.party.alive.includes(ids[spy]))
+ row=JSON.parse(before)
+ console.log('Snapfish and Lantern Watch passed')
  }
  for(const kind of ['race','golf','imposter','mafia','mafia']){
  const epoch=(await call('start',host,{...settings,ids,kind,rounds:1,epoch:(await game()).epoch})).g.epoch
@@ -419,16 +452,14 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  row=JSON.parse(prior)
  console.log('Circuit character choices and countdown lock passed')
 }
-const gridEpoch=await start('grid')
+assert.ok((await call('start',host,{...settings,kind:'grid',epoch:(await call('read')).g.epoch})).error)
+const gridEpoch=await start('dots')
 const play=(key,moves,index,epoch=gridEpoch)=>call('move',key,{moves,index,epoch})
 assert.ok((await play(b,0,0)).error)
 assert.ok((await play(a,0,0)).g)
 assert.ok((await play(b,0,1)).error)
 assert.ok((await play(b,1,0)).error)
-await play(b,1,3);await play(a,2,1);await play(b,3,4)
-const won=(await play(a,4,2)).g
-assert.deepEqual(won.session.board.winners,[0])
-assert.deepEqual(load('app/game.ts').winningLine(won.session.board.cells),[0,1,2])
+await call('stop',host,{epoch:gridEpoch})
 assert.ok((await call('award',a,{epoch:gridEpoch,round:1,pid:'1'})).error)
 const award={epoch:gridEpoch,round:1,pid:'1'}
 const paid=(await call('award',host,award)).g
@@ -535,6 +566,23 @@ assert.equal((await admin('configure',{names:[]})).mode,2)
  await admin('configure',{names:['Sea','Sun']})
  for(let i=0;i<6;i++)await admin('spin')
  const team=await admin('ready')
+ {
+ const before=JSON.stringify(row)
+ const epoch=await start('vault',team.teams.flat())
+ const player=side=>JSON.parse(row.data).players.find(p=>p.id===team.teams[side][0]).key
+ assert.ok((await call('box',player(1),{epoch,index:1,moves:0})).error)
+ for(let i=0;i<5;i++){
+ const r=await call('box',player(i%2),{epoch,index:i,moves:i})
+ assert.ok(!r.error&&!r.g.vault&&!(0 in r.g.session.party.cases.opened))
+ }
+ assert.ok((await call('box',player(0),{epoch,index:-1,moves:5})).g)
+ for(let i=5;i<8;i++)await call('box',player(1),{epoch,index:i,moves:i+1})
+ const result=await call('box',player(1),{epoch,index:-1,moves:9})
+ assert.equal(Object.keys(result.g.session.party.cases.opened).length,20)
+ assert.ok(!result.g.open)
+ row=JSON.parse(before)
+ console.log('Two independent Vault Rivals banks passed')
+ }
  const epoch=await start('bash',team.teams.flat())
  assert.ok(!(await call('tap',a,{epoch,index:2})).error)
  assert.ok((await call('tap',a,{epoch,index:1})).error)

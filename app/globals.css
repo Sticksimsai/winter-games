@@ -1212,3 +1212,93 @@ body:has(.dashRemote){overflow:hidden}
 @keyframes skyStep{to{transform:translate(4px,4px)}}
 @keyframes flareRing{0%{box-shadow:0 0 0 2px #ffad36;background:#ff602e}100%{box-shadow:0 0 0 30px #ff8e2500}}
 }
+
+/* The council table */
+.setup .kind button[data-game=hunt]:not([aria-pressed=true]){background:#c0fbe8;border-color:#27b893}
+.setup .kind button[data-game=snap]:not([aria-pressed=true]){background:#c6f4ff;border-color:#36bfec}
+.setup .kind button[data-game=vault]:not([aria-pressed=true]){background:#fff0b6;border-color:#e39935}
+.tableActions,.fishPoints,.prizeStrip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.55em}
+.arena .tableActions button{font-size:.88em;white-space:normal}
+.arena .activeSeat{background:#ffda61;color:#191631;box-shadow:0 0 0 3px #fff5bc,0 0 22px #ffbb3355}
+.undercover:has(.council){background:radial-gradient(ellipse at center,#72375c,#311943 66%,#170e30);padding:1vh 1vw;gap:.8vh}
+.midnight:has(.council){background:radial-gradient(ellipse,#274587,#0d1030)}
+.council{width:min(98%,140vh);height:clamp(320px,47vh,800px);position:relative;isolation:isolate}
+.felt{position:absolute;inset:12% 8%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#246058,#103638);box-shadow:inset 0 0 0 4px #ffdd8e,inset 0 0 0 13px #692f29,inset 0 0 0 17px #bd7248,inset 0 0 40px 15px #040924,0 15px #231022,0 23px 23px #100824;overflow:hidden}
+.midnight .felt{background:radial-gradient(#434782,#191942)}
+.felt:before{content:'';position:absolute;inset:12%;border:2px dashed #ffe9a444;border-radius:50%}
+.felt>div{font-size:6vh;animation:seatIn .42s both}
+.felt .face{height:8vh;width:8vh;display:block}
+.felt strong,.felt small{max-width:61%;overflow-wrap:anywhere}
+.felt strong{color:#ffdd70;font-size:1.25em}
+.seat{position:absolute;translate:-50% -50%;width:16%;display:grid;justify-items:center;font-size:clamp(14px,2.1vh,36px);animation:seatIn .4s backwards}
+.seat .face{width:clamp(44px,8vh,140px);height:clamp(44px,8vh,140px);padding:3px;background:#443479;border-radius:50%;box-shadow:0 0 0 3px #d89961,0 -7px #732d49,0 6px 10px #03041c;transition:scale .35s}
+.seat b,.seat small,.walker b{background:#10142f;padding:.15em .5em;border-radius:1em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.seat small{color:#ffdf7f}
+.seat small:empty{display:none}
+.seat.speaking{z-index:2}
+.speaking .face{scale:1.18;box-shadow:0 0 0 4px #ffe89d,0 0 33px 9px #ffbe35;animation:seatFloat 1.6s ease-in-out infinite}
+.speaking b{background:#ffdb69;color:#2b1429}
+.seat.departed{filter:grayscale(1);opacity:.58}
+.crowded .seat{width:11%;font-size:clamp(11px,1.75vh,29px)}
+.crowded .seat .face{width:6.2vh;height:6.2vh}
+.arena .secretPass{background:linear-gradient(120deg,#32204f,#110f34);color:white;border:2px dashed #fad87e;animation:seatIn .26s both;white-space:normal;overflow-wrap:anywhere}
+.arena .secretPass[aria-pressed=true]{border-style:solid;background:#1a4256}
+@keyframes seatIn{from{transform:translateY(-15px) scale(.65);opacity:0}75%{transform:scale(1.06)}}
+@keyframes seatFloat{50%{transform:translateY(-5px)}}
+/* Tide pool */
+.reef,.bank,.valley{border-radius:22px;overflow:hidden;padding:1.5vh 2%;background:radial-gradient(ellipse at top,#0b859d,#0d345d 72%);gap:1.35vh;grid-template-columns:minmax(0,1fr)}
+.shoal,.strongroom,.bankScores{display:grid;width:min(100%,92vh);grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,1.25vh,20px)}
+.arena .shoal button,.arena .strongroom button{opacity:1;min-width:0;min-height:0;aspect-ratio:1.6;width:100%;height:auto;padding:0;border:3px solid #a5faff;display:grid;place-content:center;font-size:clamp(32px,7vh,120px);color:#ceffff;background:repeating-radial-gradient(circle at 50% 120%,#0085bd 0 12px,#149fd1 13px 16px);box-shadow:0 5px #051c42,inset 0 4px #ffffff45;transition:background .25s,scale .18s}
+.arena .shoal button:enabled:active,.arena .strongroom button:enabled:active{scale:.92}
+.shoal button span,.opened span{animation:flipCatch .44s both}
+.arena .shoal .matched{background:#85ffcb;border-color:white}
+.arena .shoal .seen{background:#fff6c9;border-color:#ffda57}
+.fishPoints b{display:flex;align-items:center;font-size:.8em;padding:.12em .55em;gap:.3em;background:#102555;border-radius:2em}
+.fishPoints .face{height:1.7em;width:1.7em}
+@keyframes flipCatch{from{transform:perspective(300px) rotateY(100deg)}70%{transform:scale(1.13)}}
+/* Vault stage */
+.bank{background:repeating-conic-gradient(from 0deg at 50% 100%,#ffffff05 0deg 10deg,transparent 10deg 20deg),radial-gradient(ellipse at bottom,#653f9f,#101337 80%)}
+.bankScores{grid-template-columns:repeat(2,minmax(0,1fr));width:min(98%,110vh)}
+.bankScores div{padding:.28em;border-radius:15px;background:#2f3775;overflow-wrap:anywhere}
+.bankScores small{display:block;font:900 .72em Nun}
+.strongroom{width:min(100%,110vh);grid-template-columns:repeat(5,minmax(0,1fr));gap:1.55vh .55em}
+.arena .strongroom button{position:relative;aspect-ratio:2.2;border-color:#ffbc6c;background:linear-gradient(#ff6562,#bf133d 35%,#6f1333 36% 42%,#d8244c 43%,#a61132);font-size:clamp(20px,3.8vh,60px);color:white;text-shadow:0 2px 2px #510325;box-shadow:0 5px #4a1426,inset 0 3px #ff9494}
+.strongroom button:not(.opened):before{content:'';position:absolute;bottom:100%;left:34%;width:32%;height:10%;border:3px solid #fbc275;border-bottom:0;border-radius:8px 8px 0 0}
+.strongroom span{background:#281325;border-radius:.29em;padding:.05em .35em}
+.arena .strongroom .opened{background:#12122f;box-shadow:inset 0 5px #090a1d;border-color:#8f82c6;color:#ffdf80;font-size:clamp(14px,2.45vh,46px)}
+.strongroom button small{font-size:55%;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.arena .strongroom .reserved{background:#ab6822;border-color:#ffdd74}
+.prizeStrip{font:900 .65em Nun;max-width:108vh;gap:.28em .7em;color:#ffda84}
+.prizeStrip .gone{color:#afa9c5;text-decoration:line-through}
+/* Lantern valley */
+.valley{background:radial-gradient(#254472,#09182d)}
+.forest{display:grid;position:relative;isolation:isolate;width:min(100%,84vh);border:4px solid #659ba7;border-radius:16px;box-shadow:0 6px #132439,0 8px 22px #03091c88;container-type:inline-size;background:#174340}
+.arena .forest button{margin:0;padding:0;min-width:0;min-height:0;width:100%;height:100%;border-radius:9%;opacity:1;box-shadow:inset 0 1px 2px #86ffe420;background:#23605e;border:1px solid #17444e;color:white;font-size:4.8cqw;line-height:1;touch-action:manipulation}
+.arena .forest button:nth-child(even){background:#235653}
+.arena .forest .pine{background:#103439;box-shadow:inset 0 -6px #132e37}
+.arena .forest .path{background:#328a75;border:2px solid #91f4d3}
+.arena .forest .lit{background:radial-gradient(#fcba41,#366862);box-shadow:0 0 20px #ffbd4d99}
+.walker{position:absolute;translate:-50% -50%;display:grid;justify-items:center;pointer-events:none;transition:top .28s,left .28s;font:900 1.6cqw Nun}
+.walker .face{width:70%;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #cbf8ff,0 5px 8px #07112180;animation:seatFloat 2.3s ease-in-out infinite}
+.walker.mine b{background:#ffe377;color:#18183b}
+.walker.mine .face{box-shadow:0 0 0 3px #ffe377}
+.walker.fallen{filter:grayscale(1);rotate:-20deg}
+.walker.fallen:after{content:'!';position:absolute;top:0;right:0;background:#ce2249;border-radius:50%;padding:0 .45em}
+.closeMap .walker{font-size:3.55cqw}
+.arena .closeMap button{font-size:9cqw}
+.controller .arena .shoal button{aspect-ratio:.8;font-size:9vw}
+.controller .arena .strongroom{gap:12px 6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.controller .arena .strongroom button{aspect-ratio:1.23;font-size:5vw;border-radius:9px;border-width:2px}
+.controller .arena .strongroom button.opened{font-size:2.8vw}
+.controller .arena .strongroom span{padding:.1em}
+.controller .forest:not(.closeMap) .walker b{display:none}
+.controller .arena .phaseHead{font-size:1.1em}
+@media(prefers-reduced-motion:reduce){.arena *{animation:none!important;transition:none!important}}
+.bank{position:relative}
+.caseShow{position:absolute;pointer-events:none;z-index:5;top:48%;left:50%;translate:-50% -50%;background:linear-gradient(#ac204a,#560f37);padding:.6em 1.35em;box-shadow:0 .35em #450d22,0 0 0 100vmax #11062599;border:4px solid #ffdd8f;border-radius:.6em;font-size:4vh;animation:seatIn .35s both}
+.caseShow strong{display:block;font-size:1.6em;color:#ffed9b}
+.fullHall .seat{width:9%}
+.fullHall .seat .face{height:4.6vh;width:4.6vh}
+.forest{grid-auto-rows:minmax(0,1fr)}
+.arena .forest button:disabled,.arena .shoal button:disabled,.arena .strongroom button:disabled{opacity:1}
+@media(max-width:700px){.council .seat{font-size:11px}.seat .face{width:38px;height:38px}.felt{font-size:16px}.felt .face{height:50px;width:50px}}
