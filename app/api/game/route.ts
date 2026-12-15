@@ -61,6 +61,20 @@ export async function POST(req:Request){
  added=true
  }
  }
+ const additions=(env as unknown as {AMIN_PLAYERS_14_16?:string}).AMIN_PLAYERS_14_16?.split(',').map(n=>n.trim())
+ if(additions?.length===3&&additions.every(Boolean)&&g.rosterVersion===13){
+ // Keep the original ID, phone pairing and score history when someone was added manually.
+ const matches=additions.map((name,i)=>g.players.find(x=>x.id==='family-'+(13+i)||x.name.trim().toLowerCase()===name.toLowerCase()))
+ if(g.players.length+matches.filter(x=>!x).length<=24){
+ additions.forEach((name,i)=>{
+ const face=48013+i,existing=matches[i]
+ if(existing){existing.face=face;existing.name=name}
+ else g.players.push({id:'family-'+(13+i),name,face,score:0,form:[]})
+ })
+ g.rosterVersion=16
+ added=true
+ }
+ }
  if(g.finale&&(!g.finalUntil||g.finalUntil<=Date.now())){g.finale=false;delete g.finalUntil}
  // A briefing has no deadline until the host starts the countdown.
  const pending=g.session
