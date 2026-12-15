@@ -352,6 +352,22 @@ console.log('Secret roles, sketch permissions, buzzers, Hangman and private card
  }finally{Date.now=now;row=JSON.parse(saved)}
  console.log('Five phones, simultaneous taps and putts, role privacy, ballots and day/night resolution passed')
 }
+{
+ const prior=JSON.stringify(row)
+ const current=await call('read')
+ const round=(await call('start',host,{...settings,kind:'circuit',epoch:current.g.epoch,rounds:2})).g
+ const epoch=round.epoch
+ assert.ok((await call('costume',a,{epoch,index:9})).error)
+ assert.ok((await call('costume',host,{epoch,index:0})).error)
+ await call('costume',a,{epoch,index:7})
+ await call('costume',b,{epoch,index:3})
+ const ready=(await call('countdown',host,{epoch})).g
+ assert.deepEqual(ready.session.skins,{'1':7,'2':3})
+ assert.ok((await call('costume',b,{epoch,index:4})).error)
+ assert.ok((await call('award',a,{epoch,pid:'1',round:1})).error)
+ row=JSON.parse(prior)
+ console.log('Circuit character choices and countdown lock passed')
+}
 const gridEpoch=await start('grid')
 const play=(key,moves,index,epoch=gridEpoch)=>call('move',key,{moves,index,epoch})
 assert.ok((await play(b,0,0)).error)
@@ -514,7 +530,7 @@ async function sessionRegression(){
  const upstream=await api.POST(new Request(url,{...init,headers:{'Content-Type':'application/json'}}))
  return new Response(await upstream.text(),{status:upstream.status})
  }
- new Function('createServer','fetch',source)(fn=>{handle=fn;return {listen(){}}},transport)
+ new Function('createServer','fetch','relay',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay)
  async function request(body,session=''){
  const req=Readable.from([JSON.stringify({key:host,adminView:true,...body})])
  Object.assign(req,{url:'/api/game',method:'POST',headers:{cookie:session,'content-type':'application/json'}})

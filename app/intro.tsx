@@ -1,3 +1,5 @@
+import {Outfits} from './circuit-ui'
+import {runners} from './course'
 import {useEffect,useRef,useState} from 'react'
 import {Users,Timer,Play,Star,Flag} from 'lucide-react'
 import {Face} from './art'
@@ -5,6 +7,8 @@ import {Game,Player,arcade,partyNames} from './game'
 
 const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
+ circuit:['Choose a racer on your phone. Watch the TV and steer right, up, left, up and right to the flag.','Jump over pink hurdles and moving bumpers. Ride the yellow arrows for a speed boost. First across wins.'],
+
  race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
  golf:['Touch the course to aim your numbered ball. Adjust the power, then tap Putt.','Everyone plays at once. Bounce off the rails and reach the cup first. Closest wins on time.'],
  imposter:['Check your phone privately. Everyone gets the same word except one Imposter.','Give one related clue each. Vote for the Imposter. If the vote ties, the Imposter escapes.'],
@@ -75,18 +79,18 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
  <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per round</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
- <div className="stageCards">
+ {s.kind==='circuit'&&self&&ids.includes(self.id)?<Outfits chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
  {[one,two].map((line,i)=><div key={i}><b>{i+1}</b><span>{line}</span></div>)}</section>
  <section className="lineup"><h2>{teams?'Teams':'Playing this round'}</h2>
  <div className={'cast'+(ids.length>12?' many':'')}>
  {people.map((p,i)=>{
  const side=teams?g.teams.findIndex(t=>t.includes(p.id)):i
- const label=[teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
+ const label=[s.kind==='circuit'?runners[s.skins?.[p.id]??i%8]:'',teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
  return <div key={p.id} style={{animationDelay:Math.min(i*65,900)+'ms'}}><Face n={p.face}/><span>{p.name}{self?.id===p.id?' (you)':''}{label&&<small>{label}</small>}</span></div>
  })}
  </div></section>
- </div>
+ </div>}
  {host?<form className="stageControls" onSubmit={async e=>{
  e.preventDefault()
  if(busy)return

@@ -44,6 +44,7 @@ export function prepare(g:Room,s:Session,generated?:string){
  const p:Party={}
  s.party=p
  deal(g,s)
+ if(kind==='circuit')return
  if(p.runs||p.balls||kind==='mafia')return
  if(kind==='cards'){
  const deck=v.deck=shuffle(Math.ceil(ids.length/6))

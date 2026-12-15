@@ -1,3 +1,4 @@
+import {Circuit} from './circuit-ui'
 import {Drawing} from './drawing'
 import {Race} from './tap-race'
 import {Golf,Hidden} from './arena-ui'
@@ -10,8 +11,8 @@ import {Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Key
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
-type Props={listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
-const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
+type Props={audioToggle?:()=>void,audible?:boolean,tone?:(n:number)=>void,listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
+const kinds=[['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['grid',arcade.grid,Grid3x3],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [easy,simple]=useState(true)
@@ -21,7 +22,7 @@ function Setup({g,go,online}:Props){
  const mini=kind in arcade,count=g.names?.length||ids.length
  const hidden=kind==='mafia'||kind==='imposter',minimum=kind==='mafia'?4:kind==='imposter'?3:2
  const party=kind in partyNames,invalid=mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
- const hints={race:'First to 100 taps wins. Watch the streaks on TV!',golf:'Aim on your phone. Race to the cup across three rotating courses.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
+ const hints={circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'First to 100 taps wins. Watch the streaks on TV!',golf:'Aim on your phone. Race to the cup across three rotating courses.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
  return <form className="setup"  onSubmit={e=>{
  e.preventDefault()
@@ -80,6 +81,7 @@ export function Play(props:Props){
  const ended=!!s.stopped||!seconds||!g.open
  const buzz=usesBuzz(s.kind),lead=s.party?.lead===self?.id&&!!self
  const partyProps={g,self,host,ended,go,offset:props.offset}
+ if(s.kind==='circuit')return <Circuit {...partyProps} audioToggle={props.audioToggle} audible={props.audible} seconds={seconds} tone={props.tone}/>
  if(s.kind==='draw')return <Drawing {...partyProps} online={online} seconds={seconds} listen={props.listen}/>
  if(self&&s.kind==='race')return <Race {...partyProps} online={online}/>
  const place=self?s.submitted.indexOf(self.id)+1:0
