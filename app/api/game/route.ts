@@ -239,7 +239,7 @@ export async function POST(req:Request){
  g.round=last.round;g.history.pop();reset();break
  }
  case 'finale':
- if(g.session||!g.history.length)return err('Finish and score a round first')
+ if(g.session||!g.history.length&&!ps.some(x=>x.openingPoints))return err('Finish and score a round first')
  delete g.buzzNumber;delete g.names;clear();g.mode=0;reset();g.finale=true;g.finalUntil=Date.now()+15000;break
  case 'resume':g.finale=false;break
  case 'mode':
@@ -300,7 +300,7 @@ export async function POST(req:Request){
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
- case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>x.score=0);g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;g.mode=0;clear();reset();break
+ case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>{x.score=0;delete x.openingPoints});g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;g.mode=0;clear();reset();break
  case 'clear':case 'spin':{
  if(!named||g.mode!==1||g.session||g.spin!==b.spin||g.epoch!==b.epoch)return err('Draw already updated')
  if(act==='clear'){clear();reset();break}

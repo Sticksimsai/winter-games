@@ -10,11 +10,11 @@ export function League({players,admin,edit,tv}:{tv:boolean,players:Player[],admi
  <tbody>{players.slice(start,tv?start+6:undefined).map(p=>{
  const rank=players.findIndex(x=>x.score===p.score)+1
  return <tr key={p.id} data-player={p.id} className={p.score?'place'+rank:''}>
- <td><b>{p.form.length?rank:"–"}</b></td><td><button disabled={!admin} onClick={()=>edit(p)} className="athlete"><Face n={p.face}/><span>{p.name}</span>{p.key&&<Smartphone/>}{rank===1&&p.score>0&&<Crown fill="#ffd038"/>}</button></td>
- <td>{p.form.length}</td>{['W','D','L'].map(v=><td key={v}>{p.form.filter(x=>x===v).length}</td>)}
+ <td><b>{p.form.length||p.score?rank:"–"}</b></td><td><button disabled={!admin} onClick={()=>edit(p)} className="athlete"><Face n={p.face}/><span>{p.name}</span>{p.key&&<Smartphone/>}{rank===1&&p.score>0&&<Crown fill="#ffd038"/>}</button></td>
+ <td>{p.openingPoints!==undefined&&!p.form.length?'–':p.form.length}</td>{['W','D','L'].map(v=><td key={v}>{p.openingPoints!==undefined&&!p.form.length?'–':p.form.filter(x=>x===v).length}</td>)}
  <td className="form"><div>{Array.from({length:5},(_,i)=>{const x=p.form.slice(-5)[i];return <i key={i} className={x||'blank'}>{x||'·'}</i>})}</div></td><td><strong key={p.score}>{p.score}</strong></td></tr>})}</tbody></table>
  {!players.length&&<div className="empty">Scan the QR code to join the league.</div>}
- <div className="legend">{pages>1&&<b>{page%pages+1} / {pages}</b>}<span><i className="W">W</i>Win · 3 pts</span><span><i className="D">D</i>Draw · 1 pt</span><span><i className="L">L</i>Loss · 0 pts</span></div></div>
+ <div className="legend">{players.some(p=>p.openingPoints!==undefined)&&<span>Points include restored totals. Match stats start from recovery.</span>}{pages>1&&<b>{page%pages+1} / {pages}</b>}<span><i className="W">W</i>Win · 3 pts</span><span><i className="D">D</i>Draw · 1 pt</span><span><i className="L">L</i>Loss · 0 pts</span></div></div>
 }
 export function Results({game,save}:{game:Game,save:(act:string,data:Record<string,unknown>)=>void}){
  const [round]=useState(game.round),[results,set]=useState<Record<string,Outcome>>({})
@@ -38,7 +38,7 @@ export function LiveTally({players,round}:{players:Player[],round:number}){
  <ol aria-live="polite">{players.slice(0,limit).map(p=>{
  const rank=players.findIndex(x=>x.score===p.score)+1
  return <li key={p.id} data-player={p.id} className={rank===1&&p.score>0?'leading':''}>
- <b>{p.form.length?rank:'–'}</b><Face n={p.face}/><strong>{p.name}</strong><span key={p.score}>{p.score}</span>
+ <b>{p.form.length||p.score?rank:'–'}</b><Face n={p.face}/><strong>{p.name}</strong><span key={p.score}>{p.score}</span>
  </li>
  })}</ol>
  {!players.length&&<p>Waiting for players</p>}

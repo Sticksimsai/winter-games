@@ -1,6 +1,19 @@
 const fs=require('fs'), ts=require('typescript'),assert=require('assert')
 function load(file,modules){let out={};new Function('exports','require',ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(out,x=>modules[x]);return out}
 let row
+{
+ const {initial,standings}=load('app/game.ts')
+ const g=structuredClone(initial)
+ const p=g.players[0]
+ p.openingPoints=17
+ g.history.push({results:{[p.id]:'W'}})
+ standings(g);standings(g)
+ assert.equal(p.score,20)
+ assert.deepEqual(p.form,['W'])
+ g.history.pop();standings(g)
+ assert.equal(p.score,17)
+ assert.deepEqual(p.form,[])
+}
 const db={insert:()=>({values:x=>({onConflictDoNothing(){row??=x}})}),select:()=>({from:()=>({where:()=>row?[{...row}]:[]})}),update:()=>({set:x=>({where:([id,rev])=>{if(row.rev!==rev)return {meta:{changes:0}}; Object.assign(row,x);return {meta:{changes:1}}}})})}
 const {signature}=load('app/sound.ts',{react:{}})
 const sounds=Array.from({length:24},(_,i)=>signature(i))
