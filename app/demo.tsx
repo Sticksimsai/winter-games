@@ -571,7 +571,8 @@ const hunt:Scene[]=[false,true].map(review=>u=>{
 })
 
 const kart:Scene[]=[false,true].map(power=>u=><>
- <path d="M0 15h320v143H0" fill="#73dcff"/><path d="M0 53H320V158H0" fill="#91d640"/>
+ <path d="M0 15h320v143H0" fill="#171433"/><path d="M0 53H320V158H0" fill="#313059"/>
+ {[-1,1].map(i=><g key={i} transform={'translate(160 0) scale('+i+' 1)'}><path d="M25 53L160 80M25 49L160 23" stroke="#ff4285" strokeWidth="5"/><path d="M28 55L160 144" stroke="#45faff" strokeWidth="7"/></g>)}
  <path d="M132 53H188L320 158H0Z" fill="#555878"/>
  {[0,1,2,3,4].map(i=>{
  const t=(i/5+u*2)%1
@@ -583,7 +584,7 @@ const kart:Scene[]=[false,true].map(power=>u=><>
  {[-1,1].map(j=><g key={j}><rect x={j*24-6} y={3} width="12" height="16" rx="4" fill={ink}/>
  {power&&u>.36&&<path d={'M'+j*14+' 14l5 0 -2 22 -7 -22'} fill={gold}/>}</g>)}
  </g>
- <Btn x={58} y={20} w={204} h={24} label={power?'Ride arrows · Tap boost':'Steer left & right · 2 laps'}/>
+ <Btn x={58} y={20} w={204} h={24} label={power?'Tap boost · 7s recharge':'Steer left & right · 3 laps'}/>
  {power&&<Burst x={160} y={100} p={r(u,.33,.8)}/>}
 </>)
 

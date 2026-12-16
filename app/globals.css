@@ -1487,3 +1487,47 @@ body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess
 .menuPlayers small{display:block;font:900 13px Nun;color:#435a81}
 .menuPlayers b{color:#254da0}
 .presenter .bar{height:auto;min-height:68px;padding-block:8px;flex-wrap:wrap}
+
+/* Indoor Grand Prix */
+.rally{background:#18142f}
+.rally.atlas{background:radial-gradient(ellipse at 65% 45%,#392967,#0b102a)}
+.rally .kartMap{pointer-events:none;filter:drop-shadow(0 3px 5px #07051fbc)}
+.rally .guideButton span{padding:0;border:0;box-shadow:none;background:transparent}
+.rally .guideButton svg{width:20px;height:20px}
+.rally .guideButton{flex:none}
+.rally .raceBar{align-items:center}
+.rally .skyGuide,.briefing .skyGuide{font:800 16px/1.4 Nun;text-align:left;touch-action:pan-y;overflow:auto}
+.skyGuide a{color:#8fefff}
+.skyGuide div{grid-template-columns:1.5em 3.4em minmax(0,1fr)}
+.prixStart{background:repeating-linear-gradient(115deg,#ffffff04 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% 50%,#4633a4,#0d1027 75%);gap:3vh;overflow:hidden}
+.prixStart b{font-size:clamp(18px,4.3vh,44px)}
+.prixStart strong{background:none;box-shadow:none;border:none;color:#fff;transform:skewX(-8deg);text-shadow:0 .04em #eb3462,0 .08em #731464,0 .1em .15em #080523;font-size:min(29vh,36vw);height:1.2em}
+.gridLights{display:flex;gap:3vmin;padding:2vmin 4vmin;border:2px solid #60568a;background:#090821;box-shadow:inset 0 4px #ffffff17,0 9px #080418;border-radius:5vmin}
+.gridLights i{width:11vmin;height:11vmin;border-radius:100%;background:#291934;border:.8vmin solid #151227;box-shadow:inset 0 .5vmin 2vmin #000}
+.gridLights .lit,.gridLights .green{color:#ff164e;background:radial-gradient(circle at 37% 29%,#fff 0%,currentColor 36%,#8e0b3c);box-shadow:0 0 4vmin currentColor}
+.gridLights .green{color:#13f79b;background:currentColor}
+.rally .raceNotice{pointer-events:none;font-size:clamp(22px,5vh,64px);white-space:nowrap;z-index:2}
+.pilot .raceBar{flex-wrap:nowrap;left:max(2vw,env(safe-area-inset-left));right:max(2vw,env(safe-area-inset-right));gap:5px}
+.pilot .raceBar strong{min-width:0;max-width:36%;display:block;text-overflow:ellipsis;overflow:hidden}
+.pilot .raceBar strong svg,.pilot .guideButton span{display:none}
+.pilot .raceBar button.guideButton{height:40px;width:40px;padding:0;justify-content:center}
+.pilot .telemetry{top:calc(max(2vh,env(safe-area-inset-top)) + 46px);left:max(2vw,env(safe-area-inset-left));transform:none;max-width:96%;gap:.55em;font-size:clamp(12px,2.8vh,16px);pointer-events:none}
+.pilot .kartMap{top:calc(max(2vh,env(safe-area-inset-top)) + 47px);width:min(27vw,31vh)}
+.pilot .raceNotice{top:30%}
+.pilot .kartRemote .padsArea{left:max(5vw,env(safe-area-inset-left));right:max(5vw,env(safe-area-inset-right));width:auto;bottom:max(6dvh,env(safe-area-inset-bottom));pointer-events:none}
+.pilot .kartRemote .dashStick,.pilot .kartRemote .turbo{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:1;position:relative;flex:none}
+.pilot .kartRemote .dashStick{width:clamp(108px,min(40vw,42dvh),212px);background:radial-gradient(circle,#10142ccb 0 47%,#63f1ff85 48% 49%,#161633cf 50% 68%,#70edff 69%);box-shadow:0 6px 20px #02092780,inset 0 0 15px #2bcffe9c}
+.kartRemote .dashStick i{background:radial-gradient(circle at 43% 30%,#8c94ba,#343852 54%,#13152a);box-shadow:inset 0 0 0 3px #a1f4ff99,0 6px 8px #0008}
+.kartRemote .dashStick:before,.kartRemote .dashStick:after{position:absolute;font:900 24px Nun;color:#e9fbff;top:50%;transform:translateY(-50%);pointer-events:none}
+.kartRemote .dashStick:before{content:'‹';left:6%}
+.kartRemote .dashStick:after{content:'›';right:6%}
+.kartRemote .dashStick b{position:absolute;bottom:7%;font:900 10px Nun;letter-spacing:.08em;color:white}
+.pilot .kartRemote .turbo{width:clamp(90px,min(30vw,31dvh),155px);line-height:1;gap:2px}
+.pilot .kartRemote .turbo:disabled{background:radial-gradient(closest-side,#18214b 89%,transparent 91%),conic-gradient(#75fff5 var(--charge),#626383 0);box-shadow:0 5px 0 #151930;color:#e0f5ff}
+.pilot .kartRemote .turbo:active:not(:disabled){transform:scale(.91);filter:brightness(1.28)}
+@media(orientation:portrait){
+ .pilot .kartMap{top:calc(max(2vh,env(safe-area-inset-top)) + 90px);width:36vw}
+ .pilot .telemetry{left:50%;transform:translateX(-50%)}
+ .pilot .raceNotice{font-size:6vw}
+}
+@media(max-width:780px){.broadcast .guideButton span{display:none}}

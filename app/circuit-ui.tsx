@@ -48,27 +48,33 @@ export function Outfits({chosen,choose,kart}:{kart?:boolean,chosen:number,choose
  const [busy,set]=useState(false)
  return <div className="costumes"><strong>Choose your racer</strong><div>{runners.map((name,n)=>
  <button key={name} disabled={busy} aria-pressed={chosen===n} onClick={async()=>{set(true);try{await choose(n)}finally{set(false)}}}><Icon n={n}/>{name}</button>)}</div>
- <small>{kart?'Auto-drive · Left/right to steer · Pull back to brake · Tap Boost':'Watch the TV. Steer with your thumb and tap Jump with the other hand.'}</small></div>
+ <small>{kart?'Auto-drive · Left/right to steer · Pull down to brake · Boost every 7s':'Watch the TV. Steer with your thumb and tap Jump with the other hand.'}</small></div>
 }
-export function CourseGuide(){
+export function CourseGuide({kart=false,racing=false}:{kart?:boolean,racing?:boolean}){
  const [open,show]=useState(false)
- return <><button type="button" className="yellow" onClick={()=>show(true)}><HelpCircle/>How to play</button>{open&&<RaceHelp ready close={()=>show(false)}/>}</>
+ return <><button type="button" className="yellow guideButton" aria-label="How to play" onClick={()=>show(true)}><HelpCircle/><span>How to play</span></button>{open&&<RaceHelp kart={kart} ready={!racing} close={()=>show(false)}/>}</>
 }
-function RaceHelp({close,ready=false}:{close:()=>void,ready?:boolean}){
+function RaceHelp({close,ready=false,kart=false}:{close:()=>void,ready?:boolean,kart?:boolean}){
  const box=useRef<HTMLDialogElement>(null)
  useEffect(()=>{const el=box.current!;el.showModal();return()=>el.close()},[])
  return <dialog className="skyGuide" ref={box} onCancel={close} aria-label="How to play">
  <button aria-label="Close guide" onClick={close}><X/></button>
  <h2>How to play</h2>
- <p>Find your name. Follow the arrows from bottom left to the flag at the top left.</p>
+ {kart?<><p>Neon Grand Prix · 3 laps at MIKS Indoor</p>
+ <div><Move/><b>Steer</b>Drag the left stick sideways. The kart accelerates and follows the bends automatically.</div>
+ <div><ChevronsUp/><b>Brake</b>Pull down to slow. Release to accelerate again.</div>
+ <div><Flame/><b>Boost</b>Tap with your other thumb on a straight. Boost recharges every 7 seconds.</div>
+ <div><Flag/><b>Win</b>Take the inside line and follow close behind a rival for a tow. Finish three laps first or lead when time runs out.</div>
+ <small>Adapted from <a href="https://sketchfab.com/3d-models/miks-karting-2022-indoor-karting-race-track-f06cbb40be674b26962c4c08b395d5af" target="_blank" rel="noreferrer">MIKS Karting 2022</a> by Nikita Teploukhov · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+ </>:<><p>Find your name. Follow the arrows from bottom left to the flag at the top left.</p>
  <div><Move/><b>Steer</b>Drag the left stick. Let go to brake.</div>
  <div><ChevronsUp/><b>Jump</b>Tap before a pink hurdle, bouncing drum or spinning arm. Keep steering.</div>
  <div><Flame/><b>Dash</b>Get a short burst of speed. Recharges in 4 seconds.</div>
- <div><Flag/><b>Finish</b>Yellow arrows boost you. Reach 100% first or lead when time runs out.</div>
+ <div><Flag/><b>Finish</b>Yellow arrows boost you. Reach 100% first or lead when time runs out.</div></>}
  {!ready&&<small>The race keeps running while this guide is open.</small>}
  </dialog>
 }
-export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?:number}){
+export function Remote({g,self,ended,seconds,tone,fuel,charge=0}:Props&{self:Player,fuel?:number,charge?:number}){
  const kart=fuel!==undefined
  const s=g.session!,i=s.ids.indexOf(self.id),skin=s.skins?.[self.id]??i%8
  const [help,guide]=useState(false),[cool,wait]=useState(0)
@@ -97,6 +103,11 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  useEffect(()=>{
  if(ended||help||!pad.current)return
  return bindStick(pad.current,(x,y,urgent)=>{
+ // Diagonal steering should not apply the brake while cornering.
+ if(kart){
+ x=Math.abs(x)<.09?0:Math.sign(x)*Math.pow((Math.min(1,Math.abs(x))-.09)/.91,1.35)
+ y=y>.65&&y>Math.abs(x)+.15?1:0
+ }
  const prev=stick.current
  if(!urgent&&x===prev.x&&y===prev.y)return
  stick.current={x,y};dirty.current=true
@@ -133,7 +144,7 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  return()=>{disposed=true;clearTimeout(retry);socket.current?.close();clearInterval(timer)}
  },[ended,g.epoch])
  function burst(){
- if(ended||performance.now()-lastDash.current<(kart?350:4000))return
+ if(ended||kart&&(!fuel||stick.current.y>.55)||performance.now()-lastDash.current<(kart?500:4000))return
  lastDash.current=performance.now();dashId.current=Date.now();wait(4);send();tone?.(930)
  try{navigator.vibrate?.([20,25,20])}catch{}
  }
@@ -146,8 +157,8 @@ export function Remote({g,self,ended,seconds,tone,fuel}:Props&{self:Player,fuel?
  {!kart&&<div className="remoteTag"><Icon n={skin}/><span>{self.name}<small>{runners[skin]} · {ended?'Finished':link}</small></span><b>{seconds}s</b><PlayerButton compact/><button className="remoteGuide" aria-label="How to play" onClick={()=>guide(true)}><HelpCircle/></button></div>}
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
- <div className="dashStick" ref={pad} aria-label="Move in any direction"><i/></div>
- {kart?<button className="turbo" disabled={ended||!fuel} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>Boost ×{fuel}</button>:<div className="skyButtons">
+ <div className="dashStick" ref={pad} aria-label={kart?'Drag sideways to steer, down to brake':'Move in any direction'} onContextMenu={e=>e.preventDefault()}>{kart&&<b>BRAKE</b>}<i/></div>
+ {kart?<button type="button" className="turbo" aria-label="Boost" style={{'--charge':(1-charge/7)*360+'deg'} as React.CSSProperties} disabled={ended||!fuel} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{fuel?'BOOST':charge>0?Math.ceil(charge)+'s':'Sync…'}</button>:<div className="skyButtons">
  <button className={cool===4?'skyDash ignited':'skyDash'} disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
  <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>}
  </div>

@@ -35,7 +35,11 @@ for(const n of [3,10,12,16,24]){
  g.session.stopped=false
  }
  if(kind==='circuit')assert(phone.includes('dashStick')&&!phone.includes('skyMap'))
- if(kind==='kart')assert(phone.includes('dashStick')&&tv.includes('kartRank'))
+ if(kind==='kart'){
+ assert(phone.includes('dashStick')&&tv.includes('kartRank'))
+ for(const html of [phone,tv])assert(html.includes('How to play')&&html.includes('Lap 1/3'))
+ assert(phone.includes('aria-label="Boost"')&&phone.includes('BRAKE'))
+ }
  if(kind==='snap')assert(!phone.includes('GuestNumber01'))
  }}
 console.log('TV and phone rendering passed for 3, 10, 12, 16 and 24 players')

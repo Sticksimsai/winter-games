@@ -9,7 +9,7 @@ import {Demo} from './demo'
 
 const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
- kart:['Race two laps of Coral Key. Auto-drive follows the bends. Steer left or right and pull back to brake.','Collect blue crystals for Boost. Follow a rival for extra speed. Ride gold arrows and avoid cones. First over the line or furthest at time wins.'],
+ kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
  snap:['Take turns flipping two cards on your phone. Look for matching sea friends.','Keep every pair and go again. A miss passes the turn. Most pairs wins!'],
@@ -72,12 +72,13 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  return()=>clearInterval(id)
  },[at])
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
- const title=s.kind==='kart'?'Sunburst Rally · Coral Key':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
+ const title=s.kind==='kart'?'Neon Grand Prix · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
  const [one,two]=rules[s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
  <div className="rays" aria-hidden="true"/>
- {at?<div className="launchPad">
+ {at?<div className={s.kind==='kart'?'launchPad prixStart':'launchPad'}>
+ {s.kind==='kart'&&<div className="gridLights" aria-hidden="true">{[3,2,1].map(n=><i key={n} className={!count?'green':count<=n?'lit':''}/>)}</div>}
  <b>{title} · Round {s.leg}</b>
  <strong key={count} role="status">{count||'GO!'}</strong>
  <span>{online?'Get ready!':'Reconnecting…'}</span>
@@ -100,6 +101,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  </div></section>
  </div>}
  {s.kind==='circuit'&&!self&&<CourseGuide/>}
+ {s.kind==='kart'&&<CourseGuide kart/>}
  {host?<form className="stageControls"  onSubmit={async e=>{
  e.preventDefault()
  if(busy)return

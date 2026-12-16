@@ -109,23 +109,38 @@ try{
  web.close()
 }
 
-const {drive,kartStart,road,items,lap,slipstream}=await import('./app/kart.ts')
+const {drive,kartStart,road,laps,lap,finishLine,recharge,slipstream}=await import('./app/kart.ts')
 for(let i=0;i<24;i++){
  const k=kartStart(i)
  let won=false
  for(let n=0;n<6000&&!won;n++)won=drive(k,0,0,false,n/60,1/60,true)
- assert.ok(won&&k.d>=2*lap)
+ assert.ok(won&&k.d===3*lap)
 }
-for(const item of items){
- const k={...kartStart(0),lane:item.lane,d:item.d-.1,v:25}
- drive(k,0,0,false,2,.016,true)
- if(item.kind==='gem'){
- assert.equal(k.fuel,2)
- drive(k,0,0,true,3,.016,true)
+assert.equal(laps,3)
+assert.equal(finishLine,3*lap)
+for(let i=0;i<lap;i+=.25){
+ const a=road(i),b=road(i+.25)
+ assert.ok(a.width>1&&Math.hypot(a.x-b.x,a.z-b.z)<.38)
+ assert.ok(Math.cos(a.yaw-b.yaw)>.97)
+ for(const lane of [-7.2,7.2]){
+ const p=road(i,lane),q=road(i+.25,lane)
+ assert.ok((q.x-p.x)*Math.cos(p.yaw)+(q.z-p.z)*Math.sin(p.yaw)>0)
+ }
+}
+{
+ const k=kartStart(1)
+ drive(k,.6,0,true,1,.016,true)
+ assert.ok(k.lane>0&&k.fuel===0&&k.boost>1)
+ const until=k.boost
+ drive(k,0,0,true,2,.016,true)
+ assert.equal(k.boost,until)
+ drive(k,0,0,false,1+recharge,.016,true)
  assert.equal(k.fuel,1)
- assert.ok(k.boost>3)
- }else if(item.kind==='pad')assert.ok(k.boost>2)
- else assert.ok(k.hit>2)
+ const speed=k.v
+ drive(k,0,1,true,2+recharge,.016,true)
+ assert.ok(k.v<speed&&k.fuel===1)
+ drive(k,-1,0,true,3+recharge,.016,true)
+ assert.ok(k.boost>3+recharge&&k.fuel===0)
 }
 for(const lane of [-7,0,7]){
  const start=road(0,lane),end=road(lap,lane)
@@ -136,17 +151,19 @@ slipstream(tow)
 assert.ok(tow[1].draft&&!tow[0].draft)
 const kartRace=relay(),stamp=Date.now()
 try{
+ const ids=Array.from({length:12},(_,i)=>String(i))
  ids.forEach(me=>kartRace.observe({g:{epoch,session:{ids,kind:'kart',duration:100,ends:stamp+100000}},me,rev:1,now:stamp},'pilot-'+me))
  kartRace.stream({url:'/circuit?epoch=4'},{writeHead(){},on(){},end(){},write(s){if(s.startsWith('data:'))frame=JSON.parse(s.slice(6))}})
  ids.forEach((id,i)=>assert.ok(kartRace.input({epoch,key:'pilot-'+id,x:i===0?.5:0,y:0,seq:stamp,dash:i===1?stamp:0})))
  await wait(240)
  assert.ok(frame.players.every(k=>k.v>0))
+ assert.equal(frame.players.length,12)
  assert.ok(frame.players[0].lane>kartStart(0).lane)
  assert.equal(frame.players[1].fuel,0)
  assert.ok(frame.players[1].d>frame.players[2].d)
  await wait(1200)
  assert.ok(frame.players.every(k=>k.v<1))
- console.log('Kart race, 24 finishes, pickups, drafting, five controls and disconnect braking passed')
+ console.log('Kart race, 24 three-lap finishes, boost recharge, drafting, twelve controls and disconnect braking passed')
 }finally{kartRace.stop()}
 
 // A lost release, a second thumb and failed capture must never block the next press.

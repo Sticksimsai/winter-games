@@ -1,4 +1,5 @@
-import {road,items,lap,type RaceFrame} from './kart'
+import {architecture,barriers,template,faces,tyres,extra} from './miks.js'
+import {road,lap,type RaceFrame} from './kart'
 import {paints} from './course'
 
 type V=[number,number,number]
@@ -32,63 +33,75 @@ function mesh(){
  }
  return {data,box,cone,orb,quad,tri}
 }
-function island(){
- const m=mesh(),{cone,box,quad,tri,orb}=m
- box(0,-3,0,1200,1,1200,'#17c8cf')
- for(let i=0;i<400;i++){
- const d=i*2,a=road(d),b=road(d+2)
- const at=(p:typeof a,l:number,h:number):V=>[p.x-l*Math.sin(p.yaw),p.y+h,p.z+l*Math.cos(p.yaw)]
- function strip(l:number,r:number,h:number,k:number,c:string){quad(at(a,l,h),at(b,l,h),at(b,r,k),at(a,r,k),c)}
- strip(-8,8,0,0,i%2?'#666482':'#686782')
+function indoor(){
+ const m=mesh(),{box,quad,cone,tri}=m
+ box(0,-.2,0,277,.4,175,'#282a46')
+ const pink='#ff376d',cyan='#43f5ff',white='#eef5ff'
+ // Model geometry in the same coordinate system as the collision ribbon.
+ function panel(vertices:number[][],indices:number[][],color:string){
+ for(const [i,j,k] of indices){
+ const a=vertices[i] as V,b=vertices[j] as V,c=vertices[k] as V
+ const u=b.map((q,l)=>q-a[l]),v=c.map((q,l)=>q-a[l])
+ const x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0]
+ tri(a,b,c,color,.63+(.42*Math.abs(y)+.18*x-.08*z)/(Math.hypot(x,y,z)||1))
+ }
+ }
+ for(const [x,y,z,r,mat] of barriers){
+ const c=Math.cos(r),s=Math.sin(r)
+ panel(template.map(([a,b,d])=>[x+c*a-s*d,y+b,z+s*a+c*d]),faces,mat===22?pink:white)
+ }
+ for(const [v,ix] of extra)panel(v,ix,white)
+ for(const [x,y,z,r] of tyres){
+ cone(x,0,z,r,.94,r,'#151329',10);cone(x,.94,z,r,.09,r,cyan,10);cone(x,1.03,z,r*.61,.03,r*.61,dark)
+ }
+ for(const [x,y,z,w,h,l,mat] of architecture){
+ if(mat===32){
+ cone(x,0,z,w/2,h,w/2,'#454a72')
+ for(const level of [1,1.6,8,17])cone(x,level,z,w/2+.06,.26,w/2+.06,level===8?pink:cyan)
+ }else{
+ box(x,y,z,Math.max(w,.12),Math.max(h,.1),Math.max(l,.12),mat===28?'#14132e':mat===30?'#2a2849':'#383362')
+ if(mat===30&&w>20)box(x,y-h/2-.08,z,w,.12,.36,cyan)
+ if(mat===25&&h>7)for(const b of [2,6,6.6])box(x,b,z,w+.24,.3,l+.24,b===2?cyan:pink)
+ }
+ }
+ // Light strips and soft pools of light on the polished floor.
+ for(let x=-120;x<125;x+=16)for(let z=-66;z<80;z+=22){
+ box(x,15.9,z,10,.12,.74,'#7776ff');box(x,15.8,z,9,.11,.4,white)
+ }
+ const edge=(d:number,l:number,y:number):V=>{
+ const p=road(d)
+ return [p.x-l*Math.sin(p.yaw),y,p.z+l*Math.cos(p.yaw)]
+ }
+ function band(d:number,end:number,l:number,r:number,y:number,col:string){
+ quad(edge(d,l,y),edge(end,l,y),edge(end,r,y),edge(d,r,y),col)
+ }
+ for(let i=0;i<512;i++){
+ const d=i*lap/512,end=(i+1)*lap/512
+ const w=road(d).width+1.7,v=road(end).width+1.7
+ quad(edge(d,-w,.012),edge(end,-v,.012),edge(end,v,.012),edge(d,w,.012),'#484861')
  for(const side of [-1,1]){
- strip(side*8,side*9,0,.08,i%2?red:cream)
- strip(side*9,side*20,.08,-.4,'#80d65b')
- strip(side*20,side*23,-.4,-1.2,'#ffda86')
- strip(side*23,side*24,-1.2,-12,'#cd7d51')
- strip(side*9,side*9,0,.73,i%6<3?blue:'#fec73d')
- strip(side*9,side*9.6,.73,.73,cream)
- strip(side*7.65,side*7.85,.02,.02,cream)
- if(i%5===0)strip(side*2.8,side*2.96,.026,.026,'#ddd8da')
+ const a=w*side,b=v*side
+ quad(edge(d,a,.022),edge(end,b,.022),edge(end,b-side*.21,.022),edge(d,a-side*.21,.022),i%8<4?cyan:'#af8eff')
  }
- if(i<2)for(let j=-4;j<4;j++)strip(2*j,2*j+2,.04,.04,(j+i)%2?cream:dark)
- if(i%6===0){
- const {x,y,z}=road(d,(i%12?1:-1)*(12+i%7))
- const h=4+i%5
- cone(x,y-.7,z,.53,h,.32,'#ad5b37',7)
- for(let k=0;k<7;k++){
- const leaf=(r:number,t:number,H:number):V=>[x+r*Math.cos(t),y+h+H,z+r*Math.sin(t)]
- const t=k*tau/7+i
- const l=leaf(2,t-.46,.6),r=leaf(2,t+.46,.6),tip=leaf(4.1,t,-.42),root=leaf(0,t,-.5)
- tri(root,l,r,'#7bd939');tri(tip,l,r,k%2?'#14af68':'#4ecd43')
+ if(i%7===0)band(d,end,-.1,.1,.03,'#a2a0b6')
  }
- cone(x,y+h-.8,z,.7,.55,.8,'#ff9231')
- }else if(i%7===0){
- const {x,y,z}=road(d,15)
- box(x,y+2,z,4,5,5,cream)
- cone(x,y+4.5,z,4.4,2.9,.4,i%3?red:blue,4)
- for(let j=-1;j<2;j+=2){box(x+j*2,y+2,z,.1,1.7,1.3,blue);box(x,y+2,z+j*2.5,1.3,1.7,.1,blue)}
+ for(let row=0;row<3;row++)for(let j=-10;j<10;j++)band(row*.56,(row+1)*.56,.76*j,.76*(j+1),.045,(j+row)%2?white:dark)
+ // Illuminated chevron boards on the perimeter.
+ for(const z of [-78,75])for(let i=-10;i<=10;i++){
+ const x=i*11,dir=z<0?-1:1
+ box(x,4.6,z,10.6,3.9,.14,'#191631')
+ for(const shift of [-3,0,3])for(const side of [-1,1]){
+ const y=4.6,h=z-dir*.15,l=x+shift
+ quad([l,y,h],[l+dir*1.4,y,h],[l+dir*.2,y+side*1.35,h],[l-dir*1.2,y+side*1.35,h],i%2?cyan:pink)
  }
  }
- for(let i=0;i<28;i++){
- const a=i*tau/28,x=253*Math.cos(a),z=230*Math.sin(a),h=12+17*(1+Math.sin(i*43))
- cone(x,-5,z,62,h,16,i%2?'#57bc96':'#3eafb8')
- cone(x,h-5,z,16,5,8,'#a9db76')
- for(let j=-1;j<=1;j++)orb(x+14*j,h+20,z,17,j?6:10,8,cream,7)
+ const start=road(0)
+ for(const s of [-1,1]){
+ const [x,,z]=edge(0,s*8.7,0)
+ box(x,5,z,.65,10,.65,blue);box(x,4,z,.78,7,.78,cyan)
  }
- for(let i=0;i<7;i++){
- const x=49*Math.cos(i),z=36*Math.sin(i)
- cone(x,-4,z,29,18+i*1.2,9,'#44bd79');cone(x,14+i*1.2,z,9,4,4,'#9cdc43')
- }
- for(const d of [75,360,565]){
- const {x,y,z}=road(d,18)
- for(let i=0;i<6;i++)cone(x,y-1+4*i,z,4.8-i*.44,4,4.36-i*.44,i%2?cream:red)
- cone(x,y+23,z,3,1,3.3,dark);cone(x,y+24,z,2.3,3,2.3,gold)
- cone(x,y+27,z,3.6,3,0,red)
- }
- const {x,y,z}=road(0)
- for(const side of [-1,1])box(x,y+4,z+side*9,.9,10,.9,blue)
- box(x,y+8,z,1,2.7,19,dark)
- for(let i=-9;i<9;i++)for(let j=0;j<2;j++)if((i+j)%2)box(x,y+7.5+j,z+i+.5,1.05,1,1,cream)
+ box(start.x,9.7,start.z,1.4,2.5,19,dark)
+ for(let i=-8;i<=8;i++)for(let j=0;j<2;j++)box(start.x-.74,9.2+j,start.z+i,.1,.94,.94,(i+j)%2?white:dark)
  return m
 }
 function car(n:number){
@@ -138,16 +151,7 @@ function car(n:number){
 }
 function prop(kind:string){
  const m=mesh(),{cone,box,quad}=m
- if(kind==='gem'){cone(0,0,0,.04,.92,.86,'#00baff',6);cone(0,.92,0,.86,.8,.08,'#77ffff',6)}
- if(kind==='cone'){
- box(0,.1,0,1.6,.2,1.6,dark)
- for(let i=0;i<4;i++)cone(0,.18+i*.48,0,.76-i*.16,.48,.6-i*.16,i%2?cream:'#ff5616')
- }
- if(kind==='pad'){
- box(0,.08,0,6,.09,4.6,'#ffae13')
- for(const x of [-2.6,-.6,1.4])for(const s of [-2,2])quad([x,.15,s],[x+1,.15,s],[x+2,.15,0],[x+1,.15,0],cream)
- }
- if(kind==='shadow')cone(0,.02,0,1.56,.01,1.56,'#403e60')
+ if(kind==='shadow')cone(0,.055,0,1.56,.01,1.56,'#403e60')
  if(kind==='jet')for(const z of [-.62,.62]){
  const p:V=[-4,.65,z]
  for(const s of [-1,1])m.tri(p,[-1.4,.9,z+s*.3],[-1.4,.4,z-s*.3],s<0?'#fffeb2':'#28faff')
@@ -169,16 +173,35 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  attribute vec3 point,paint;
  uniform vec3 origin,eye,forward,right,up;
  uniform vec2 turn,lens,slope;
- varying vec3 color;
+ varying mediump vec3 color;
+ varying mediump vec3 at;
  void main(){
  vec2 xy=mat2(slope.x,slope.y,-slope.y,slope.x)*point.xy;
  vec2 xz=mat2(turn.x,turn.y,-turn.y,turn.x)*vec2(xy.x,point.z);
  vec3 view=origin+vec3(xz.x,xy.y,xz.y)-eye;
+ at=view+eye;
  float d=dot(view,forward);
  gl_Position=vec4(dot(view,right)*lens.x,dot(view,up)*lens.y,1.001*d-.38,d);
- color=mix(paint,vec3(1.,.89,.74),smoothstep(42.,345.,d)*.91);
+ color=mix(paint,vec3(.17,.12,.35),smoothstep(28.,175.,d)*.85);
  }`)
- shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 color; void main(){gl_FragColor=vec4(color,1.);}')
+ shader(gl.FRAGMENT_SHADER,`
+ precision mediump float;
+ varying mediump vec3 color;
+ varying mediump vec3 at;
+ void main(){
+ vec2 light=abs(fract((at.xz+vec2(0.,11.))/vec2(16.,22.))-.5);
+ float pool=1.-smoothstep(.04,.55,length(light));
+ // Cut away close columns between the chase camera and the kart.
+ if(at.y>0.1&&gl_FragCoord.w>0.149)discard;
+ vec3 c=color*(.75+.32*pool);
+ if(at.y<.05){
+ float gleam=(1.-smoothstep(.0,.09,light.y))*(1.-smoothstep(.20,.45,light.x));
+ c+=vec3(.07,.09,.16)*(pool+.55*gleam);
+ }else if(at.y>1.&&at.y<6.){
+ c+=vec3(.035,.02,.08)*(1.-pool);
+ }
+ gl_FragColor=vec4(c,1.);
+ }`)
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('WebGL link failed')
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
@@ -203,8 +226,8 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  gl!.drawArrays(gl!.TRIANGLES,0,count)
  }
  }
- const land=upload(island()),cars=paints.map((_,i)=>upload(car(i)))
- const gem=upload(prop('gem')),pad=upload(prop('pad')),cone=upload(prop('cone')),jet=upload(prop('jet')),shadow=upload(prop('shadow'))
+ const land=upload(indoor()),cars=paints.map((_,i)=>upload(car(i)))
+ const jet=upload(prop('jet')),shadow=upload(prop('shadow'))
  let last=performance.now(),focus=-1
  const smooth=skins.map(()=>({d:0,lane:0}))
  function draw(f:RaceFrame,index:number,reverse:boolean,stamp:number){
@@ -219,23 +242,17 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  })
  const k=smooth[index],boosted=f.players[index].boost>f.t
  const here=road(k.d,k.lane),sign=reverse?-1:1
- const look=road(k.d+sign*7,k.lane*.78)
- const heading=here.yaw+(reverse?Math.PI:0)
- const x=here.x-7*Math.cos(heading),z=here.z-7*Math.sin(heading),y=here.y+5.2+(road(k.d-sign*6).y-here.y)*.6
- const yaw=Math.atan2(look.z-z,look.x-x),c=Math.cos(yaw),s=Math.sin(yaw)
- const pitch=Math.atan2(look.y+.44-y,Math.hypot(look.z-z,look.x-x)),u=Math.sin(pitch),v=Math.cos(pitch)
+ // Use the centreline tangent, even at full steering lock on hairpins.
+ const front=road(k.d+sign*4),rear=road(k.d-sign*3)
+ const yaw=Math.atan2(front.z-rear.z,front.x-rear.x),c=Math.cos(yaw),s=Math.sin(yaw)
+ const x=here.x-7.5*c,z=here.z-7.5*s,y=6.3
+ const pitch=Math.atan2(-6,15),u=Math.sin(pitch),v=Math.cos(pitch)
  gl!.uniform3f(eye,x,y,z);gl!.uniform3f(forward,c*v,u,s*v);gl!.uniform3f(right,-s,0,c);gl!.uniform3f(up,-u*c,v,-u*s)
  const zoom=(boosted?1.38:1.58)*Math.min(1,Math.pow(w/h,.56))
  gl!.uniform2f(lens,zoom*h/w,zoom)
  gl!.clear(gl!.COLOR_BUFFER_BIT|gl!.DEPTH_BUFFER_BIT)
  land()
- const nearby=(d:number)=>Math.abs(((d-k.d+lap*4.5)%lap)-lap/2)<180
- for(const item of items){
- if(!nearby(item.d))continue
- const q=road(item.d,item.lane)
- if(item.kind==='gem')gem(q.x,q.y+.58+.21*Math.sin(stamp/220),q.z,stamp/370)
- else (item.kind==='cone'?cone:pad)(q.x,q.y,q.z,q.yaw)
- }
+ const nearby=(d:number)=>Math.abs(((d-k.d+lap*4.5)%lap)-lap/2)<60
  const labels:number[][]=[]
  const width=canvas.clientWidth,height=canvas.clientHeight
  const labelWidth=Math.min(176,Math.max(88,height*.15))

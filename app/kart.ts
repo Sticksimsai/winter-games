@@ -1,41 +1,51 @@
-// The road ribbon doubles as a curvilinear coordinate system for the simulation.
-export const lap=800,finishLine=2*lap
+import {path} from './miks.js'
+export const lap=800,laps=3,finishLine=laps*lap,recharge=7
+const n=path.length
+const headings=path.map((_,i)=>{
+ const a=path[(i+n-1)%n],b=path[(i+1)%n]
+ return Math.atan2(b[1]-a[1],b[0]-a[0])
+})
+function angle(a:number){return Math.atan2(Math.sin(a),Math.cos(a))}
+// Keep the innermost lane moving forward around tight turns. Taper the
+// approach so the usable width never jumps at a barrier or a sharp apex.
+const limits=path.map((point,i)=>{
+ const j=(i+1)%n,k=(i+n-1)%n
+ const curve=Math.max(Math.abs(angle(headings[j]-headings[i])),Math.abs(angle(headings[i]-headings[k])))
+ return Math.min(point[2]*.9,1.15/Math.max(.001,curve))
+})
+const widths=limits.map((limit,i)=>{
+ for(let j=-10;j<=10;j++)limit=Math.min(limit,limits[(i+j+n)%n]+Math.abs(j)*.48)
+ return limit
+})
 export function road(d:number,lane=0){
- const a=d*Math.PI*2/lap
- const x=145*Math.sin(a)+17*Math.sin(3*a),z=-105*Math.cos(a)+20*Math.sin(2*a)+13*Math.cos(3*a)
- const yaw=Math.atan2(105*Math.sin(a)+40*Math.cos(2*a)-39*Math.sin(3*a),145*Math.cos(a)+51*Math.cos(3*a))
- return {x:x-Math.sin(yaw)*lane,y:5+3*Math.sin(3*a)+1.2*Math.sin(5*a),z:z+Math.cos(yaw)*lane,yaw}
+ const u=((d%lap+lap)%lap)*n/lap,i=Math.floor(u)%n,j=(i+1)%n,f=u-Math.floor(u)
+ const a=path[i],b=path[j],yaw=headings[i]+angle(headings[j]-headings[i])*f
+ const width=widths[i]+(widths[j]-widths[i])*f
+ const offset=width*Math.min(1,Math.max(-1,lane/7.2))
+ return {x:a[0]+(b[0]-a[0])*f-Math.sin(yaw)*offset,y:0,z:a[1]+(b[1]-a[1])*f+Math.cos(yaw)*offset,yaw,width}
 }
-export const items=Array.from({length:24},(_,i)=>({
- d:30+i*32,lane:[-4,0,4,-3,3,0,4,-4,0][i%9],kind:['gem','pad','cone','gem','cone','pad'][i%6]
-}))
 export function kartStart(i:number){
- return {d:-4*Math.floor(i/5),lane:(i%5-2)*2.8,v:0,slide:0,draft:false,boost:0,fuel:1,hit:0,pick:-1}
+ return {d:-4*Math.floor(i/3),lane:(i%3-1)*4,v:0,slide:0,draft:false,boost:0,fuel:1,charged:0}
 }
 export type Kart=ReturnType<typeof kartStart>
 export type RaceFrame={players:Kart[],winner:number,t:number,done:boolean}
 export function drive(k:Kart,x:number,y:number,dash:boolean,t:number,dt:number,active:boolean){
- if(dash&&k.fuel&&k.boost<=t){k.fuel--;k.boost=t+2}
- const speed=!active||y>.48?0:k.hit>t?9:k.boost>t?43:k.draft?30:25
- k.v+=Math.min(1,dt*(speed===0?5:3))*(speed-k.v)
- k.slide+=Math.min(1,dt*10)*(x*12-k.slide)
+ if(t>=k.charged)k.fuel=1
+ if(active&&dash&&k.fuel&&y<.55){k.fuel=0;k.charged=t+recharge;k.boost=t+1.8}
+ // Assisted steering follows the bend. Cutting inside saves distance.
+ const i=Math.floor(((k.d%lap+lap)%lap)*n/lap)%n
+ const bend=Math.max(-1,Math.min(1,angle(headings[(i+3)%n]-headings[(i+n-3)%n])))
+ const line=1+bend*k.lane*.021
+ const speed=!active||y>.55?0:(k.boost>t?44:k.draft?31:27)*line
+ k.v+=Math.min(1,dt*(speed===0?6:3))*(speed-k.v)
+ k.slide+=Math.min(1,dt*14)*((active?x*13:0)-k.slide)
  k.lane+=k.slide*dt
  if(Math.abs(k.lane)>7.2){
- k.lane=Math.sign(k.lane)*7.2;k.v*=.91;k.slide*=-.5
+ k.lane=Math.sign(k.lane)*7.2;k.v*=Math.exp(-dt*1.5);k.slide=0
  }
- const prev=k.d
- k.d+=dt*k.v
- for(const item of items){
- const mark=item.d+lap*Math.floor(k.d/lap)
- if(mark<=prev||mark>k.d||mark<0||Math.abs(k.lane-item.lane)>(item.kind==='pad'?2.4:1.55))continue
- if(item.kind==='cone'){if(k.boost<t){k.hit=t+1;k.v*=.42}}
- else if(item.kind==='pad')k.boost=Math.max(k.boost,t+1.35)
- else {k.fuel=Math.min(3,k.fuel+1);k.pick=mark}
- }
+ k.d=Math.min(finishLine,k.d+dt*k.v)
  return k.d>=finishLine
 }
-
-// Catch a tow from another driver, then steer out to pass.
 export function slipstream(players:Kart[]){
  for(const k of players)k.draft=players.some(other=>other.d-k.d>1.7&&other.d-k.d<16&&other.v>12&&Math.abs(k.lane-other.lane)<1.55)
 }

@@ -2,13 +2,13 @@ import {PlayerButton} from './player-menu'
 import {useEffect,useRef,useState} from 'react'
 import {Camera,Flag,Volume2,VolumeX} from 'lucide-react'
 import {createTrack} from './island'
-import {kartStart,lap,road,items,type RaceFrame} from './kart'
-import {paints,runners} from './course'
-import {Remote} from './circuit-ui'
+import {kartStart,lap,road,finishLine,laps,type RaceFrame} from './kart'
+import {paints} from './course'
+import {Remote,CourseGuide} from './circuit-ui'
 import {Confetti} from './festive'
 import type {Game,Player} from './game'
 
-const outline=Array.from({length:160},(_,i)=>{const p=road(i*5);return p.x+','+p.z}).join(' ')
+const outline=Array.from({length:512},(_,i)=>{const p=road(i*lap/512);return p.x+','+p.z}).join(' ')
 type Props={g:Game,self?:Player,ended:boolean,host:boolean,seconds:number,tone?:(n:number)=>void,go:(act:string,data?:Record<string,unknown>)=>Promise<void>,audioToggle?:()=>void,audible?:boolean}
 export function Rally(props:Props){
  const {g,self,ended,host,seconds,go,audible,audioToggle}=props,s=g.session!,people=s.ids.map(id=>g.players.find(p=>p.id===id)!)
@@ -22,10 +22,12 @@ export function Rally(props:Props){
  const feed=new EventSource('/circuit?epoch='+g.epoch)
  let last=-1000
  feed.onmessage=event=>{
- const next:RaceFrame=JSON.parse(event.data),j=target.current,a=f.current.players[j],b=next.players[j]
- if(b.pick!==a.pick)sound.current?.(1200)
+ const next:RaceFrame=JSON.parse(event.data)
+ if(next.players.length!==skins.length)return
+ const j=target.current,a=f.current.players[j],b=next.players[j]
+ if(Math.floor(b.d/lap)>Math.floor(a.d/lap)&&b.d>=lap)sound.current?.(1200)
  if(b.boost>a.boost)sound.current?.(800)
- if(b.hit>a.hit)sound.current?.(150)
+ if(b.fuel&&!a.fuel)sound.current?.(670)
  if(next.winner>=0&&!f.current.done)sound.current?.(1000)
  f.current=next
  if(next.done||performance.now()-last>68){paint(next);last=performance.now();link(true)}
@@ -56,11 +58,12 @@ export function Rally(props:Props){
  const boosted=k.boost>frame.t
  const tags:number[][]=[]
  return <section className={'rally '+(self?'pilot':'broadcast')+(boosted?' burning':'')+(map?' atlas':'')}>
- {!map&&<canvas ref={canvas} aria-label="Coral Key 3D race"/>}
+ {!map&&<canvas ref={canvas} aria-label="MIKS Indoor 3D race"/>}
  {!map&&people.map((who,j)=><span className="kartLabel" key={who.id} hidden style={{borderColor:paints[skins[j]]}}>{who.name}</span>)}
  {!map&&boosted&&<div className="slipstream"/>}
  <div className="raceBar"><PlayerButton compact/>
- <strong><Flag size={20} fill="#ffdf39"/>{self?self.name:'Sunburst Rally'}</strong>
+ <strong><Flag size={20} fill="#ffdf39"/>{self?self.name:'Neon Grand Prix'}</strong>
+ <CourseGuide kart racing/>
  <span>{ready?done?'Finish':seconds+'s':'Connecting…'}</span>
  {!self&&<><button aria-pressed={camera===-1} onClick={()=>change(-1)}>Auto</button>
  <button aria-pressed={camera===-2} onClick={()=>change(-2)}>Map</button>
@@ -68,31 +71,28 @@ export function Rally(props:Props){
  {audioToggle&&<button aria-label="Sound" onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button>}
  {host&&!done&&<button onClick={()=>go('stop')}>End race</button>}</>}
  </div>
- <svg className="kartMap" viewBox="-180 -145 360 290" aria-label="Coral Key track positions">
- <polygon points={outline} fill="#0c8577" stroke="#92d845" strokeWidth="26"/>
- <polygon points={outline} fill="none" stroke="#222946" strokeWidth="17"/>
- <polygon points={outline} fill="none" stroke="#c8efff" strokeDasharray="5 5" strokeWidth="1.3"/>
- <path d="M0 -108V-77" stroke="white" strokeWidth="4"/>
- {map&&items.map((p,j)=>{const a=road(p.d,p.lane);return <circle key={j} cx={a.x} cy={a.z} r={2} fill={p.kind==='cone'?'#ff6464':p.kind==='pad'?'#ffdb23':'#6affff'}/>})}
- {map&&<text x="0" y="5" textAnchor="middle" fill="white" fontSize="19">Coral Key</text>}
+ <svg className="kartMap" viewBox="-136 -88 272 176" aria-label="Indoor circuit positions">
+ <polygon points={outline} fill="none" stroke="#100f29" strokeLinejoin="round" strokeWidth="11"/>
+ <polygon points={outline} fill="none" stroke="#6cdafa" strokeLinejoin="round" strokeWidth="7"/>
+ <polygon points={outline} fill="none" stroke="#2d285d" strokeLinejoin="round" strokeWidth="4"/>
+ <path d="M-38 54v13" stroke="white" strokeWidth="3"/>
  {order.slice().reverse().map(({j,d})=>{
  const p=road(d,frame.players[j].lane)
  const labelY=p.z+(j%2?15:-9),width=people[j].name.length*6+6
- const showLabel=map&&Math.abs(p.x)+width/2<179&&Math.abs(labelY)<140&&!tags.some(([x,y,w])=>Math.abs(x-p.x)<(w+width)/2&&Math.abs(y-labelY)<14)
+ const showLabel=map&&Math.abs(p.x)+width/2<134&&Math.abs(labelY)<84&&!tags.some(([x,y,w])=>Math.abs(x-p.x)<(w+width)/2&&Math.abs(y-labelY)<14)
  if(showLabel)tags.push([p.x,labelY,width])
  return <g key={j} transform={'translate('+p.x+' '+p.z+')'}>
- <circle r={map?5:j===i?14:10} fill={paints[skins[j]]} stroke={i===j?'white':'#121133'} strokeWidth={map?1.5:4}/>
+ <circle r={map?4:j===i?9:5} fill={paints[skins[j]]} stroke={i===j?'white':'#121133'} strokeWidth={map?1.5:2.5}/>
  {showLabel&&<text y={j%2?15:-9} fontSize="9" textAnchor="middle" fill="white" stroke="#161a3a" strokeWidth="3" paintOrder="stroke">{people[j].name}</text>}</g>
  })}
  </svg>
- {!self&&<div className="kartRank">{order.map(({j,d},rank)=><button key={j} aria-pressed={!map&&i===j} onClick={()=>change(j)}><b style={{background:paints[skins[j]]}}>{rank+1}</b>{people[j].name}<small>{Math.max(0,Math.floor(50*d/lap))}%</small></button>)}</div>}
+ {!self&&<div className="kartRank">{order.map(({j,d},rank)=><button key={j} aria-pressed={!map&&i===j} onClick={()=>change(j)}><b style={{background:paints[skins[j]]}}>{rank+1}</b>{people[j].name}<small>{Math.max(0,Math.floor(100*d/finishLine))}%</small></button>)}</div>}
  {!map&&<div className="telemetry">
  <b>#{order.findIndex(r=>r.j===i)+1}</b>
- <strong>{self?runners[skins[i]]:people[i].name}</strong>
- <span>Lap {k.d>=lap?2:1}/2</span><span>{Math.round(k.v*3.6)} km/h</span></div>}
- {!map&&!done&&<div className="raceNotice" key={k.pick+'-'+k.boost+'-'+k.hit}>{k.hit>frame.t?'Cone!':boosted?'BOOST!':k.pick>=0&&k.d-k.pick<24?'+1 BOOST':k.draft?'SLIPSTREAM':''}</div>}
- {self&&!done&&frame.t<5&&<span className="kartTip">Steer left or right · Pull back to brake</span>}
- {self&&!done&&<Remote {...props} self={self} fuel={boosted?0:k.fuel}/>}
+ {!self&&<strong>{people[i].name}</strong>}
+ <span>Lap {Math.max(1,Math.min(laps,1+Math.floor(k.d/lap)))}/{laps}</span><span>{Math.round(k.v*3.6)} km/h</span></div>}
+ {!done&&ready&&<div className="raceNotice" key={Math.floor(k.d/lap)+'-'+k.boost}>{frame.t<1?'GO!':boosted?'BOOST!':k.d>=lap&&k.d%lap<35?k.d>=lap*2?'FINAL LAP':'LAP 2':k.draft?'SLIPSTREAM':''}</div>}
+ {self&&!done&&<Remote {...props} self={self} fuel={ready?k.fuel:0} charge={Math.max(0,k.charged-frame.t)}/>}
  {failed&&<div className="kartWarning">3D unavailable · Enable WebGL for the chase camera</div>}
  {done&&<div className="dashResult">
  {frame.winner>=0&&<Confetti/>}
