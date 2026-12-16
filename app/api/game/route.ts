@@ -4,10 +4,10 @@ import {getDb} from '../../../db'
 import {rooms} from '../../../db/schema'
 import {eq,and} from 'drizzle-orm'
 import {env} from 'cloudflare:workers'
-import {removalPlan,newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
+import {priorRounds,removalPlan,newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {prior?:{wins:number,draws:number,losses:number},easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -229,6 +229,13 @@ export async function POST(req:Request){
  if(!s||g.epoch!==b.epoch)return err('Game changed')
  reset();await advance(s);break
  }
+ case 'prior':{
+ if(!p||p.openingPoints===undefined||!b.prior)return err('No restored record for this player')
+ const {wins,draws,losses}=b.prior
+ if(![wins,draws,losses].every(n=>Number.isInteger(n)&&n>=0)||wins+draws+losses>priorRounds||3*wins+draws!==p.openingPoints)return err('Check the results against the restored points')
+ p.prior={wins,draws,losses}
+ break
+ }
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
  case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
  case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
@@ -339,7 +346,7 @@ export async function POST(req:Request){
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
- case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>{x.score=0;delete x.openingPoints});g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;g.mode=0;clear();reset();break
+ case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>{x.score=0;delete x.openingPoints;delete x.prior});g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;g.mode=0;clear();reset();break
  case 'clear':case 'spin':{
  if(!named||g.mode!==1||g.session||g.spin!==b.spin||g.epoch!==b.epoch)return err('Draw already updated')
  if(act==='clear'){clear();reset();break}

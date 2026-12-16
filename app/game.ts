@@ -1,5 +1,5 @@
 export type Outcome='W'|'D'|'L'
-export type Player={id:string,name:string,face:number,score:number,openingPoints?:number,key?:string,form:Outcome[]}
+export type Player={id:string,name:string,face:number,score:number,openingPoints?:number,prior?:{wins:number,draws:number,losses:number},key?:string,form:Outcome[]}
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
 export type PlayKind='kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
@@ -8,6 +8,25 @@ export type Session={
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
 export type Game=typeof initial & {aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
+// The recovered snapshot was taken before round 29. Each round awards 3, 1 or 0.
+export const priorRounds=28
+export function recordStats(p:Player){
+ const pts=p.openingPoints??0
+ const uncertain=p.openingPoints!==undefined&&!p.prior
+ const wins=p.form.filter(x=>x==='W').length
+ const draws=p.form.filter(x=>x==='D').length
+ const losses=p.form.length-wins-draws
+ const maxW=Math.floor(pts/3),minW=Math.max(0,Math.ceil((pts-priorRounds)/2))
+ const minP=maxW+pts%3
+ const count=(n:number,partial:boolean)=>String(n)+(uncertain&&partial?'+':'')
+ const prior=p.prior
+ return {
+ played:count(p.form.length+(prior?prior.wins+prior.draws+prior.losses:minP),minP<priorRounds),
+ wins:count(wins+(prior?.wins??minW),minW<maxW),
+ draws:count(draws+(prior?.draws??pts%3),minW<maxW),
+ losses:count(losses+(prior?.losses??0),minP<priorRounds),uncertain
+ }
+}
 export function standings(g:Game){
  for(const p of g.players){
  p.form=g.history.map(m=>m.results[p.id]).filter(Boolean)

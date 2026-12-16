@@ -1550,3 +1550,9 @@ body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess
 .setup .gridCar{width:56px}
 @media(max-width:565px){.kartGarage .paintChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.kartGarage .paintChoices img{height:clamp(67px,10.5dvh,106px)}}
 @media(prefers-reduced-motion:reduce){.kartGarage .paintChoices img{transition:none}}
+.panel.join.joinRecovery{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;justify-items:center;padding:28px 20px;width:min(92vw,430px);text-align:center}
+.joinRecovery h1,.joinRecovery p{margin:0;color:#142545;overflow-wrap:anywhere}
+.joinRecovery a{font:900 17px Nun;color:#244ba3;text-decoration:underline}
+.joinRecovery p{font:800 17px/1.4 Nun}
+
+.liveTally li strong small{display:block;font:700 clamp(12px,.85vw,16px)/1.3 sans-serif;color:#394968;margin-top:3px}

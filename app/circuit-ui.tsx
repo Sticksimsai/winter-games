@@ -1,3 +1,4 @@
+import {playerKey,timedRequest} from './connection'
 import {kartCards,kartColors,kartNames,paintSlot} from './garage'
 import {PlayerButton} from './player-menu'
 import {memo,useEffect,useRef,useState} from 'react'
@@ -103,12 +104,12 @@ export function Remote({g,self,ended,seconds,tone,fuel,charge=0}:Props&{self:Pla
  const at=seq.current=Math.max(Date.now(),seq.current+1)
  if(jump)jumpId.current=at
  const {x,y}=stick.current
- const body=JSON.stringify({key:localStorage.aminPlayer,epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0})
+ const body=JSON.stringify({key:playerKey(),epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0})
  if(live&&ws.bufferedAmount<1024){
  ws.send(body);return
  }
  pending.current++
- fetch('/controls',{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(1800)})
+ timedRequest('/controls',{method:'POST',headers:{'content-type':'application/json'},body},1800,async r=>r)
  .then(r=>{if(r.ok)status('Connected');else if(seq.current===at)status('Syncing…')}).catch(()=>{if(at===seq.current)status('Reconnecting…')}).finally(()=>{pending.current--})
  }
  useEffect(()=>{

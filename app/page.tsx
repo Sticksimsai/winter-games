@@ -5,10 +5,11 @@ import {Trophy,ChartNoAxesColumn,Plus,Minus,Volume2,VolumeX,Monitor,Settings,Use
 import {Face,Snow} from './art'
 import {initial,Player,Game} from './game'
 import {Night,Meter,Confetti,Reactions,icons as emojis} from './festive'
-import {League,Results,LiveTally} from './league'
+import {EarlierResults,League,Results,LiveTally} from './league'
 import {Recap} from './recap'
 import {useShowAudio} from './sound'
 import {Teams} from './teams'
+import {playerKey,timedRequest} from './connection'
 import {Play} from './play'
 import {Intro,LobbyShow} from './intro'
 import qr from './qr'
@@ -36,6 +37,8 @@ function Wheel({g,go,host}:{g:Game,go:(s:string,data?:Record<string,unknown>)=>v
 }
 export default function Page(){
  const [g,set]=useState<Game>({...initial,players:[]}),[me,identify]=useState(''),[role,roleSet]=useState('loading'),[offset,sync]=useState(0),[admin,grant]=useState(false),[online,live]=useState(false),[modal,show]=useState(''),[name,rename]=useState(''),[face,change]=useState(0),[pid,select]=useState(''),[notice,msg]=useState(''),[sound,mute]=useState(true),[tv,full]=useState(false)
+ const [joinIssue,issue]=useState('')
+ const retry=useRef<()=>void>(()=>{})
  const auth=useRef({version:0,pending:false,proof:''})
  const [signing,setSigning]=useState(false)
  const ctx=useRef({id:'',key:'',rev:-1}),timer=useRef(0)
@@ -69,9 +72,12 @@ export default function Page(){
  else if(!['read','create','tap','aim','sketch','incorrect','award','continue'].includes(act))tone()
  const adminView=new URLSearchParams(location.search).has('admin')
  async function send(action:string,data:Record<string,unknown>={}){
- const res=await fetch('/api/game',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView,phoneView:new URLSearchParams(location.search).has('room'),act:action,epoch:g.epoch,spin:g.spin,...data,...(session.proof?{memoryOnly:true,sessionProof:session.proof}:{})}),signal:AbortSignal.timeout(8000)})
+ const reply=await timedRequest('/api/game',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,key:c.key,adminView,phoneView:new URLSearchParams(location.search).has('room'),act:action,epoch:g.epoch,spin:g.spin,...data,...(session.proof?{memoryOnly:true,sessionProof:session.proof}:{})})},8000,async res=>{
  const reply=await res.json() as {now:number,error?:string,host:boolean,rev:number,g:Game,me:string,sessionProof?:string}
  if(!res.ok&&!reply.error)throw Error('Server unavailable')
+ if(!reply.error&&(!Number.isInteger(reply.rev)||!Array.isArray(reply.g?.players)))throw Error('Invalid room response')
+ return reply
+ })
  return reply
  }
  try{
@@ -79,7 +85,7 @@ export default function Page(){
  let r=await send(act,extra)
  // Ignore refreshes that started before login, logout or a remount.
  if(c!==ctx.current||version!==session.version)return
- if(r.error){if(act==='tap'||act==='aim')return;notify(r.error);return}
+ if(r.error){if(act==='read'&&c.rev<0){issue(r.error);return}if(act==='tap'||act==='aim')return;notify(r.error);return}
  if(act==='login'){
  session.proof=''
  at=Date.now()
@@ -96,24 +102,42 @@ export default function Page(){
  if(!r.host){session.proof='';notify('Sign-in could not be verified. Please try again.');return}
  }
  if(act==='logout'){session.proof='';grant(false);location.assign('/');return}
- live(true);grant(r.host);if(['start','replay','award','record','continue'].includes(act))window.scrollTo(0,0)
+ issue('');live(true);grant(r.host);if(['start','replay','award','record','continue'].includes(act))window.scrollTo(0,0)
  if(act==='kick')notify('Player removed. League points saved.')
  if(['leave','switch','claim','join'].includes(act))window.scrollTo(0,0)
- if(act==='record')notify('Results saved')
+ if(act==='prior'||act==='record')notify('Results saved')
 
  if(r.rev>c.rev||act==='login'){if(r.now)sync(r.now-(at+Date.now())/2);c.rev=r.rev;set(r.g);identify(r.me)}
  if(act!=='read'&&act!=='create')show('')
- }catch{if(version===session.version){live(false);if(act!=='read')notify('Connection lost. Try again.')}}
+ }catch{if(c===ctx.current&&version===session.version){live(false);if(c.rev<0&&act==='read')issue('The game didn’t respond. Retrying automatically…');if(act!=='read')notify('Connection lost. Try again.')}}
  finally{if(changing){session.pending=false;setSigning(false)}}
  }
  useEffect(()=>{
  const params=new URLSearchParams(location.search),id='aminleague01'
  full(params.has('tv'));const type=params.has('tv')?'watch':params.has('admin')?'admin':params.has('room')?'phone':'watch'
- roleSet(type);const key=localStorage.aminPlayer||crypto.randomUUID();localStorage.aminPlayer=key
- ctx.current={id,key,rev:-1}
- let stop=false
- async function loop(){if(stop)return;await go('read');if(!stop)window.setTimeout(loop,document.hidden?4000:fast.current?200:streaming.current?1200:550)}
- loop();return()=>{stop=true}
+ roleSet(type)
+ const state=ctx.current={id,key:'',rev:-1}
+ let stop=false,running=false,timer=0,failures=0
+ async function loop(){
+ if(stop||running)return
+ window.clearTimeout(timer)
+ running=true
+ try{
+ if(!state.key)state.key=playerKey()
+ await go('read')
+ }catch{issue('This browser couldn’t start a player session. Open this link in Safari or Chrome.')}
+ finally{running=false}
+ if(stop)return
+ const delay=state.rev<0?Math.min(5000,1000*++failures):fast.current?200:streaming.current?1200:550
+ timer=window.setTimeout(loop,document.hidden?4000:delay)
+ }
+ function resume(){if(!document.hidden)loop()}
+ retry.current=loop
+ window.addEventListener('online',resume)
+ window.addEventListener('pageshow',resume)
+ document.addEventListener('visibilitychange',resume)
+ loop()
+ return()=>{stop=true;window.clearTimeout(timer);window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume);document.removeEventListener('visibilitychange',resume)}
  },[])
  useEffect(()=>{if(g.winner&&!tv&&!host&&!phone){tone(390);setTimeout(()=>tone(780),140)}},[g.winner])
  useEffect(()=>{if(g.finale){const notes=[523,659,784,1047,784,1047].map((n,i)=>setTimeout(()=>tone(n),i*140));return()=>notes.forEach(clearTimeout)}},[g.finale])
@@ -162,7 +186,7 @@ export default function Page(){
  <Night/><Reactions items={g.cheers}/><header><div className="bar"><div className="brand"><Gift fill="#ffcc39" size={39}/><span>The Amin <em>Games</em></span></div>
  {host&&<nav>{labels.map((s,i)=>{if(i===1)return null;const Icon=icons[i];return <button key={s} className={(g.mode===i||i===2&&g.mode===1)?'active':''} onClick={()=>{if(i!==(g.mode===1?2:g.mode)&&(!g.session||window.confirm('Leave this game and clear its answers?')))go('mode',{mode:i})}}><Icon/>{s}</button>})}</nav>}
  <div className="row">{host&&<PlayerButton compact/>}{!phone&&!tv&&!host&&<a href={host?'/':'/?admin'}><ShieldCheck/>{host?'Public view':'Admin'}</a>}<button className="icon" aria-label="Toggle sound" onClick={()=>{enable();mute(!sound)}}>{sound?<Volume2/>:<VolumeX/>}</button>{!phone&&(tv||host?<>{!ready?<button className="yellow" onClick={()=>{enable();mute(true)}}>Enable audio</button>:<button aria-pressed={music} onClick={()=>toggle(!music)}>♫ {music?'On':'Off'}</button>}{host&&!g.session&&ready&&sound&&<button onClick={preview}>Test sound</button>}<button onClick={screen}><Maximize/>{expanded?'Window':'Full screen'}</button>{tv&&<a href="/">Exit TV</a>}</>:<button onClick={()=>show('TV mode')}><Monitor/>TV mode</button>)}</div></div></header>
-  {role==='admin'&&!host?<section className="panel join"><ShieldCheck size={48}/><h2>Admin portal</h2><form onSubmit={e=>{e.preventDefault();go('login',{code:String(new FormData(e.currentTarget).get('code')).trim()})}}><input type="password" name="code" placeholder="Admin code" aria-label="Admin code" autoComplete="current-password" required/><button className="yellow" disabled={signing}>{signing?'Signing in…':'Sign in'}</button></form><a href="/">View live table</a></section>:phone&&ctx.current.rev<0?<div className="connecting">Connecting…</div>:phone&&!self?<section className="panel join"><h1>Join the game</h1>{ps.some(p=>!p.key)&&<><p>Pick your player</p>{ps.filter(p=>!p.key).map(p=><button key={p.id} onClick={()=>go('claim',{pid:p.id})}><Face n={p.face}/>{p.name}</button>)}</>}<p>New player</p>{form}</section>:phone&&self&&g.session&&['race','draw','kart','circuit','golf','bash'].includes(g.session.kind)&&g.session.ids.includes(self.id)?game:phone?<main className="controller"><div className="roundline"><span>{g.session?'Round '+g.round:'Waiting room'}</span>{g.session&&<PlayerButton compact/>}<b>{online?'Connected':'Reconnecting…'}</b></div><div className="panel">{game}</div>{cheers}</main>:
+  {role==='admin'&&!host?<section className="panel join"><ShieldCheck size={48}/><h2>Admin portal</h2><form onSubmit={e=>{e.preventDefault();go('login',{code:String(new FormData(e.currentTarget).get('code')).trim()})}}><input type="password" name="code" placeholder="Admin code" aria-label="Admin code" autoComplete="current-password" required/><button className="yellow" disabled={signing}>{signing?'Signing in…':'Sign in'}</button></form><a href="/">View live table</a></section>:phone&&ctx.current.rev<0?<section className="panel join joinRecovery"><h1>{joinIssue?'Still connecting':'Joining the game…'}</h1><p role="status">{joinIssue||'Getting the player list…'}</p>{joinIssue&&<><button className="yellow" onClick={()=>{issue('');retry.current()}}>Try again</button><p>Scanned with a QR app? Open this link in Safari or Chrome.</p><a href={url} target="_blank" rel="noreferrer">Open game in a new tab</a><button onClick={()=>copy(url)}>Copy join link</button></>}</section>:phone&&!self?<section className="panel join"><h1>Join the game</h1>{ps.some(p=>!p.key)&&<><p>Pick your player</p>{ps.filter(p=>!p.key).map(p=><button key={p.id} onClick={()=>go('claim',{pid:p.id})}><Face n={p.face}/>{p.name}</button>)}</>}<p>New player</p>{form}</section>:phone&&self&&g.session&&['race','draw','kart','circuit','golf','bash'].includes(g.session.kind)&&g.session.ids.includes(self.id)?game:phone?<main className="controller"><div className="roundline"><span>{g.session?'Round '+g.round:'Waiting room'}</span>{g.session&&<PlayerButton compact/>}<b>{online?'Connected':'Reconnecting…'}</b></div><div className="panel">{game}</div>{cheers}</main>:
  <main><div className="title"><h1><Trophy fill="#ffce44"/>{labels[g.mode]}</h1><span className="round">Round {g.round}</span><div className="row">{host&&<><button className="yellow" disabled={!ps.length||g.mode===1} onClick={()=>show('Record results')}>Record results</button>{!g.session&&<button className="red" onClick={()=>edit()}><Plus/>Add player</button>}<button className="icon" aria-label="Game settings" onClick={()=>show('Game settings')}><Settings/></button></>}{!phone&&!tv&&!host&&<a className="phoneJoin" href={url}><Smartphone size={17}/>Join on phone</a>}</div></div>
  <div className={waiting?'grid lobbyGrid':'grid'}><section className={"panel board"+(host?"":" view")} key={g.mode}>{g.mode===0?scores:g.mode===1&&g.names?.length?<Wheel g={g} host={host} go={go}/>:game}</section>
  {!phone&&<aside className="panel"><div className="status"><i style={{background:online?'#39e6a0':'orange'}}/>{online?'LIVE':'CONNECTING'}</div><h2>Join the game</h2><p>Scan to play on your phone</p><button className="code" onClick={()=>show('Scan to join')} aria-label="Enlarge QR code"><QR url={url}/></button><button className="copy" onClick={()=>copy(url)}><Link2/>Copy join link</button><Snow/></aside>}
@@ -176,7 +200,8 @@ export default function Page(){
  {modal&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)show('')}}><section role="dialog" aria-label={modal} className="panel dialog"><button className="x" aria-label="Close" onClick={()=>show('')}><X/></button><h2>{modal}</h2>
  {modal==='Record results'&&<Results game={g} save={go}/>}
  {modal==='Undo last result?'&&<><p>This removes the latest round for all players.</p><button className="red" onClick={()=>go('undo',{match:pid})}>Undo round</button></>}
- {modal.endsWith('player')&&<>{form}{pid&&<>{selected?.key&&<button onClick={()=>go('release',{pid})}>Unpair phone</button>}<button className="flat" onClick={()=>show('Remove '+selected?.name+'?')}>Delete league profile</button></>}</>}
+ {modal==='Earlier results'&&selected&&host&&<EarlierResults player={selected} save={go}/>}
+ {modal.endsWith('player')&&<>{form}{host&&selected?.openingPoints!==undefined&&<button onClick={()=>show('Earlier results')}>Earlier results · Rounds 1–28</button>}{pid&&<>{selected?.key&&<button onClick={()=>go('release',{pid})}>Unpair phone</button>}<button className="flat" onClick={()=>show('Remove '+selected?.name+'?')}>Delete league profile</button></>}</>}
  {modal.startsWith('Remove ')&&<><p>This deletes the league profile and its points. To disconnect a phone, use Manage players instead.</p><button className="red" onClick={()=>go('remove',{pid})}>Delete league profile</button></>}
  {modal==='Game settings'&&<><p>Tap a player’s name to change their face, edit their name or unpair a phone.</p><button onClick={()=>show('Reset game')}>Reset game</button><button onClick={()=>show('Clear all players?')}>Clear all players</button></>}
  {modal==='Reset game'&&<><p>Keep the players and reset all points, teams and rounds?</p><button className="red" onClick={()=>go('restart')}>Reset scores and teams</button></>}

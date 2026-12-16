@@ -90,6 +90,27 @@ const match={round:1,results:{'0':'W','1':'D','2':'L'}}
 assert.ok((await call('record',a,match)).error)
 assert.ok((await call('login',a,{code:'test'})).error)
 assert.ok((await call('login',host,{code:hostCode})).host)
+{
+ const saved={...row},room=JSON.parse(row.data)
+ const {recordStats}=load('app/game.ts')
+ room.players[0].openingPoints=47
+ room.round=29
+ row.data=JSON.stringify(room)
+ const data={pid:room.players[0].id,prior:{wins:15,draws:2,losses:3}}
+ assert.equal(recordStats(room.players[0]).wins,'10+')
+ assert.equal(recordStats(room.players[0]).played,'17+')
+ assert.ok((await call('prior',a,data)).error)
+ for(const prior of [{wins:14,draws:2,losses:3},{wins:15,draws:2,losses:12},{wins:15,draws:2,losses:-1}])assert.ok((await call('prior',host,{...data,prior})).error)
+ const p=(await call('prior',host,data)).g.players[0]
+ assert.equal(p.score,47)
+ assert.equal(recordStats(p).played,'20')
+ const updated=(await call('record',host,{...match,round:29})).g.players[0]
+ assert.equal(updated.score,50)
+ assert.equal(recordStats(updated).wins,'16')
+ assert.equal(recordStats(updated).played,'21')
+ assert.equal((await call('restart')).g.players[0].prior,undefined)
+ row=saved
+}
 for(const act of ['score','award','undo','restart','mode','empty','record'])assert.ok((await call(act,a,match)).error)
 for(const act of ['score','award'])assert.ok((await call(act)).error)
 assert.ok((await call('record',host,{round:1,results:{'0':33}})).error)
