@@ -1,3 +1,4 @@
+import {quizFactory,topics} from './quiz'
 import {finish,resolve,passGolf} from './arena'
 import {Room,prepare,playParty,visibleParty,freshPrompt} from './party'
 import {getDb} from '../../../db'
@@ -7,7 +8,7 @@ import {env} from 'cloudflare:workers'
 import {removalPlan,newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {preset?:string,easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -32,9 +33,10 @@ export async function POST(req:Request){
  }
  const config=env as unknown as {ANTHROPIC_API_KEY?:string,ANTHROPIC_MODEL?:string}
  let suggestion:Promise<string|undefined>|undefined
+ const quiz=quizFactory(config)
  const db=getDb()
  const passive=['read','login','logout'].includes(act)
- for(let i=0;i<8;i++){
+ for(let i=0;i<32;i++){
  const [r]=await db.select().from(rooms).where(eq(rooms.id,id))
  if(!r){await db.insert(rooms).values({id,owner:'league',data:JSON.stringify(initial),rev:0}).onConflictDoNothing();continue}
  const g:Room & {rosterVersion?:number}=JSON.parse(r.data)
@@ -83,6 +85,8 @@ export async function POST(req:Request){
  delete pending.startAt
  g.open=!pending.stopped
  }
+ const quizExpired=!!(g.open&&pending?.preset&&pending.ends<=Date.now())
+ if(quizExpired&&pending){pending.stopped=true;g.open=false}
  const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
  if(expired){if(g.session?.party?.balls)passGolf(g);else finish(g)}
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
@@ -99,6 +103,7 @@ export async function POST(req:Request){
  const next=g.session={...s,question:'',options:s.kind==='choice'?['','','','']:[],party:undefined,passed:0,board:s.board?newBoard(s.board.sides):undefined,stopped:false,answers:{},submitted:[]}
  if(s.party?.ai)suggestion??=freshPrompt(s.kind,config)
  prepare(g,next,await suggestion)
+ if(next.preset)await quiz(next,g.vault??={})
  brief(next,s.leg+1,s.rounds)
  if(s.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  }
@@ -209,10 +214,16 @@ export async function POST(req:Request){
  if(s.party.stage==='vote'&&!s.party.count)return err('Wait for a vote')
  resolve(g);break
  }
+ case 'redraw':{
+ const s=g.session
+ if(!s?.preset||s.startAt!==0||g.epoch!==b.epoch)return err('Game changed')
+ await quiz(s,g.vault??={})
+ break
+ }
  case 'countdown':{
  const s=g.session
  if(!s||s.startAt!==0||g.epoch!==b.epoch)return err('Countdown already started')
- if(['buzz','choice','text'].includes(s.kind)){
+ if(!s.preset&&['buzz','choice','text'].includes(s.kind)){
  if(typeof b.question!=='string'||b.question.length>200)return err('Check the question')
  s.question=b.question.trim()
  if(s.kind==='choice'){
@@ -262,7 +273,7 @@ export async function POST(req:Request){
  const entries=Object.entries(b.results||{})
  if(!entries.length||entries.some(([id,v])=>!ps.some(x=>x.id===id)||!['W','D','L'].includes(v)))return err('Choose valid results')
  g.history.push({id:crypto.randomUUID(),round:g.round,results:b.results})
- const solution=active?.party?.lead?g.vault?.word:undefined
+ const solution=active?.party?.lead?g.vault?.word:active?.preset?g.vault?.solution:undefined
  g.round++;reset()
  if(active){
  await advance(active)
@@ -320,9 +331,16 @@ export async function POST(req:Request){
  if(b.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  g.session={board:mini?newBoard(sides):undefined,kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
  if(b.kind==='draw')g.session.easy=b.easy!==false
+ if(b.preset){
+  if(!['buzz','choice'].includes(b.kind)||!['mixed',...topics].includes(b.preset))return err('Choose a quiz pack')
+  g.session.preset=b.preset
+  g.session.useAI=b.ai===true
+ }
  const useAI=!g.session.easy&&b.ai===true&&['charades','draw','hang'].includes(b.kind)
+ if(useAI)g.session.useAI=true
  if(useAI)suggestion??=freshPrompt(b.kind,config)
  prepare(g,g.session,await suggestion)
+ if(g.session.preset)await quiz(g.session,g.vault??={})
  g.session.ends=Date.now()+1000*b.duration
  if(b.rounds)brief(g.session,1,b.rounds)
  break
@@ -334,6 +352,7 @@ export async function POST(req:Request){
  reset();g.open=true;g.session={...session,party:undefined,passed:0,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
  if(session.party?.ai)suggestion??=freshPrompt(session.kind,config)
  prepare(g,g.session,await suggestion)
+ if(g.session.preset)await quiz(g.session,g.vault??={})
  g.session.ends=Date.now()+1000*session.duration
  if(session.rounds)brief(g.session,session.leg||1,session.rounds)
  break
@@ -353,8 +372,8 @@ export async function POST(req:Request){
  default:return err('Unknown action')
  }}
  standings(g)
- const changed=!passive||seed||extend||added||expired||launched
- if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
+ const changed=!passive||seed||extend||added||expired||quizExpired||launched
+ if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes){await new Promise(done=>setTimeout(done,Math.random()*Math.min(60,4*(i+1))));continue}}
  const session=g.session
  const paired=g.players.find(x=>x.key===key)
  const answers=host&&b.adminView?session?.answers:paired&&session?.answers[paired.id]?{[paired.id]:session.answers[paired.id]}:{}
@@ -362,7 +381,7 @@ export async function POST(req:Request){
  const {vault,...publicGame}=g
  const briefing=session?.startAt!==undefined
  const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined
- return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ return Response.json({now,sessionProof,g:{...publicGame,quizReady:true,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,solution:session.preset&&(host&&b.adminView||!briefing&&(session.stopped||now>=session.ends)&&(session.kind==='choice'||!g.winner))?vault?.solution:undefined,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }

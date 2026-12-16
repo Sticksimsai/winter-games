@@ -3,11 +3,12 @@ export type Player={id:string,name:string,face:number,score:number,openingPoints
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
 export type PlayKind='kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
+ preset?:string,useAI?:boolean,generated?:boolean,solution?:string,
  track?:number,skins?:Record<string,number>, easy?:boolean, rounds?:number, leg?:number, startAt?:number,
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
-export type Game=typeof initial & {aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
+export type Game=typeof initial & {quizReady?:boolean,aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
 export function standings(g:Game){
  for(const p of g.players){
  p.form=g.history.map(m=>m.results[p.id]).filter(Boolean)
