@@ -1556,3 +1556,47 @@ body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess
 .joinRecovery p{font:800 17px/1.4 Nun}
 
 .liveTally li strong small{display:block;font:700 clamp(12px,.85vw,16px)/1.3 sans-serif;color:#394968;margin-top:3px}
+
+/* Picture rounds */
+.picturePlay{background:radial-gradient(ellipse at top,#38348d,transparent 75%),#121941;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(9px,1.6vh,22px);padding:clamp(12px,2vh,28px);width:100%;min-width:0;overflow-wrap:anywhere;font-size:clamp(16px,1.3vw,26px);border-radius:18px}
+.picturePlay h2{color:#fff;font:clamp(23px,3.6vh,54px)/1.12 Fred;margin:0;letter-spacing:0}
+.pictureTop,.pictureTime,.pictureTray,.pictureResults,.pictureKey{width:min(100%,1300px)}
+.pictureTop,.pictureTop b,.pictureResults>div{display:flex;align-items:center;gap:8px}
+.pictureTop{justify-content:space-between;color:#ffdf68;font:clamp(17px,2.9vh,36px) Fred;text-align:left}
+.pictureTop b{background:#101534;color:white;border-radius:28px;padding:6px 14px;font-variant-numeric:tabular-nums}
+.pictureTop b.rush{background:#c62053}
+.pictureTime{border-radius:8px;background:#080f33;overflow:hidden}
+.pictureTime i{display:block;height:7px;background:linear-gradient(90deg,#31dfd5,#aaf985);transition:width .35s}
+.pictureTray,.pictureResults,.pictureKey{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1vh,14px)}
+.pictureTray>div,.picturePuzzle>div{display:grid;place-items:center;border-radius:clamp(9px,1vw,20px);background:#fff6df;box-shadow:inset 0 -4px #0002;line-height:1;height:min(11vh,10vw);font-size:min(7.5vh,6vw);animation:picPop .23s ease-out}
+.pictureTray>div:nth-child(3n+2),.picturePuzzle>div:nth-child(2){background:#cbfbf1}
+.pictureTray>div:nth-child(3n){background:#f4daff}
+.pictureTray>div:nth-child(5n){background:#dce8ff}
+.picturePuzzle{display:flex;gap:1.2vw;justify-content:center;width:100%}
+.picturePuzzle>div{width:min(20%,17vh);height:min(17vh,16vw);font-size:min(10vh,10vw)}
+.pictureResults,.pictureKey{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+.pictureResults>div,.pictureKey>div{padding:7px 10px;background:#ffffff19;border-radius:13px;text-align:left;min-width:0}
+.pictureResults .face{flex:none;width:clamp(28px,4vh,56px);height:clamp(28px,4vh,56px)}
+.pictureResults b{margin-left:auto}
+.pictureResults .picWinner,.pictureKey .hit{background:#ffe16c;color:#151839;animation:picPop .35s}
+.pictureWord{font:clamp(28px,5vh,64px) Fred;color:#74f3cf;text-transform:capitalize}
+.picturePlay .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.picturePlay .actions button,.picturePlay .memoryInput button{color:#121941;text-shadow:none;white-space:normal}
+.picturePlay .memoryInput{display:grid;width:min(100%,480px);gap:12px}
+.memoryInput textarea,.memoryInput input{width:100%;min-width:0;border:2px solid #78efde;padding:12px;border-radius:14px;font:600 19px/1.35 sans-serif;background:#fff;color:#172145;box-sizing:border-box;resize:vertical}
+.picturePlay.onPhone{padding:12px}
+.onPhone .pictureKey{grid-template-columns:1fr 1fr;font-size:14px}
+@media(max-width:660px) and (orientation:portrait){.pictureTray{grid-template-columns:repeat(4,1fr)}.pictureTray>div{height:min(7vh,15vw);font-size:min(5vh,10vw)}.pictureTop{font-size:16px}.pictureTop b{padding:6px 8px}.pictureTop b svg{display:none}.picturePlay h2{font-size:21px}}
+@keyframes picPop{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
+
+.setup .kind button[data-game=memory]:not([aria-pressed=true]){background:#efdbff;border-color:#ac7ae9}
+.setup .kind button[data-game=rebus]:not([aria-pressed=true]){background:#ccfff1;border-color:#31c8a1}
+.picturePlay.onPhone{max-width:600px;margin:auto;box-sizing:border-box}
+.showtime:has(.picturePlay) main>.title,.showtime:has(.picturePlay) footer{display:none}
+.showtime:has(.picturePlay) main{margin:1vh auto}
+.picturePlay .pictureResults>div{min-height:42px}
+@media(min-width:940px){
+.picturePlay.pictureFinal .pictureKey{grid-template-columns:repeat(6,minmax(0,1fr));font-size:clamp(14px,1.7vh,22px)}
+.picturePlay.pictureFinal{gap:1vh}
+.picturePlay .pictureResults{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));font-size:clamp(16px,2vh,24px)}
+}

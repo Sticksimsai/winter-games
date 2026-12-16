@@ -1,8 +1,10 @@
 export type Outcome='W'|'D'|'L'
 export type Player={id:string,name:string,face:number,score:number,openingPoints?:number,prior?:{wins:number,draws:number,losses:number},key?:string,form:Outcome[]}
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
-export type PlayKind='kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
+export type PlayKind='memory'|'rebus'|'kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
+ pictureIds?:number[],edits?:Record<string,number>,
+ report?:{scores:{id:string,hits:number[]}[],labels:string[],leaders:string[],results:Record<string,Outcome>},
  track?:number,skins?:Record<string,number>, easy?:boolean, rounds?:number, leg?:number, startAt?:number,
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
@@ -114,6 +116,6 @@ export function removalPlan(g:Game,id:string){
  const min=s.kind==='hunt'?5:s.kind==='mafia'?4:s.kind==='imposter'?3:
  ['kart','circuit','race','bash','cards','draw','charades','dots','grid','vault'].includes(s.kind)?2:1
  if(s.ids.length<=min||g.names?.length&&g.teams.some(t=>t.length===1&&t.includes(id)))return 'lobby'
- if(['buzz','text','choice','cards'].includes(s.kind)||(['charades','draw'].includes(s.kind)&&s.party?.lead!==id))return 'continue'
+ if(['memory','rebus','buzz','text','choice','cards'].includes(s.kind)||(['charades','draw'].includes(s.kind)&&s.party?.lead!==id))return 'continue'
  return 'restart'
 }

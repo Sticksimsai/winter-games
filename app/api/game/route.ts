@@ -1,3 +1,4 @@
+import {visual,dealPictures,pictureView} from './picture'
 import {finish,resolve,passGolf} from './arena'
 import {Room,prepare,playParty,visibleParty,freshPrompt} from './party'
 import {getDb} from '../../../db'
@@ -83,6 +84,8 @@ export async function POST(req:Request){
  delete pending.startAt
  g.open=!pending.stopped
  }
+ const pictureExpired=!!(g.open&&pending&&visual(pending.kind)&&pending.ends<=Date.now())
+ if(pictureExpired&&pending){pending.stopped=true;g.open=false}
  const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
  if(expired){if(g.session?.party?.balls)passGolf(g);else finish(g)}
  const ps=g.players,p=ps.find(x=>x.id===pid),mine=ps.find(x=>x.key===key)
@@ -99,6 +102,7 @@ export async function POST(req:Request){
  const next=g.session={...s,question:'',options:s.kind==='choice'?['','','','']:[],party:undefined,passed:0,board:s.board?newBoard(s.board.sides):undefined,stopped:false,answers:{},submitted:[]}
  if(s.party?.ai)suggestion??=freshPrompt(s.kind,config)
  prepare(g,next,await suggestion)
+ if(visual(next.kind))dealPictures(next,g.vault??={})
  brief(next,s.leg+1,s.rounds)
  if(s.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  }
@@ -135,6 +139,16 @@ export async function POST(req:Request){
  const s=g.session,board=s?.board
  if(!mine||!s||!board||!g.open||s.stopped||Date.now()>=s.ends||g.epoch!==b.epoch||board.moves!==b.moves||current(board)!==mine.id||!move(s,b.index))return err('Move unavailable')
  if(s.stopped)g.open=false
+ }else if(act==='remember'){
+ const s=g.session
+ if(!mine||s?.kind!=='memory'||!s.ids.includes(mine.id)||g.epoch!==b.epoch||!g.open||Date.now()>=s.ends||Date.now()<s.ends-30000)return err('Recall is closed')
+ if(typeof b.answer!=='string'||b.answer.length>700||!Number.isSafeInteger(b.index)||b.index<1)return err('Invalid list')
+ const edits=s.edits??={}
+ if(b.index>(edits[mine.id]||0)){
+ edits[mine.id]=b.index
+ s.answers[mine.id]=b.answer
+ s.submitted=s.ids.filter(id=>s.answers[id]?.trim())
+ }
  }else if(act==='buzz'||act==='answer'){
  const session=g.session
  if(!mine||!session||!session.ids.includes(mine.id)||!g.open||g.epoch!==b.epoch||Date.now()>=session.ends)return err('Round closed')
@@ -146,7 +160,7 @@ export async function POST(req:Request){
  if(session.submitted.length===session.ids.length-(session.party?.lead?1:0)){g.open=false;session.stopped=true}
  }else{
  const answer=typeof b.answer==='string'?b.answer.trim():''
- if(session.board||session.party||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
+ if(session.kind==='memory'||session.board||session.party||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
  if(session.submitted.includes(mine.id))return err('Answer already submitted')
  session.answers[mine.id]=answer
  session.submitted.push(mine.id)
@@ -254,9 +268,15 @@ export async function POST(req:Request){
  case 'continue':
  if(!g.award||b.epoch!==g.epoch)return err('Round changed')
  delete g.award;break
- case 'award':case 'record':{
+ case 'pictureScore':case 'award':case 'record':{
  const active=g.session
  if(active&&b.epoch!==g.epoch)return err('The round has changed')
+ if(act==='pictureScore'){
+ if(!active||!visual(active.kind)||!active.stopped)return err('Wait for the results')
+ const report=pictureView(active,Date.now()).report
+ if(!report?.leaders.length)return err('No correct answers')
+ b.results=report.results
+ }
  if(act==='award'){
  if(!active||!active.ids.includes(pid)&&pid!=='draw')return err('Select a player in this round')
  if(usesBuzz(active.kind)&&pid!=='draw'&&pid!==active.submitted[active.passed||0])return err('Judge the current buzzer first')
@@ -273,8 +293,8 @@ export async function POST(req:Request){
  g.round++;reset()
  if(active){
  await advance(active)
- const label=pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
- g.award={label:(act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!')+(solution?' · '+solution:''),until:Date.now()+11000}
+ const label=act==='pictureScore'?ps.filter(x=>b.results[x.id]!=='L').map(x=>x.name).join(', '):pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
+ g.award={label:(act==='pictureScore'&&Object.values(b.results).includes('D')?'Joint leaders · '+label:act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!')+(solution?' · '+solution:''),until:Date.now()+11000}
  g.mode=2
  }else{delete g.buzzNumber;delete g.names;clear();g.mode=0}
  break
@@ -307,7 +327,9 @@ export async function POST(req:Request){
  case 'start':{
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
- if(!['buzz','text','choice','snap','hunt','vault','dots','charades','draw','hang','cards','kart','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(visual(b.kind)&&named)return err('Choose individual play for this game')
+ if(b.kind==='memory')b.duration=40
+ if(!['memory','rebus','buzz','text','choice','snap','hunt','vault','dots','charades','draw','hang','cards','kart','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(b.kind==='draw'&&b.duration>120)return err('Drawing rounds last up to 120 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
@@ -330,6 +352,7 @@ export async function POST(req:Request){
  const useAI=!g.session.easy&&b.ai===true&&['charades','draw','hang'].includes(b.kind)
  if(useAI)suggestion??=freshPrompt(b.kind,config)
  prepare(g,g.session,await suggestion)
+ if(visual(g.session.kind))dealPictures(g.session,g.vault??={})
  g.session.ends=Date.now()+1000*b.duration
  if(b.rounds)brief(g.session,1,b.rounds)
  break
@@ -341,6 +364,7 @@ export async function POST(req:Request){
  reset();g.open=true;g.session={...session,party:undefined,passed:0,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
  if(session.party?.ai)suggestion??=freshPrompt(session.kind,config)
  prepare(g,g.session,await suggestion)
+ if(visual(g.session.kind))dealPictures(g.session,g.vault??={})
  g.session.ends=Date.now()+1000*session.duration
  if(session.rounds)brief(g.session,session.leg||1,session.rounds)
  break
@@ -360,16 +384,16 @@ export async function POST(req:Request){
  default:return err('Unknown action')
  }}
  standings(g)
- const changed=!passive||seed||extend||added||expired||launched
+ const changed=!passive||seed||extend||added||pictureExpired||expired||launched
  if(changed){const result=await db.update(rooms).set({data:JSON.stringify(g),rev:r.rev+1}).where(and(eq(rooms.id,id),eq(rooms.rev,r.rev)));if(!result.meta.changes)continue}
  const session=g.session
  const paired=g.players.find(x=>x.key===key)
- const answers=host&&b.adminView?session?.answers:paired&&session?.answers[paired.id]?{[paired.id]:session.answers[paired.id]}:{}
+ const answers=host&&b.adminView&&!visual(session?.kind)?session?.answers:paired&&session?.answers[paired.id]?{[paired.id]:session.answers[paired.id]}:{}
  const now=Date.now()
  const {vault,...publicGame}=g
  const briefing=session?.startAt!==undefined
  const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined
- return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,...(visual(session.kind)?{pictureIds:undefined,edits:paired?{[paired.id]:session.edits?.[paired.id]||0}:undefined,...(!briefing?pictureView(session,now):{})}:{}),...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }

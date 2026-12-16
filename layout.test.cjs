@@ -24,7 +24,7 @@ for(const n of [3,10,12,16,24]){
  const runs=ids.map((id,i)=>({id,n:i,chain:i,best:i,at:0}))
  const games={
  cards:{hands:ids.map(id=>({id,cards:[1,2,3,4],done:false})),left:8},
- buzz:undefined,text:undefined,choice:undefined,charades:{lead:ids[1]},draw:{lead:ids[1],ink:[]},
+ memory:undefined,rebus:undefined,buzz:undefined,text:undefined,choice:undefined,charades:{lead:ids[1]},draw:{lead:ids[1],ink:[]},
  hang:{turn:0,mask:'____',letters:[]},dots:undefined,
  golf:{balls:ids.map(id=>({id,x:85,y:225,shots:0,path:[],until:0})),course:0,golfer:1},
  snap:{snap:{turn:0,faces:{},score:ids.map(()=>0),up:[]}},

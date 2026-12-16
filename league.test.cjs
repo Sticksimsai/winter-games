@@ -75,7 +75,7 @@ const arena=load('app/api/game/arena.ts',{'../../arena':load('app/arena.ts')})
  assert.deepEqual(rotation,[0,1,2,3,0])
  console.log('Four courses rotate back to the first with valid opening shots')
 }
-const api=load('app/api/game/route.ts',{'./arena':arena,'./party':load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
+const api=load('app/api/game/route.ts',{'./picture':load('app/api/game/picture.ts'),'./arena':arena,'./party':load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
 let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
 let cookie=''
 async function call(act,key=host,data={}){
@@ -123,6 +123,63 @@ assert.equal(g.players[3].form.length,0)
 assert.equal((await call('undo',host,{match:g.history[0].id})).g.players[0].score,0)
 await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
 const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(await call('read')).g.epoch}
+{
+ const snapshot=structuredClone(row),now=Date.now
+ let time=now()
+ Date.now=()=>time
+ try{
+ const start=(kind)=>call('start',host,{...settings,epoch:JSON.parse(row.data).epoch,kind,rounds:2})
+ const {g:tray}=await start('memory'),epoch=tray.epoch
+ assert.equal(tray.session.duration,40)
+ assert.deepEqual(tray.session.options,[])
+ const launch=(await call('countdown',host,{epoch})).g.session
+ time=launch.startAt
+ const seen=(await call('read',a)).g.session
+ assert.equal(new Set(seen.options).size,24)
+ assert(!seen.pictureIds&&!seen.report)
+ const save=(key,answer,index=1)=>call('remember',key,{index,epoch,answer})
+ time+=9999
+ assert.ok((await save(a,'key')).error)
+ assert.ok((await call('answer',a,{epoch,answer:'key'})).error)
+ time++
+ const pic=load('app/api/game/picture.ts')
+ const labels=pic.pictureView({...JSON.parse(row.data).session,stopped:true},time).report.labels
+ const answer=labels[0]+', '+labels[0].toUpperCase()+'\n'+labels[1]
+ assert.equal((await save(a,answer,2)).g.session.options.length,0)
+ assert.equal((await save(a,'old')).g.session.answers['1'],answer)
+ assert.equal((await save(b,labels[0])).g.session.answers['1'],undefined)
+ assert.deepEqual((await call('read',host,{adminView:true})).g.session.answers,{})
+ const data={epoch,round:tray.round}
+ assert.ok((await call('pictureScore',host,data)).error)
+ time=launch.ends
+ assert.ok((await save(b,answer,3)).error)
+ const report=(await call('read')).g.session.report
+ assert.deepEqual(report.scores.map(x=>x.hits.length),[2,1])
+ assert.ok((await call('pictureScore',a,data)).error)
+ const result=(await call('pictureScore',host,data)).g
+ assert.equal(result.players[1].score,3)
+ assert.equal(result.session.leg,2)
+ assert.equal(result.session.report,undefined)
+ assert.ok((await call('pictureScore',host,data)).error)
+ row=structuredClone(snapshot)
+ const rebus=(await start('rebus')).g
+ const c=(await call('countdown',host,{epoch:rebus.epoch})).g.session
+ time=c.startAt
+ const puzzle=(await call('read',a)).g.session
+ assert.ok(puzzle.options.length>=2&&!puzzle.report)
+ const solution=pic.pictureView({...JSON.parse(row.data).session,stopped:true},time).report.labels[0]
+ const guess=key=>call('answer',key,{epoch:rebus.epoch,answer:solution.toUpperCase()+'!'})
+ assert.ok(!(await guess(a)).g.session.report)
+ assert.ok((await guess(a)).error)
+ assert.deepEqual((await guess(b)).g.session.report.results,{'1':'D','2':'D'})
+ const replay=(await call('replay',host,{epoch:rebus.epoch})).g
+ assert.equal(replay.session.startAt,0)
+ const next=(await call('countdown',host,{epoch:replay.epoch})).g.session
+ time=next.startAt
+ assert.notDeepEqual((await call('read',a)).g.session.options,puzzle.options)
+ console.log('Memory study, recall, private saves, scoring, picture clues, ties and replay passed')
+ }finally{row=snapshot;Date.now=now}
+}
 {
  const snapshot=structuredClone(row)
  const c=crypto.randomUUID()

@@ -1,3 +1,4 @@
+import {PictureGame} from './picture-game'
 import {PlayerButton} from './player-menu'
 import {kartCards,paintSlot} from './garage'
 import {Rally} from './rally'
@@ -12,12 +13,12 @@ import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
 import {Format,Teams} from './teams'
 import {useState,useEffect} from 'react'
-import {Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
+import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
 type Props={audioToggle?:()=>void,audible?:boolean,tone?:(n:number)=>void,listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
-const kinds=[['kart',partyNames.kart,Car],['buzz','Buzzer',BellRing],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['snap',partyNames.snap,Fish],['vault',partyNames.vault,Gift],['hunt',partyNames.hunt,MapPinned],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Cable],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
+const kinds=[['kart',partyNames.kart,Car],['buzz','Buzzer',BellRing],['rebus','Say What You See',Eye],['memory','Memory Tray',Brain],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['snap',partyNames.snap,Fish],['vault',partyNames.vault,Gift],['hunt',partyNames.hunt,MapPinned],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Cable],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [easy,simple]=useState(true)
@@ -26,7 +27,7 @@ function Setup({g,go,online}:Props){
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
  const mini=kind in arcade,count=g.names?.length||ids.length
  const hidden=kind==='hunt'||kind==='mafia'||kind==='imposter',minimum=kind==='hunt'?5:kind==='golf'||kind==='snap'?1:kind==='mafia'?4:kind==='imposter'?3:2
- const party=kind in partyNames,wrongSides=['bash','vault'].includes(kind)&&g.names?.length!==2,invalid=wrongSides||mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
+ const visual=kind==='memory'||kind==='rebus',party=kind in partyNames,wrongSides=['bash','vault'].includes(kind)&&g.names?.length!==2,invalid=visual&&!!g.names?.length||wrongSides||mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
  const hints={kart:'MIKS Indoor · Three laps. Steer on your phone and boost down the straights.',hunt:'5+ players · Light eight lanterns before two secret Shadows take over.',snap:'Turn over two sea friends. Find a pair to play again!',vault:'Two teams · Keep a mystery box, open rivals and decide whether to bank an offer.',bash:'Two teams · Tap to pull the ribbon past your line. Pull strength is averaged per player.',circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'First to 100 taps wins. Watch the streaks on TV!',golf:'1+ players · Take turns on the TV. Five strokes each, fewest strokes wins.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
  return <form className="setup"  onSubmit={e=>{
@@ -34,7 +35,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{easy,rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{easy,rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:kind==='memory'?40:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
  <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
@@ -42,16 +43,16 @@ function Setup({g,go,online}:Props){
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
  <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(['kart','hunt','snap','vault'].includes(id)||['kart','snap','vault'].includes(kind)||id==='bash'||kind==='bash'||id==='golf'||kind==='golf'||hidden||kind==='draw'||id==='draw'||kind==='circuit'||id==='circuit'||id==='mafia'||id==='imposter'))time(id==='kart'?'135':id==='hunt'||id==='vault'?'300':id==='snap'?'180':id==='golf'?'25':id==='bash'?'30':id==='mafia'?'240':id==='circuit'?'90':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
- {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
+ {visual?<div className="partyHint">{g.names?.length?'Choose individual play to score each phone separately.':kind==='memory'?'24 objects · 10 seconds to look, 30 seconds to list them on your phone.':'Read the emoji clues aloud and send one guess per phone.'}</div>:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
- <label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?100:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
+ {kind==='memory'?<strong>10s study + 30s recall</strong>:<label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?100:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label>}</div>
  <div className="actions"><b>Players · {ids.length} selected</b><PlayerButton/></div>
  {g.names?.length?null:paired.length?<div className="people">{paired.map((p,index)=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}>{kind==='kart'?<img className="gridCar" src={kartCards[paintSlot(ids.includes(p.id)?ids.indexOf(p.id):index)]} alt=""/>:<Face n={p.face}/>}{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {wrongSides&&<b role="alert">Choose Change format, then select two teams and spin the wheel.</b>}
- {invalid&&!wrongSides&&<b role="alert">{hidden&&g.names?.length?'Choose individual mode for secret roles.':'Select'} {hidden&&g.names?.length?null:<>{party?'at least '+minimum:'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</>}</b>}
+ {invalid&&!visual&&!wrongSides&&<b role="alert">{hidden&&g.names?.length?'Choose individual mode for secret roles.':'Select'} {hidden&&g.names?.length?null:<>{party?'at least '+minimum:'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</>}</b>}
  <button className="yellow" disabled={starting||invalid||!ids.length||!online}><Gamepad2/>{starting?'Getting ready…':'Show how to play'}</button>
  </form>
 }
@@ -87,6 +88,7 @@ export function Play(props:Props){
  const ended=!!s.stopped||!seconds||!g.open
  const buzz=usesBuzz(s.kind),lead=s.party?.lead===self?.id&&!!self
  const partyProps={g,self,host,ended,go,offset:props.offset}
+ if(s.kind==='memory'||s.kind==='rebus')return <PictureGame {...props} seconds={seconds}/>
  if(s.kind==='golf')return <Golf {...partyProps} online={online} seconds={seconds} ended={!!s.stopped} tone={props.tone}/>
  if(s.kind==='kart')return <Rally key={g.epoch} {...partyProps} seconds={seconds} tone={props.tone} audioToggle={props.audioToggle} audible={props.audible}/>
  if(s.kind==='circuit')return <Circuit {...partyProps} audioToggle={props.audioToggle} audible={props.audible} seconds={seconds} tone={props.tone}/>

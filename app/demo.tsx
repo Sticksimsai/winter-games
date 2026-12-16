@@ -588,7 +588,15 @@ const kart:Scene[]=[false,true].map(power=>u=><>
  {power&&<Burst x={160} y={100} p={r(u,.33,.8)}/>}
 </>)
 
-export const scenes:Record<PlayKind,Scene[]>={kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
+function pictureDemo(memory:boolean):Scene[]{
+ return [false,true].map(reveal=>u=><g textAnchor="middle" fill="white">
+ <text x={160} y={33} fontSize={17}>{memory?reveal?'Type what you remember':'Look closely':reveal?'Say it aloud':'Put the pictures together'}</text>
+ {(memory?['🍓','🧸','🧦','🔑']:['🌧️','🏹','🐟']).map((icon,i)=><g key={i} transform={'translate('+(160+(i-(memory?1.5:1))*72)+' '+(82-6*Math.sin(6*u+i))+')'}>
+ <rect x={-31} y={-30} width={62} height={60} rx={14} fill="#fff3cf"/>
+ <text y={13} fontSize={36} fill="#1b2456">{memory&&reveal?'?':icon}</text></g>)}
+ <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'Teddy, key, socks…':'Rainbow fish!'):memory?'10 seconds':'One guess'}</text></g>)
+}
+export const scenes:Record<PlayKind,Scene[]>={memory:pictureDemo(true),rebus:pictureDemo(false),kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 
 export function Stage({kind,t}:{kind:PlayKind,t:number}){
  const step=t<LEN?0:1,u=cl((t-step*LEN)/LEN)

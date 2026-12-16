@@ -8,8 +8,10 @@ import {Face} from './art'
 import {Game,Player,arcade,partyNames} from './game'
 import {Demo} from './demo'
 
-const names={...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
+const names={memory:'Memory Tray',rebus:'Say What You See',...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
+ memory:['Study 24 objects on the big screen for 10 seconds. Then they disappear!','Type a list on your phone in 30 seconds. Separate items with commas or new lines. Most unique items wins.'],
+ rebus:['Say the pictures aloud from left to right. Listen for a word or phrase.','Send one guess on your phone. A single winner gets 3 points. Tied leaders get 1 each.'],
  kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
