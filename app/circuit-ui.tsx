@@ -1,3 +1,4 @@
+import {kartCards,kartColors,kartNames,paintSlot} from './garage'
 import {PlayerButton} from './player-menu'
 import {memo,useEffect,useRef,useState} from 'react'
 import {ChevronsUp,Flag,Gamepad2,Flame,HelpCircle,X,Move} from 'lucide-react'
@@ -46,9 +47,19 @@ const Critter=memo(function Critter({n}:{n:number}){
 function Icon({n}:{n:number}){return <svg aria-hidden="true" viewBox="-32 -35 64 64"><Critter n={n}/></svg>}
 export function Outfits({chosen,choose,kart}:{kart?:boolean,chosen:number,choose:(n:number)=>Promise<void>}){
  const [busy,set]=useState(false)
+ if(kart)return <section className="kartGarage" aria-label="Choose your kart">
+ <h2>Choose your kart</h2>
+ <div className="paintChoices">{kartNames.map((name,n)=>
+ <button type="button" key={name} disabled={busy} style={{'--livery':kartColors[n]} as React.CSSProperties}
+ aria-pressed={paintSlot(chosen)===n} onClick={async()=>{if(busy)return;set(true);try{await choose(n)}finally{set(false)}}}>
+ <small>0{n+1}</small>{paintSlot(chosen)===n&&<b aria-hidden="true">✓</b>}
+ <img src={kartCards[n]} alt="" width="360" height="240" draggable={false}/>
+ <span>{name}</span></button>)}</div>
+ <p>Auto-drive · Steer left or right · Pull down to brake</p>
+ </section>
  return <div className="costumes"><strong>Choose your racer</strong><div>{runners.map((name,n)=>
  <button key={name} disabled={busy} aria-pressed={chosen===n} onClick={async()=>{set(true);try{await choose(n)}finally{set(false)}}}><Icon n={n}/>{name}</button>)}</div>
- <small>{kart?'Auto-drive · Left/right to steer · Pull down to brake · Boost every 7s':'Watch the TV. Steer with your thumb and tap Jump with the other hand.'}</small></div>
+ <small>Watch the TV. Steer with your thumb and tap Jump with the other hand.</small></div>
 }
 export function CourseGuide({kart=false,racing=false}:{kart?:boolean,racing?:boolean}){
  const [open,show]=useState(false)
@@ -65,7 +76,7 @@ function RaceHelp({close,ready=false,kart=false}:{close:()=>void,ready?:boolean,
  <div><ChevronsUp/><b>Brake</b>Pull down to slow. Release to accelerate again.</div>
  <div><Flame/><b>Boost</b>Tap with your other thumb on a straight. Boost recharges every 7 seconds.</div>
  <div><Flag/><b>Win</b>Take the inside line and follow close behind a rival for a tow. Finish three laps first or lead when time runs out.</div>
- <small>Adapted from <a href="https://sketchfab.com/3d-models/miks-karting-2022-indoor-karting-race-track-f06cbb40be674b26962c4c08b395d5af" target="_blank" rel="noreferrer">MIKS Karting 2022</a> by Nikita Teploukhov · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+ <small>Adapted models · <a href="https://sketchfab.com/3d-models/security-breach-gokarts-408e61b274b54fa1826f660d8996bbe1" target="_blank" rel="noreferrer">GoKarts</a> by spikye09 · <a href="https://sketchfab.com/3d-models/racer-df57ef51606047e5aa8cbf39be7dd6ca" target="_blank" rel="noreferrer">Racer</a> by Burhan · <a href="https://sketchfab.com/3d-models/miks-karting-2022-indoor-karting-race-track-f06cbb40be674b26962c4c08b395d5af" target="_blank" rel="noreferrer">MIKS Karting 2022</a> by Nikita Teploukhov · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
  </>:<><p>Find your name. Follow the arrows from bottom left to the flag at the top left.</p>
  <div><Move/><b>Steer</b>Drag the left stick. Let go to brake.</div>
  <div><ChevronsUp/><b>Jump</b>Tap before a pink hurdle, bouncing drum or spinning arm. Keep steering.</div>

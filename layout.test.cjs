@@ -1,9 +1,21 @@
 const {buildSync}=require('esbuild')
 const src=String.raw`
 import {renderToStaticMarkup as render} from 'react-dom/server'
+import {Outfits} from './app/circuit-ui'
+import {Intro} from './app/intro'
+import {garageModel,kartCards,paintSlot} from './app/garage'
 import {Play} from './app/play'
 import {initial,newBoard} from './app/game'
 import assert from 'node:assert/strict'
+assert.equal(new Set(kartCards).size,6)
+const model=garageModel().data
+assert(model.length>18000&&model.length%18===0&&model.every(Number.isFinite))
+for(let i=0;i<8;i++){
+ const garage=render(<Outfits kart chosen={i} choose={async()=>{}}/>)
+ assert.equal((garage.match(/aria-pressed="true"/g)||[]).length,1)
+ assert.equal((garage.match(/<img /g)||[]).length,6)
+ assert(garage.split('aria-pressed="true"')[1].split('</button>')[0].includes(kartCards[paintSlot(i)]))
+}
 for(const n of [3,10,12,16,24]){
  const players=Array.from({length:n},(_,i)=>({...initial.players[0],id:'p'+i,name:'GuestNumber'+String(i).padStart(2,'0'),face:i%6,key:'paired',score:0,form:[]})),ids=players.map(x=>x.id)
  const g={...initial,players,mode:2,open:true,session:{ids,duration:60,ends:Date.now()+60000,submitted:[],answers:{},options:['A','B','C','D']}}
@@ -36,6 +48,11 @@ for(const n of [3,10,12,16,24]){
  }
  if(kind==='circuit')assert(phone.includes('dashStick')&&!phone.includes('skyMap'))
  if(kind==='kart'){
+ const start={...g,session:{...g.session,leg:1,rounds:1,startAt:0,skins:{p0:5}}}
+ const grid=render(<Intro g={start} host online offset={0}/>)
+ assert.equal((grid.match(/class="gridCar"/g)||[]).length,n)
+ assert(grid.includes('Midnight Star')&&grid.includes(kartCards[5]))
+
  assert(phone.includes('dashStick')&&tv.includes('kartRank'))
  for(const html of [phone,tv])assert(html.includes('How to play')&&html.includes('Lap 1/3'))
  assert(phone.includes('aria-label="Boost"')&&phone.includes('BRAKE'))

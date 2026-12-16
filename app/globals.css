@@ -1531,3 +1531,22 @@ body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess
  .pilot .raceNotice{font-size:6vw}
 }
 @media(max-width:780px){.broadcast .guideButton span{display:none}}
+
+/* Grand Prix garage */
+.briefing .kartGarage{width:min(96%,720px);text-align:center}
+.briefing .kartGarage h2{color:white;font:clamp(21px,4vh,34px) Fred;margin:0 0 .45em}
+.kartGarage .paintChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vh,15px)}
+.kartGarage .paintChoices button{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);gap:0;justify-items:center;padding:10px 3px 8px;width:100%;height:auto;min-width:0;border:2px solid #ffffff38;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,#454978,transparent 75%),linear-gradient(155deg,#2a2c5c,#101331);box-shadow:0 4px #090e2f;overflow:hidden;color:white;font:clamp(14px,3.7vw,19px) Fred;touch-action:manipulation}
+.kartGarage .paintChoices button:before{content:'';position:absolute;inset:-30%;transform:skewX(-26deg);background:repeating-linear-gradient(90deg,transparent 0 44%,var(--livery) 44% 54%,transparent 54% 56%,var(--livery) 56% 59%,transparent 59% 100%);opacity:.17;z-index:-1}
+.kartGarage .paintChoices button[aria-pressed=true]{border-color:var(--livery);box-shadow:inset 0 0 22px #fff2,0 3px var(--livery),0 0 18px #718aff77}
+.kartGarage .paintChoices img{width:100%;height:clamp(72px,13dvh,139px);object-fit:contain;filter:drop-shadow(0 6px 3px #05082c99);transition:transform .24s ease;pointer-events:none}
+.kartGarage .paintChoices button[aria-pressed=true] img{transform:scale(1.08) translateY(-3%)}
+.kartGarage .paintChoices small,.kartGarage .paintChoices b{position:absolute;top:5px;left:8px;font:italic 900 13px Nun;color:var(--livery)}
+.kartGarage .paintChoices b{left:auto;right:6px;border-radius:50%;background:var(--livery);color:#0a1233;width:21px;line-height:21px;z-index:1}
+.kartGarage p{margin:14px 0 0;font:900 14px/1.25 Nun;color:#d2faff}
+.gridCar{width:clamp(42px,3.15em,92px);height:auto;max-width:38%;flex:none;filter:drop-shadow(0 3px 2px #10132b55)}
+.cast>div span{min-width:0}
+.setup .people button:has(.gridCar){height:auto;min-height:50px;padding:5px 10px}
+.setup .gridCar{width:56px}
+@media(max-width:565px){.kartGarage .paintChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.kartGarage .paintChoices img{height:clamp(67px,10.5dvh,106px)}}
+@media(prefers-reduced-motion:reduce){.kartGarage .paintChoices img{transition:none}}

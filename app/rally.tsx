@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Camera,Flag,Volume2,VolumeX} from 'lucide-react'
 import {createTrack} from './island'
 import {kartStart,lap,road,finishLine,laps,type RaceFrame} from './kart'
-import {paints} from './course'
+import {kartColors as paints,paintSlot} from './garage'
 import {Remote,CourseGuide} from './circuit-ui'
 import {Confetti} from './festive'
 import type {Game,Player} from './game'
@@ -12,7 +12,7 @@ const outline=Array.from({length:512},(_,i)=>{const p=road(i*lap/512);return p.x
 type Props={g:Game,self?:Player,ended:boolean,host:boolean,seconds:number,tone?:(n:number)=>void,go:(act:string,data?:Record<string,unknown>)=>Promise<void>,audioToggle?:()=>void,audible?:boolean}
 export function Rally(props:Props){
  const {g,self,ended,host,seconds,go,audible,audioToggle}=props,s=g.session!,people=s.ids.map(id=>g.players.find(p=>p.id===id)!)
- const skins=s.ids.map((id,i)=>s.skins?.[id]??i%8),me=s.ids.indexOf(self?.id||'')
+ const skins=s.ids.map((id,i)=>paintSlot(s.skins?.[id]??i)),me=s.ids.indexOf(self?.id||'')
  const [frame,paint]=useState<RaceFrame>(()=>({players:skins.map((_,i)=>kartStart(i)),t:0,winner:-1,done:false}))
  const [camera,change]=useState(self?me:-1),[reverse,face]=useState(false),[ready,link]=useState(false),[failed,fail]=useState(false)
  const map=failed||camera===-2,i=camera<0?Math.floor(frame.t/6)%people.length:camera

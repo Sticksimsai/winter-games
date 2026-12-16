@@ -1,4 +1,5 @@
 import {PlayerButton} from './player-menu'
+import {kartCards,paintSlot} from './garage'
 import {Rally} from './rally'
 import {Circuit} from './circuit-ui'
 import {Drawing} from './drawing'
@@ -48,7 +49,7 @@ function Setup({g,go,online}:Props){
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
  <label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?100:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
  <div className="actions"><b>Players · {ids.length} selected</b><PlayerButton/></div>
- {g.names?.length?null:paired.length?<div className="people">{paired.map(p=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}><Face n={p.face}/>{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
+ {g.names?.length?null:paired.length?<div className="people">{paired.map((p,index)=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}>{kind==='kart'?<img className="gridCar" src={kartCards[paintSlot(ids.includes(p.id)?ids.indexOf(p.id):index)]} alt=""/>:<Face n={p.face}/>}{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {wrongSides&&<b role="alert">Choose Change format, then select two teams and spin the wheel.</b>}
  {invalid&&!wrongSides&&<b role="alert">{hidden&&g.names?.length?'Choose individual mode for secret roles.':'Select'} {hidden&&g.names?.length?null:<>{party?'at least '+minimum:'exactly 2'} {g.names?.length&&!party?'teams in Change format':'players above by tapping their names'}.</>}</b>}
  <button className="yellow" disabled={starting||invalid||!ids.length||!online}><Gamepad2/>{starting?'Getting ready…':'Show how to play'}</button>

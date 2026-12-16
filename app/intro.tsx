@@ -1,5 +1,6 @@
 import {PlayerButton} from './player-menu'
 import {Outfits,CourseGuide} from './circuit-ui'
+import {kartNames,kartCards,paintSlot} from './garage'
 import {runners,tracks} from './course'
 import {useEffect,useRef,useState} from 'react'
 import {Users,Timer,Play,Star,Flag} from 'lucide-react'
@@ -87,7 +88,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <PlayerButton/><div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
  <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
- {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??ids.indexOf(self.id)%8} choose={index=>go('costume',{index})}/>:<div className="stageCards">
+ {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??(s.kind==='kart'?paintSlot(ids.indexOf(self.id)):ids.indexOf(self.id)%8)} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
  <Demo kind={s.kind} lines={[one,two]}/></section>
  <section className="lineup"><h2>{self?'Your player':teams?'Teams':'Playing this round'}</h2>
@@ -95,8 +96,9 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  {people.map((p,i)=>{
  if(self&&p.id!==self.id)return null
  const side=teams?g.teams.findIndex(t=>t.includes(p.id)):i
- const label=[['kart','circuit'].includes(s.kind)?runners[s.skins?.[p.id]??i%8]:'',teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
- return <div key={p.id} style={{animationDelay:Math.min(i*65,900)+'ms'}}><Face n={p.face}/><span>{p.name}{self?.id===p.id?' (you)':''}{label&&<small>{label}</small>}</span></div>
+ const paint=paintSlot(s.skins?.[p.id]??i)
+ const label=[s.kind==='kart'?kartNames[paint]:s.kind==='circuit'?runners[s.skins?.[p.id]??i%8]:'',teams?g.names?.[side]:'',s.kind==='grid'?side?'O':'X':''].filter(Boolean).join(' · ')
+ return <div key={p.id} style={{animationDelay:Math.min(i*65,900)+'ms'}}>{s.kind==='kart'?<img className="gridCar" src={kartCards[paint]} alt=""/>:<Face n={p.face}/>}<span>{p.name}{self?.id===p.id?' (you)':''}{label&&<small>{label}</small>}</span></div>
  })}
  </div></section>
  </div>}

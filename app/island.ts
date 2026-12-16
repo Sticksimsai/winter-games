@@ -1,6 +1,6 @@
 import {architecture,barriers,template,faces,tyres,extra} from './miks.js'
 import {road,lap,type RaceFrame} from './kart'
-import {paints} from './course'
+import {garageModel,loadPaint,paintSlot} from './garage'
 
 type V=[number,number,number]
 const tau=2*Math.PI,cream='#fffae2',dark='#24213e',red='#ff4355',gold='#ffd436',blue='#2e62dc'
@@ -104,51 +104,6 @@ function indoor(){
  for(let i=-8;i<=8;i++)for(let j=0;j<2;j++)box(start.x-.74,9.2+j,start.z+i,.1,.94,.94,(i+j)%2?white:dark)
  return m
 }
-function car(n:number){
- const m=mesh(),{box,cone,orb}=m,c=paints[n]
- box(0,.5,0,2.65,.45,1.7,dark)
- box(0,.82,0,2.52,.5,1.83,c)
- box(1.1,.86,0,.68,.45,1.69,c)
- box(1.2,1.1,0,.5,.05,.45,cream)
- box(-1.35,.67,0,.12,.28,1.82,dark)
- for(const s of [-1,1]){
- for(const x of [-.91,.91]){
- orb(x,.48,s*.99,.5,.49,.35,'#26253b',8)
- orb(x,.48,s*1.28,.31,.31,.07,gold,8)
- orb(x,.48,s*1.34,.16,.16,.05,dark,8)
- }
- box(-1.01,1.14,s*.68,.16,.63,.14,dark)
- box(-1.43,.84,s*.62,.1,.2,.41,'#ff493f')
- box(1.46,.88,s*.52,.07,.22,.38,cream)
- box(.26,1.34,s*.53,.93,.23,.23,c)
- orb(.6,1.36,s*.51,.22,.22,.22,cream,6)
- }
- box(-1.16,1.44,0,.46,.18,2.44,c)
- box(-1.17,1.56,0,.14,.06,2.34,cream)
- orb(-.15,1.43,0,.5,.57,.54,dark)
- orb(-.23,2.16,0,.76,.74,.84,c)
- orb(.35,2.12,0,.28,.5,.7,n===4?dark:cream)
- for(const s of [-1,1]){
- if(n===0||n===7)cone(-.24,2.55,s*.5,.35,.65,.02,c,5)
- if(n===1||n===5||n===2)orb(-.26,2.78,s*.5,.22,n===2?.64:.29,.25,n===5?dark:c,8)
- if(n===3)orb(-.22,2.98,s*.28,.16,.14,.35,'#55e677',6)
- if(n===6)cone(-.3,2.64,s*.4,.22,.5,.02,'#ff7026',5)
- orb(.6,2.17,s*.27,.06,.15,.087,n===4?'#54fffa':dark,6)
- orb(.646,2.23,s*.28,.03,.04,.04,cream,5)
- orb(-.24,2.09,s*.78,.22,.26,.085,dark,8)
- orb(-.24,2.09,s*.84,.16,.17,.05,gold,7)
- }
- orb(.65,2.03,0,.05,.045,.095,n===6?gold:dark,6)
- if(n===4){box(-.22,3,0,.075,.46,.075,dark);orb(-.22,3.26,0,.16,.16,.16,gold)}
- if(n===6)cone(-.2,2.71,0,.3,.64,0,'#ff7026')
- box(-.98,2.16,0,.05,.25,.44,cream)
- for(const side of [-1,1]){
- box(-1.43,.53,side*.6,.31,.24,.31,'#161733')
- box(-1.6,.53,side*.6,.04,.12,.18,'#ff973e')
- }
- box(-1.399,1.45,0,.03,.105,1.44,cream)
- return m
-}
 function prop(kind:string){
  const m=mesh(),{cone,box,quad}=m
  if(kind==='shadow')cone(0,.055,0,1.56,.01,1.56,'#403e60')
@@ -172,9 +127,10 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  shader(gl.VERTEX_SHADER,`
  attribute vec3 point,paint;
  uniform vec3 origin,eye,forward,right,up;
- uniform vec2 turn,lens,slope;
+ uniform vec2 turn,lens,slope,tile;
  varying mediump vec3 color;
  varying mediump vec3 at;
+ varying mediump vec3 decal;
  void main(){
  vec2 xy=mat2(slope.x,slope.y,-slope.y,slope.x)*point.xy;
  vec2 xz=mat2(turn.x,turn.y,-turn.y,turn.x)*vec2(xy.x,point.z);
@@ -182,18 +138,27 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  at=view+eye;
  float d=dot(view,forward);
  gl_Position=vec4(dot(view,right)*lens.x,dot(view,up)*lens.y,1.001*d-.38,d);
- color=mix(paint,vec3(.17,.12,.35),smoothstep(28.,175.,d)*.85);
+ decal=vec3(0.);
+ if(paint.x<0.){
+ bool shell=paint.x< -2.5;
+ vec2 uv=vec2(-paint.x-(shell?3.:1.),paint.y);
+ decal=vec3(((shell?tile:vec2(0.))+(.5+255.*uv)/256.)/vec2(4.,2.),paint.z);
+ }
+ color=mix(max(paint,vec3(0.)),vec3(.17,.12,.35),smoothstep(28.,175.,d)*.85);
  }`)
  shader(gl.FRAGMENT_SHADER,`
  precision mediump float;
+ uniform sampler2D finishMap;
  varying mediump vec3 color;
  varying mediump vec3 at;
+ varying mediump vec3 decal;
  void main(){
  vec2 light=abs(fract((at.xz+vec2(0.,11.))/vec2(16.,22.))-.5);
  float pool=1.-smoothstep(.04,.55,length(light));
  // Cut away close columns between the chase camera and the kart.
  if(at.y>0.1&&gl_FragCoord.w>0.149)discard;
  vec3 c=color*(.75+.32*pool);
+ if(decal.z>0.)c=texture2D(finishMap,decal.xy).rgb*decal.z*(1.+.27*pool);
  if(at.y<.05){
  float gleam=(1.-smoothstep(.0,.09,light.y))*(1.-smoothstep(.20,.45,light.x));
  c+=vec3(.07,.09,.16)*(pool+.55*gleam);
@@ -211,7 +176,7 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  gl.enableVertexAttribArray(a);gl.enableVertexAttribArray(b)
  const tags=Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>('.kartLabel')||[])
  const buffers:WebGLBuffer[]=[]
- function upload(m:ReturnType<typeof mesh>){
+ function upload(m:{data:number[]}){
  const buffer=gl!.createBuffer()!
  buffers.push(buffer)
  gl!.bindBuffer(gl!.ARRAY_BUFFER,buffer)
@@ -226,7 +191,8 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  gl!.drawArrays(gl!.TRIANGLES,0,count)
  }
  }
- const land=upload(indoor()),cars=paints.map((_,i)=>upload(car(i)))
+ const release=loadPaint(gl),tile=loc('tile')
+ const land=upload(indoor()),car=upload(garageModel())
  const jet=upload(prop('jet')),shadow=upload(prop('shadow'))
  let last=performance.now(),focus=-1
  const smooth=skins.map(()=>({d:0,lane:0}))
@@ -277,9 +243,11 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  }
  }
  shadow(q.x,q.y,q.z,q.yaw,tilt)
- cars[skins[i]](q.x,q.y+.04+Math.sin(stamp*.025)*.022,q.z,angle,tilt)
+ const paint=1+paintSlot(skins[i])
+ gl!.uniform2f(tile,paint%4,Math.floor(paint/4))
+ car(q.x,q.y+.04+Math.sin(stamp*.025)*.022,q.z,angle,tilt)
  if(r.boost>f.t)jet(q.x,q.y,q.z,angle,tilt)
  })
  }
- return {draw,dispose(){buffers.forEach(buf=>gl.deleteBuffer(buf));gl.deleteProgram(program)}}
+ return {draw,dispose(){release();buffers.forEach(buf=>gl.deleteBuffer(buf));gl.deleteProgram(program)}}
 }
