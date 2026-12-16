@@ -3,8 +3,8 @@ export type Player={id:string,name:string,face:number,score:number,openingPoints
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
 export type PlayKind='memory'|'rebus'|'kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
- pictureIds?:number[],edits?:Record<string,number>,
- report?:{scores:{id:string,hits:number[]}[],labels:string[],leaders:string[],results:Record<string,Outcome>},
+ solution?:string,corrections?:Record<string,number[]>,pictureIds?:number[],edits?:Record<string,number>,
+ report?:{scores:{id:string,hits:number[],review:{guess:string,item:number}[]}[],labels:string[],leaders:string[],results:Record<string,Outcome>},
  track?:number,skins?:Record<string,number>, easy?:boolean, rounds?:number, leg?:number, startAt?:number,
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
@@ -83,7 +83,7 @@ export function move(s:Session,index:number){
 }
 
 export const partyNames={kart:'Neon Grand Prix',hunt:'Lantern Watch',snap:'Snapfish',vault:'Vault Rivals',bash:'Tug of War',circuit:'Skyline Scramble',race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
-export function usesBuzz(kind:PlayKind){return kind==='buzz'||kind==='charades'||kind==='draw'}
+export function usesBuzz(kind:PlayKind){return kind==='rebus'||kind==='buzz'||kind==='charades'||kind==='draw'}
 export type Stroke={color:number,width?:number,points:number[]}
 export type Hand={id:string,cards:number[],done:boolean}
 export type Party=import('./arena').Arena & {

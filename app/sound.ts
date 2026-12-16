@@ -87,7 +87,7 @@ export function useShowAudio(g:Game,tv:boolean,sound:boolean,offset:number){
  soundTail.current=0
  if(!s.submitted.length&&g.open)[330,495,660].forEach((n,i)=>note(n,.12,.27,'triangle',i*.105))
  }
- if(!['buzz','charades','draw'].includes(s.kind))return
+ if(!['rebus','buzz','charades','draw'].includes(s.kind))return
  const next=s.submitted.slice(played.current.count)
  const rejected=passed>played.current.passed
  played.current={epoch:g.epoch,count:s.submitted.length,passed}

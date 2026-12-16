@@ -130,7 +130,7 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  try{
  const start=(kind)=>call('start',host,{...settings,epoch:JSON.parse(row.data).epoch,kind,rounds:2})
  const {g:tray}=await start('memory'),epoch=tray.epoch
- assert.equal(tray.session.duration,40)
+ assert.equal(tray.session.duration,90)
  assert.deepEqual(tray.session.options,[])
  const launch=(await call('countdown',host,{epoch})).g.session
  time=launch.startAt
@@ -138,11 +138,18 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  assert.equal(new Set(seen.options).size,24)
  assert(!seen.pictureIds&&!seen.report)
  const save=(key,answer,index=1)=>call('remember',key,{index,epoch,answer})
- time+=9999
+ time+=29999
  assert.ok((await save(a,'key')).error)
  assert.ok((await call('answer',a,{epoch,answer:'key'})).error)
  time++
  const pic=load('app/api/game/picture.ts')
+ const deck=pic.pictureView({kind:'memory',pictureIds:Array.from({length:61},(_,i)=>i),stopped:true,ids:[]},time).report.labels
+ const ids=['apple','strawberry','milk','sofa','cucumber','spoon','coffee','phone case','knife','potato'].map(x=>deck.indexOf(x))
+ assert(!ids.includes(-1))
+ assert.equal(pic.mark('aple, strawbery milk couch; cucumbr spoone cofee phone case nife potatoes',ids).hits.length,10)
+ assert.equal(pic.mark('apple, apples, APPLE, aple, sofa and couch',ids).hits.length,2)
+ assert.equal(pic.mark('banana dog cupboard lamp pan stone',ids).hits.length,0)
+ for(let i=0;i<deck.length;i++)assert.equal(pic.mark(deck[i],[i]).hits.length,1,deck[i])
  const labels=pic.pictureView({...JSON.parse(row.data).session,stopped:true},time).report.labels
  const answer=labels[0]+', '+labels[0].toUpperCase()+'\n'+labels[1]
  assert.equal((await save(a,answer,2)).g.session.options.length,0)
@@ -156,6 +163,13 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  const report=(await call('read')).g.session.report
  assert.deepEqual(report.scores.map(x=>x.hits.length),[2,1])
  assert.ok((await call('pictureScore',a,data)).error)
+ const update={epoch,pid:'2',index:2,easy:false}
+ assert.ok((await call('reviewItem',a,update)).error)
+ const tied=(await call('reviewItem',host,update)).g.session.report
+ assert.equal(tied.leaders.length,2)
+ assert.ok((await call('reviewItem',host,update)).error)
+ await call('reviewItem',host,{...update,easy:true})
+ assert.deepEqual((await call('read',a)).g.session.report.scores[1].review,[])
  const result=(await call('pictureScore',host,data)).g
  assert.equal(result.players[1].score,3)
  assert.equal(result.session.leg,2)
@@ -166,12 +180,22 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  const c=(await call('countdown',host,{epoch:rebus.epoch})).g.session
  time=c.startAt
  const puzzle=(await call('read',a)).g.session
- assert.ok(puzzle.options.length>=2&&!puzzle.report)
- const solution=pic.pictureView({...JSON.parse(row.data).session,stopped:true},time).report.labels[0]
- const guess=key=>call('answer',key,{epoch:rebus.epoch,answer:solution.toUpperCase()+'!'})
- assert.ok(!(await guess(a)).g.session.report)
- assert.ok((await guess(a)).error)
- assert.deepEqual((await guess(b)).g.session.report.results,{'1':'D','2':'D'})
+ assert.equal(puzzle.options.length,3)
+ assert.ok(puzzle.options.every(url=>url.startsWith('https://')))
+ assert(!puzzle.solution)
+ const payload={epoch:rebus.epoch,round:rebus.round}
+ assert.ok((await call('answer',a,{...payload,answer:'guess'})).error)
+ await call('buzz',a,payload)
+ await call('buzz',b,payload)
+ assert.ok(!(await call('read',a)).g.session.solution)
+ assert.ok((await call('award',host,{...payload,pid:'2'})).error)
+ assert.equal((await call('incorrect',host,{...payload,pid:'1'})).g.winner,'2')
+ const paused=structuredClone(row)
+ const win=(await call('award',host,{...payload,pid:'2'})).g
+ assert.equal(win.players[2].score,3)
+ assert.ok(win.award.label.includes(' · '))
+ row=paused
+ assert.ok((await call('incorrect',host,{...payload,pid:'2'})).g.session.solution)
  const replay=(await call('replay',host,{epoch:rebus.epoch})).g
  assert.equal(replay.session.startAt,0)
  const next=(await call('countdown',host,{epoch:replay.epoch})).g.session
@@ -798,7 +822,8 @@ async function sessionRegression(){
  const upstream=await api.POST(new Request(url,{...init,headers:{'Content-Type':'application/json'}}))
  return new Response(await upstream.text(),{status:upstream.status})
  }
- new Function('createServer','fetch','relay','attachControls',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{})
+ const AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor
+ await new AsyncFunction('createServer','fetch','relay','attachControls','readFile',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{},async()=>'{}')
  async function request(body,session=''){
  const req=Readable.from([JSON.stringify({key:host,adminView:true,...body})])
  Object.assign(req,{url:'/api/game',method:'POST',headers:{cookie:session,'content-type':'application/json'}})

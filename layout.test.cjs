@@ -20,6 +20,15 @@ for(const n of [3,10,12,16,24]){
  const players=Array.from({length:n},(_,i)=>({...initial.players[0],id:'p'+i,name:'GuestNumber'+String(i).padStart(2,'0'),face:i%6,key:'paired',score:0,form:[]})),ids=players.map(x=>x.id)
  const g={...initial,players,mode:2,open:true,session:{ids,duration:60,ends:Date.now()+60000,submitted:[],answers:{},options:['A','B','C','D']}}
  const draw=(self,host=false)=>render(<Play g={g} self={self} host={host} online offset={0}/>)
+ Object.assign(g.session,{kind:'memory',duration:90,ends:Date.now()+89000,options:Array.from({length:24},(_,i)=>'photo-'+i)})
+ const white=draw(undefined,true)
+ assert(white.includes('memoryWhite')&&(white.match(/alt=""/g)||[]).length===24)
+ g.session.ends=Date.now()+59000
+ assert(draw(players[0]).includes('textarea')&&!draw(players[0]).includes('photo-0'))
+ Object.assign(g.session,{kind:'rebus',options:['a','b','c']})
+ assert(draw(players[0]).includes('BUZZ!')&&!draw(players[0]).includes('textarea'))
+ assert.equal((draw(undefined,true).match(/<figure/g)||[]).length,3)
+ Object.assign(g.session,{duration:60,options:['A','B','C','D']})
  const teams=[ids.filter((_,i)=>i%2===0),ids.filter((_,i)=>i%2)]
  const runs=ids.map((id,i)=>({id,n:i,chain:i,best:i,at:0}))
  const games={

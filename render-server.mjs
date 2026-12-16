@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises'
 import {relay} from './circuit.mjs'
 const course=relay()
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
-const types={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain'}
+const photos=JSON.parse(await readFile('render-dist/photos.json','utf8').catch(()=>'{}'))
+const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain'}
 const server=createServer(async(req,res)=>{
  try{
  const path=req.url.split('?')[0]
@@ -23,6 +24,8 @@ const server=createServer(async(req,res)=>{
  payload.returnProof=true
  const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(7500)})
  const data=await r.json()
+ const game=data.g?.session
+ if(['memory','rebus'].includes(game?.kind))game.options=game.options.map(url=>photos[url]||url)
  if(r.ok)course.observe(data,payload.key)
  if(!memoryOnly){
    if(r.ok && payload.act==='login' && data.host && /^\d{13}\.[a-f0-9]{64}$/.test(data.sessionProof)){
@@ -35,8 +38,9 @@ const server=createServer(async(req,res)=>{
  return
  }
  const file=path==='/'?'index.html':path.slice(1)
- if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt)$/.test(file))return res.writeHead(404).end()
+ if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg)$/.test(file))return res.writeHead(404).end()
  const data=await readFile('render-dist/'+file)
+ if(file.startsWith('photo-'))res.setHeader('Cache-Control','public,max-age=31536000,immutable')
  res.writeHead(200,{'Content-Type':types[file.split('.').pop()]}).end(data)
  }catch(e){res.writeHead(e.code==='ENOENT'?404:502).end()}
 })

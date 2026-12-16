@@ -10,8 +10,8 @@ import {Demo} from './demo'
 
 const names={memory:'Memory Tray',rebus:'Say What You See',...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
- memory:['Study 24 objects on the big screen for 10 seconds. Then they disappear!','Type a list on your phone in 30 seconds. Separate items with commas or new lines. Most unique items wins.'],
- rebus:['Say the pictures aloud from left to right. Listen for a word or phrase.','Send one guess on your phone. A single winner gets 3 points. Tied leaders get 1 each.'],
+ memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type your list. Use a new line for each item. Each object counts once.'],
+ rebus:['Read the three photos from left to right. What word or phrase do they sound like?','Buzz on your phone, then answer aloud when your name appears. A wrong guess passes to the next player.'],
  kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
@@ -62,6 +62,22 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  const s=g.session!,at=s.startAt!,teams=!!g.names?.length
  const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
  const quiz=['buzz','text','choice'].includes(s.kind)
+ const photos=host&&(s.kind==='memory'||s.kind==='rebus')
+ const [loaded,ready]=useState(0)
+ const [attempt,retry]=useState(0)
+ useEffect(()=>{
+ if(!photos||at)return
+ let alive=true
+ ready(0)
+ const timer=setTimeout(()=>{if(alive)ready(-1)},15000)
+ Promise.all(s.options.map(url=>new Promise<void>((resolve,reject)=>{
+ const image=new Image()
+ image.onload=()=>resolve()
+ image.onerror=()=>reject()
+ image.src=url
+ }))).then(()=>{if(alive){clearTimeout(timer);ready(1)}},()=>{if(alive)ready(-1)})
+ return()=>{alive=false;clearTimeout(timer)}
+ },[photos,at,attempt,s.options.join('|')])
  const dialog=useRef<HTMLDialogElement>(null)
  useEffect(()=>{
  const el=dialog.current!
@@ -108,7 +124,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  {s.kind==='kart'&&<CourseGuide kart/>}
  {host?<form className="stageControls"  onSubmit={async e=>{
  e.preventDefault()
- if(busy)return
+ if(busy||photos&&loaded!==1)return
  const f=new FormData(e.currentTarget)
  lock(true)
  try{await go('countdown',{question:f.get('question')||s.question,options:['A','B','C','D'].map((l,i)=>f.get(l)||s.options[i]||'')})}finally{lock(false)}
@@ -117,7 +133,8 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <input name="question" maxLength={200} aria-label="Question" placeholder="Question"/>
  {s.kind==='choice'&&<div>{['A','B','C','D'].map(l=><input key={l} aria-label={'Choice '+l} name={l} placeholder={l} maxLength={60}/>)}</div>}</details>}
  <div><button type="button" disabled={busy} onClick={()=>go('close')}>Game menu</button>
- <button disabled={!online||busy} className="yellow"><Play fill="currentColor"/>Start countdown</button></div>
+ <button disabled={!online||busy||photos&&loaded!==1} className="yellow"><Play fill="currentColor"/>{photos&&loaded!==1?'Loading photos…':'Start countdown'}</button>
+ {photos&&loaded===-1&&<><button type="button" onClick={()=>retry(x=>x+1)}>Retry photos</button><button type="button" onClick={()=>go('newPhotos')}>Change photos</button></>}</div>
  {notice&&<b role="alert">{notice}</b>}{!online&&<b>Reconnecting…</b>}
  </form>:<b className="onDeck">{!online?'Reconnecting…':self&&!ids.includes(self.id)?'You’re sitting this round out':'Waiting for the host to start…'}</b>}
  </div>}

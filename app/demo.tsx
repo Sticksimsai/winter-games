@@ -589,12 +589,12 @@ const kart:Scene[]=[false,true].map(power=>u=><>
 </>)
 
 function pictureDemo(memory:boolean):Scene[]{
+ const paths=memory?['groceries/strawberry','kitchen-accessories/spoon','groceries/lemon','groceries/apple']:['groceries/strawberry','groceries/milk','kitchen-accessories/boxed-blender']
  return [false,true].map(reveal=>u=><g textAnchor="middle" fill="white">
- <text x={160} y={33} fontSize={17}>{memory?reveal?'Type what you remember':'Look closely':reveal?'Say it aloud':'Put the pictures together'}</text>
- {(memory?['🍓','🧸','🧦','🔑']:['🌧️','🏹','🐟']).map((icon,i)=><g key={i} transform={'translate('+(160+(i-(memory?1.5:1))*72)+' '+(82-6*Math.sin(6*u+i))+')'}>
- <rect x={-31} y={-30} width={62} height={60} rx={14} fill="#fff3cf"/>
- <text y={13} fontSize={36} fill="#1b2456">{memory&&reveal?'?':icon}</text></g>)}
- <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'Teddy, key, socks…':'Rainbow fish!'):memory?'10 seconds':'One guess'}</text></g>)
+ <text x={160} y={30} fontSize={17}>{memory?reveal?'List what you remember':'Look closely':reveal?'Buzz and say it aloud':'Three photos · One answer'}</text>
+ <rect x="8" y="42" width="304" height="78" rx="14"/>
+ {memory&&reveal?<text x="160" y="90" fontSize="20" fill="#152156">Spoon, apple, lemon…</text>:paths.map((path,i)=><image key={path} x={130+(i-(memory?1.5:1))*72} y={50-4*Math.sin(6*u+i)} width="60" height="60" href={'https://cdn.dummyjson.com/product-images/'+path+'/1.webp'}/>)}
+ <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'60 seconds':'Strawberry milkshake!'):memory?'30 seconds':'Buzz when you know'}</text></g>)
 }
 export const scenes:Record<PlayKind,Scene[]>={memory:pictureDemo(true),rebus:pictureDemo(false),kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 
