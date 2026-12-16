@@ -264,6 +264,12 @@ export async function POST(req:Request){
  if(!s?.party?.lead||b.epoch!==g.epoch)return err('No clue available')
  s.party.revealed=true;g.open=false;s.stopped=true;break
  }
+ case 'letterHint':{
+ const s=g.session
+ if(s?.kind!=='rebus'||s.startAt!==undefined||b.epoch!==g.epoch||!g.open)return err('Puzzle closed')
+ s.hint=true
+ break
+ }
  case 'incorrect':{
  const s=g.session
  if(!s||!usesBuzz(s.kind)||b.epoch!==g.epoch||!pid||pid!==s.submitted[s.passed||0])return err('The queue changed')
@@ -409,7 +415,7 @@ export async function POST(req:Request){
  const briefing=session?.startAt!==undefined
  const photos=session&&visual(session.kind)?{
  pictureIds:undefined,corrections:undefined,edits:paired?{[paired.id]:session.edits?.[paired.id]||0}:undefined,
- ...(!briefing||host&&b.adminView?pictureView(session,now):{})
+ ...(!briefing||host&&b.adminView?pictureView(session,now,!!(host&&b.adminView)):{})
  }:{report:undefined}
  if(photos.report&&!(host&&b.adminView))for(const score of photos.report.scores)if(score.id!==paired?.id)score.review=[]
  const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined

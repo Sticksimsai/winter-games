@@ -180,7 +180,20 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  const c=(await call('countdown',host,{epoch:rebus.epoch})).g.session
  time=c.startAt
  const puzzle=(await call('read',a)).g.session
- assert.equal(puzzle.options.length,3)
+ assert([2,3].includes(puzzle.options.length))
+ const bank=JSON.parse(fs.readFileSync('app/api/game/picture.ts','utf8').split('const clues=')[1].split('export function visual')[0])
+ assert(bank.length>=40)
+ for(const q of bank){
+ assert.match(q.answer,/^[a-z]+$/i)
+ assert([2,3].includes(q.photos.length))
+ assert(q.photos.every(url=>url.includes('960px-')||url.endsWith('/1.webp')))
+ }
+ const admin=await call('read',host,{adminView:true})
+ assert.equal(admin.g.session.solution.length,puzzle.letters)
+ assert(!(await call('read',a,{adminView:true})).g.session.solution)
+ assert((await call('letterHint',a,{epoch:rebus.epoch})).error)
+ const hint=await call('letterHint',host,{epoch:rebus.epoch})
+ assert.equal(hint.g.session.initial,admin.g.session.solution[0])
  assert.ok(puzzle.options.every(url=>url.startsWith('https://')))
  assert(!puzzle.solution)
  const payload={epoch:rebus.epoch,round:rebus.round}
@@ -190,6 +203,10 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  assert.ok(!(await call('read',a)).g.session.solution)
  assert.ok((await call('award',host,{...payload,pid:'2'})).error)
  assert.equal((await call('incorrect',host,{...payload,pid:'1'})).g.winner,'2')
+ const closed=(await call('read',host,{adminView:true})).g
+ assert.equal(closed.session.solution,admin.g.session.solution)
+ assert.equal(closed.players[2].score,0)
+ assert(!(await call('read',b)).g.session.solution)
  const paused=structuredClone(row)
  const win=(await call('award',host,{...payload,pid:'2'})).g
  assert.equal(win.players[2].score,3)

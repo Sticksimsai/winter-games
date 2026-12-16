@@ -1,3 +1,4 @@
+import {photoURL,retryPhoto} from './photo-source'
 import {PlayerButton} from './player-menu'
 import {Outfits,CourseGuide} from './circuit-ui'
 import {kartNames,kartCards,paintSlot} from './garage'
@@ -11,7 +12,7 @@ import {Demo} from './demo'
 const names={memory:'Memory Tray',rebus:'Say What You See',...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
  memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type your list. Use a new line for each item. Each object counts once.'],
- rebus:['Read the three photos from left to right. What word or phrase do they sound like?','Buzz on your phone, then answer aloud when your name appears. A wrong guess passes to the next player.'],
+ rebus:['Say the photos out loud from left to right. Join the sounds into one word.','Buzz on your phone, then answer aloud when your name appears. A wrong guess passes to the next player.'],
  kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
@@ -73,8 +74,8 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  Promise.all(s.options.map(url=>new Promise<void>((resolve,reject)=>{
  const image=new Image()
  image.onload=()=>resolve()
- image.onerror=()=>reject()
- image.src=url
+ image.onerror=()=>{if(!retryPhoto(image,url))reject()}
+ image.src=photoURL(url)
  }))).then(()=>{if(alive){clearTimeout(timer);ready(1)}},()=>{if(alive)ready(-1)})
  return()=>{alive=false;clearTimeout(timer)}
  },[photos,at,attempt,s.options.join('|')])

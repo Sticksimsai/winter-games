@@ -3,6 +3,7 @@ export type Player={id:string,name:string,face:number,score:number,openingPoints
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
 export type PlayKind='memory'|'rebus'|'kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Session={
+ letters?:number,initial?:string,hint?:boolean,
  solution?:string,corrections?:Record<string,number[]>,pictureIds?:number[],edits?:Record<string,number>,
  report?:{scores:{id:string,hits:number[],review:{guess:string,item:number}[]}[],labels:string[],leaders:string[],results:Record<string,Outcome>},
  track?:number,skins?:Record<string,number>, easy?:boolean, rounds?:number, leg?:number, startAt?:number,

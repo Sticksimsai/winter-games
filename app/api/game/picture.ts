@@ -549,283 +549,319 @@ const deck=[
 ]
 const clues=[
  {
-  "answer": "Rainbow fish",
+  "answer": "Rainbow",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Rainy_day_photography.jpg/500px-Rainy_day_photography.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Silver_and_red_Christmas_bow.jpg/500px-Silver_and_red_Christmas_bow.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Small_fish_in_water.JPG/500px-Small_fish_in_water.JPG"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Rainy_day_photography.jpg/960px-Rainy_day_photography.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Silver_and_red_Christmas_bow.jpg/960px-Silver_and_red_Christmas_bow.jpg"
   ]
  },
  {
-  "answer": "Sunflower seeds",
+  "answer": "Sunflower",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Bright_sun_image.jpg/500px-Bright_sun_image.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Flower_photo_normal.jpg/500px-Flower_photo_normal.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Living_seeds_-_March_2024.jpg/500px-Living_seeds_-_March_2024.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Bright_sun_image.jpg/960px-Bright_sun_image.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Flower_photo_normal.jpg/960px-Flower_photo_normal.jpg"
   ]
  },
  {
-  "answer": "Cowboy boots",
+  "answer": "Football",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Cow_photography.jpg/500px-Cow_photography.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Happy_kid.jpg/500px-Happy_kid.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Boots_%28Unsplash%29.jpg/500px-Boots_%28Unsplash%29.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Toes_%2CFoot_%2CBarefoot.jpg/960px-Toes_%2CFoot_%2CBarefoot.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Soccer_ball_on_ground.jpg/960px-Soccer_ball_on_ground.jpg"
   ]
  },
  {
-  "answer": "Cowboy hat",
+  "answer": "Believe",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Cow_photography.jpg/500px-Cow_photography.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Happy_kid.jpg/500px-Happy_kid.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Fashion-hat-straw-hat_%2823959098129%29.jpg/500px-Fashion-hat-straw-hat_%2823959098129%29.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Honeybee-.jpg/960px-Honeybee-.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Close-Up_of_Leaf.jpg/960px-Close-Up_of_Leaf.jpg"
   ]
  },
  {
-  "answer": "Ice cream truck",
+  "answer": "Parent",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Icecube_experiment.jpg/500px-Icecube_experiment.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Ice_cream_photography.jpg/500px-Ice_cream_photography.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/FedEx_Truck.jpg/500px-FedEx_Truck.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Pear_fruit_in_illorin.jpg/960px-Pear_fruit_in_illorin.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Black_ant_closeup.jpg/960px-Black_ant_closeup.jpg"
   ]
  },
  {
-  "answer": "Football goal",
+  "answer": "Eyeball",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Toes_%2CFoot_%2CBarefoot.jpg/500px-Toes_%2CFoot_%2CBarefoot.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Football_kick-off.jpg/500px-Football_kick-off.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Soccer_goal_on_a_foggy_field_%28Unsplash%29.jpg/500px-Soccer_goal_on_a_foggy_field_%28Unsplash%29.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/BROWN_EYE.jpg/960px-BROWN_EYE.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Soccer_ball_on_ground.jpg/960px-Soccer_ball_on_ground.jpg"
   ]
  },
  {
-  "answer": "Treehouse key",
+  "answer": "Snowball",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Tree_pic.jpg/500px-Tree_pic.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/500px-Front_view_of_a_house.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Detail_of_a_key.jpg/500px-Detail_of_a_key.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Snow_%28Unsplash%29.jpg/960px-Snow_%28Unsplash%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Soccer_ball_on_ground.jpg/960px-Soccer_ball_on_ground.jpg"
   ]
  },
  {
-  "answer": "Fire engine driver",
+  "answer": "Cowboy",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/500px-A_Fire.JPG",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/DAF_328_fire_truck_photo_1.jpg/500px-DAF_328_fire_truck_photo_1.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Car-vehicle-vintage-driving_%2824326353545%29.jpg/500px-Car-vehicle-vintage-driving_%2824326353545%29.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Cow_photography.jpg/960px-Cow_photography.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Happy_kid.jpg/960px-Happy_kid.jpg"
   ]
  },
  {
-  "answer": "Snowman hat",
+  "answer": "Treehouse",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Snow_%28Unsplash%29.jpg/500px-Snow_%28Unsplash%29.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Portrait_%28CreativeCommons%29.jpg/500px-Portrait_%28CreativeCommons%29.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Fashion-hat-straw-hat_%2823959098129%29.jpg/500px-Fashion-hat-straw-hat_%2823959098129%29.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Tree_pic.jpg/960px-Tree_pic.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/960px-Front_view_of_a_house.jpg"
   ]
  },
  {
-  "answer": "iPhone charger",
+  "answer": "Snowman",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/BROWN_EYE.jpg/500px-BROWN_EYE.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Celullar_or_mobile_phone.jpg/500px-Celullar_or_mobile_phone.jpg",
-   "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-iphone-charger/1.webp"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Snow_%28Unsplash%29.jpg/960px-Snow_%28Unsplash%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/My_personal_portrait.jpg/960px-My_personal_portrait.jpg"
   ]
  },
  {
-  "answer": "Seahorse shoe",
+  "answer": "Seahorse",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Waves_in_sea.jpg/500px-Waves_in_sea.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Horse_Profile.JPG/500px-Horse_Profile.JPG",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Waves_in_sea.jpg/960px-Waves_in_sea.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Horse_Profile.JPG/960px-Horse_Profile.JPG"
+  ]
+ },
+ {
+  "answer": "Goldfish",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Chip_gold_bullion_bar.jpg/960px-Chip_gold_bullion_bar.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Small_fish_in_water.JPG/960px-Small_fish_in_water.JPG"
+  ]
+ },
+ {
+  "answer": "Honeybee",
+  "photos": [
+   "https://cdn.dummyjson.com/product-images/groceries/honey-jar/1.webp",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Honeybee-.jpg/960px-Honeybee-.jpg"
+  ]
+ },
+ {
+  "answer": "Moonlight",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Photo_of_the_full_moon.jpg/960px-Photo_of_the_full_moon.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/960px-Led_light_bulb.jpg"
+  ]
+ },
+ {
+  "answer": "Sunlight",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Bright_sun_image.jpg/960px-Bright_sun_image.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/960px-Led_light_bulb.jpg"
+  ]
+ },
+ {
+  "answer": "Lighthouse",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/960px-Led_light_bulb.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/960px-Front_view_of_a_house.jpg"
+  ]
+ },
+ {
+  "answer": "Handbag",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/A_hand.jpg/960px-A_hand.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/A_little_handbag.jpg/960px-A_little_handbag.jpg"
+  ]
+ },
+ {
+  "answer": "Barefoot",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Brown-bear.jpg/960px-Brown-bear.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Toes_%2CFoot_%2CBarefoot.jpg/960px-Toes_%2CFoot_%2CBarefoot.jpg"
+  ]
+ },
+ {
+  "answer": "Handball",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/A_hand.jpg/960px-A_hand.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Soccer_ball_on_ground.jpg/960px-Soccer_ball_on_ground.jpg"
+  ]
+ },
+ {
+  "answer": "Fireball",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/960px-A_Fire.JPG",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Soccer_ball_on_ground.jpg/960px-Soccer_ball_on_ground.jpg"
+  ]
+ },
+ {
+  "answer": "Firefly",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/960px-A_Fire.JPG",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Housefly_%28Musca_domestica.%29.jpg/960px-Housefly_%28Musca_domestica.%29.jpg"
+  ]
+ },
+ {
+  "answer": "Watermelon",
+  "photos": [
+   "https://cdn.dummyjson.com/product-images/groceries/water/1.webp",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Melon_from_China_2026_fall.jpg/960px-Melon_from_China_2026_fall.jpg"
+  ]
+ },
+ {
+  "answer": "Fishcake",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Small_fish_in_water.JPG/960px-Small_fish_in_water.JPG",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/960px-Cake0.jpg"
+  ]
+ },
+ {
+  "answer": "Teacup",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Cup_of_tea_image.jpg/960px-Cup_of_tea_image.jpg",
+   "https://cdn.dummyjson.com/product-images/kitchen-accessories/black-aluminium-cup/1.webp"
+  ]
+ },
+ {
+  "answer": "Housefly",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/960px-Front_view_of_a_house.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Housefly_%28Musca_domestica.%29.jpg/960px-Housefly_%28Musca_domestica.%29.jpg"
+  ]
+ },
+ {
+  "answer": "Skylight",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Cloudy_blue_Sky.jpg/960px-Cloudy_blue_Sky.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/960px-Led_light_bulb.jpg"
+  ]
+ },
+ {
+  "answer": "Horseshoe",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Horse_Profile.JPG/960px-Horse_Profile.JPG",
    "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/1.webp"
   ]
  },
  {
-  "answer": "Goldfish tank",
+  "answer": "Beehive",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/A_bottle_of_gold.jpg/500px-A_bottle_of_gold.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Small_fish_in_water.JPG/500px-Small_fish_in_water.JPG",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Pet_store_gold_fish_in_tank_1.jpg/500px-Pet_store_gold_fish_in_tank_1.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Honeybee-.jpg/960px-Honeybee-.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Honey_bees_home.jpg/960px-Honey_bees_home.jpg"
   ]
  },
  {
-  "answer": "Rock paper scissors",
+  "answer": "Sandpaper",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Igneous_Rock_01.jpg/500px-Igneous_Rock_01.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Lack_of_paper_documents.jpg/500px-Lack_of_paper_documents.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Small_scissors.jpg/500px-Small_scissors.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Beach_sand_1.jpg/960px-Beach_sand_1.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Lack_of_paper_documents.jpg/960px-Lack_of_paper_documents.jpg"
   ]
  },
  {
-  "answer": "Hot dog bun",
+  "answer": "Fireman",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/500px-A_Fire.JPG",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Photo_of_a_dog.jpg/500px-Photo_of_a_dog.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Baked_buns_%281%29.jpg/500px-Baked_buns_%281%29.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/960px-A_Fire.JPG",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/My_personal_portrait.jpg/960px-My_personal_portrait.jpg"
   ]
  },
  {
-  "answer": "Honeybee hive",
+  "answer": "Headlight",
   "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/honey-jar/1.webp",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Honeybee-.jpg/500px-Honeybee-.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Honey_bees_home.jpg/500px-Honey_bees_home.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Headshot.jpg/960px-Headshot.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/960px-Led_light_bulb.jpg"
   ]
  },
  {
-  "answer": "Bedside table lamp",
+  "answer": "Keyboard",
   "photos": [
-   "https://cdn.dummyjson.com/product-images/furniture/annibale-colombo-bed/1.webp",
-   "https://cdn.dummyjson.com/product-images/furniture/bedside-table-african-cherry/1.webp",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/500px-Led_light_bulb.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Detail_of_a_key.jpg/960px-Detail_of_a_key.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/BlankChalkboard.JPG/960px-BlankChalkboard.JPG"
   ]
  },
  {
-  "answer": "Moonlight walk",
+  "answer": "Bookcase",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Photo_of_the_full_moon.jpg/500px-Photo_of_the_full_moon.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/500px-Led_light_bulb.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Walking_Barefoot.jpg/500px-Walking_Barefoot.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Open_book_%2826421751605%29.jpg/960px-Open_book_%2826421751605%29.jpg",
+   "https://cdn.dummyjson.com/product-images/mobile-accessories/iphone-12-silicone-case-with-magsafe-plum/1.webp"
   ]
  },
  {
-  "answer": "Apple juice glass",
+  "answer": "Butterfly",
   "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/apple/1.webp",
-   "https://cdn.dummyjson.com/product-images/groceries/juice/1.webp",
-   "https://cdn.dummyjson.com/product-images/kitchen-accessories/glass/1.webp"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Flour_and_butter.jpg/960px-Flour_and_butter.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Housefly_%28Musca_domestica.%29.jpg/960px-Housefly_%28Musca_domestica.%29.jpg"
   ]
  },
  {
-  "answer": "Strawberry milkshake",
+  "answer": "Cupcake",
   "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/strawberry/1.webp",
-   "https://cdn.dummyjson.com/product-images/groceries/milk/1.webp",
-   "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/1.webp"
+   "https://cdn.dummyjson.com/product-images/kitchen-accessories/black-aluminium-cup/1.webp",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/960px-Cake0.jpg"
   ]
  },
  {
-  "answer": "Ice cream cake",
+  "answer": "Meatball",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Icecube_experiment.jpg/500px-Icecube_experiment.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Ice_cream_photography.jpg/500px-Ice_cream_photography.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/500px-Cake0.jpg"
+   "https://cdn.dummyjson.com/product-images/groceries/beef-steak/1.webp",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Soccer_ball_on_ground.jpg/960px-Soccer_ball_on_ground.jpg"
   ]
  },
  {
-  "answer": "Fire door key",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/500px-A_Fire.JPG",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Original_front_door_entrance.jpg/500px-Original_front_door_entrance.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Detail_of_a_key.jpg/500px-Detail_of_a_key.jpg"
-  ]
- },
- {
-  "answer": "Apple watch charger",
-  "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/apple/1.webp",
-   "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/1.webp",
-   "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-iphone-charger/1.webp"
-  ]
- },
- {
-  "answer": "Orange juice glass",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Oranges_a_fruit.jpg/500px-Oranges_a_fruit.jpg",
-   "https://cdn.dummyjson.com/product-images/groceries/juice/1.webp",
-   "https://cdn.dummyjson.com/product-images/kitchen-accessories/glass/1.webp"
-  ]
- },
- {
-  "answer": "House key ring",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/500px-Front_view_of_a_house.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Detail_of_a_key.jpg/500px-Detail_of_a_key.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Sterling_silver_Claddagh_ring.jpg/500px-Sterling_silver_Claddagh_ring.jpg"
-  ]
- },
- {
-  "answer": "Car door key",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Car_Photography.jpg/500px-Car_Photography.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Original_front_door_entrance.jpg/500px-Original_front_door_entrance.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Detail_of_a_key.jpg/500px-Detail_of_a_key.jpg"
-  ]
- },
- {
-  "answer": "Sunflower oil",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Bright_sun_image.jpg/500px-Bright_sun_image.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Flower_photo_normal.jpg/500px-Flower_photo_normal.jpg",
-   "https://cdn.dummyjson.com/product-images/groceries/cooking-oil/1.webp"
-  ]
- },
- {
-  "answer": "Honey lemon tea",
-  "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/honey-jar/1.webp",
-   "https://cdn.dummyjson.com/product-images/groceries/lemon/1.webp",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Cup_of_tea_image.jpg/500px-Cup_of_tea_image.jpg"
-  ]
- },
- {
-  "answer": "Apple juice box",
-  "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/apple/1.webp",
-   "https://cdn.dummyjson.com/product-images/groceries/juice/1.webp",
-   "https://cdn.dummyjson.com/product-images/kitchen-accessories/lunch-box/1.webp"
-  ]
- },
- {
-  "answer": "Fish and chips",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Small_fish_in_water.JPG/500px-Small_fish_in_water.JPG",
-   "https://cdn.dummyjson.com/product-images/groceries/potatoes/1.webp",
-   "https://cdn.dummyjson.com/product-images/kitchen-accessories/pan/1.webp"
-  ]
- },
- {
-  "answer": "Football boots",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Toes_%2CFoot_%2CBarefoot.jpg/500px-Toes_%2CFoot_%2CBarefoot.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Football_kick-off.jpg/500px-Football_kick-off.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Boots_%28Unsplash%29.jpg/500px-Boots_%28Unsplash%29.jpg"
-  ]
- },
- {
-  "answer": "Coffee table book",
+  "answer": "Carpet",
   "photos": [
    "https://cdn.dummyjson.com/product-images/groceries/nescafe-coffee/1.webp",
-   "https://cdn.dummyjson.com/product-images/furniture/bedside-table-african-cherry/1.webp",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Blank_book_on_a_table.jpg/500px-Blank_book_on_a_table.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Photo_of_a_dog.jpg/960px-Photo_of_a_dog.jpg"
   ]
  },
  {
-  "answer": "Strawberry ice cream",
+  "answer": "Pancake",
   "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/strawberry/1.webp",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Icecube_experiment.jpg/500px-Icecube_experiment.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Ice_cream_photography.jpg/500px-Ice_cream_photography.jpg"
-  ]
- },
- {
-  "answer": "Hot water bottle",
-  "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Fire.JPG/500px-A_Fire.JPG",
-   "https://cdn.dummyjson.com/product-images/groceries/water/1.webp",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Bottle_image.jpg/500px-Bottle_image.jpg"
-  ]
- },
- {
-  "answer": "Chicken fried rice",
-  "photos": [
-   "https://cdn.dummyjson.com/product-images/groceries/chicken-meat/1.webp",
    "https://cdn.dummyjson.com/product-images/kitchen-accessories/pan/1.webp",
-   "https://cdn.dummyjson.com/product-images/groceries/rice/1.webp"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/960px-Cake0.jpg"
   ]
  },
  {
-  "answer": "Light house key",
+  "answer": "Rosewater",
   "photos": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Led_light_bulb.jpg/500px-Led_light_bulb.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/500px-Front_view_of_a_house.jpg",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Detail_of_a_key.jpg/500px-Detail_of_a_key.jpg"
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Red_Rose_photography.jpg/960px-Red_Rose_photography.jpg",
+   "https://cdn.dummyjson.com/product-images/groceries/water/1.webp"
+  ]
+ },
+ {
+  "answer": "Snowdrop",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Snow_%28Unsplash%29.jpg/960px-Snow_%28Unsplash%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Water_droplet_1.jpg/960px-Water_droplet_1.jpg"
+  ]
+ },
+ {
+  "answer": "Rainwater",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Rainy_day_photography.jpg/960px-Rainy_day_photography.jpg",
+   "https://cdn.dummyjson.com/product-images/groceries/water/1.webp"
+  ]
+ },
+ {
+  "answer": "Buttercup",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Flour_and_butter.jpg/960px-Flour_and_butter.jpg",
+   "https://cdn.dummyjson.com/product-images/kitchen-accessories/black-aluminium-cup/1.webp"
+  ]
+ },
+ {
+  "answer": "Waterbed",
+  "photos": [
+   "https://cdn.dummyjson.com/product-images/groceries/water/1.webp",
+   "https://cdn.dummyjson.com/product-images/furniture/annibale-colombo-bed/1.webp"
+  ]
+ },
+ {
+  "answer": "Doghouse",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Photo_of_a_dog.jpg/960px-Photo_of_a_dog.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Front_view_of_a_house.jpg/960px-Front_view_of_a_house.jpg"
+  ]
+ },
+ {
+  "answer": "Sunglasses",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Bright_sun_image.jpg/960px-Bright_sun_image.jpg",
+   "https://cdn.dummyjson.com/product-images/kitchen-accessories/glass/1.webp",
+   "https://cdn.dummyjson.com/product-images/kitchen-accessories/glass/1.webp"
   ]
  }
 ]
@@ -835,6 +871,7 @@ export function dealPictures(s:Session,v:{recentClues?:number[]}){
  const pool=(memory?deck:clues).map((_,i)=>i).filter(i=>memory||!v.recentClues?.includes(i))
  s.pictureIds=Array.from({length:memory?24:1},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
  if(!memory)v.recentClues=[...(v.recentClues||[]),...s.pictureIds].slice(-Math.min(20,clues.length-1))
+ delete s.hint
  delete s.report
  delete s.corrections
  delete s.edits
@@ -897,11 +934,13 @@ export function mark(text:string,ids:number[]){
  }
  return {hits:[...hits],review}
 }
-export function pictureView(s:Session,now:number){
+export function pictureView(s:Session,now:number,admin=false){
  const ids=s.pictureIds||[]
  if(s.kind==='rebus'){
- const puzzle=clues[ids[0]]
- return {options:puzzle?.photos||[],solution:s.stopped&&(s.passed||0)>=s.submitted.length?puzzle?.answer:undefined}
+ const puzzle=clues[ids[0]%clues.length]
+ const answer=puzzle?.answer||''
+ return {options:puzzle?.photos||[],letters:answer.length,initial:s.hint?answer[0]:undefined,
+ solution:(admin&&s.startAt===undefined)||(s.stopped&&(s.passed||0)>=s.submitted.length)?answer:undefined}
  }
  const cards=ids.map(i=>deck[i]).filter(Boolean)
  const options=cards.map(c=>c.url)

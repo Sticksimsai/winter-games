@@ -8,7 +8,7 @@ async function worker(queue,delay){
  while(queue.length&&Date.now()<until){
  const url=queue.shift()
  const wiki=url.includes('wikimedia.org')
- for(const photo of [url,wiki?url.replace('500px-','960px-'):url.replace('1.webp','thumbnail.webp')]){
+ for(const photo of [url,wiki?url.replace('960px-','500px-'):url.replace('1.webp','thumbnail.webp')]){
  try{
  const res=await fetch(photo,{signal:AbortSignal.timeout(6000),headers:{'user-agent':'AminGames/1.0 (https://the-amin-games.onrender.com/)'}})
  if(!res.ok||!res.headers.get('content-type')?.startsWith('image/')){await res.body?.cancel();if(res.status===429)break;continue}

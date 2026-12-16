@@ -589,12 +589,12 @@ const kart:Scene[]=[false,true].map(power=>u=><>
 </>)
 
 function pictureDemo(memory:boolean):Scene[]{
- const paths=memory?['groceries/strawberry','kitchen-accessories/spoon','groceries/lemon','groceries/apple']:['groceries/strawberry','groceries/milk','kitchen-accessories/boxed-blender']
+ const paths=memory?['groceries/strawberry','kitchen-accessories/spoon','groceries/lemon','groceries/apple']:['kitchen-accessories/black-aluminium-cup','groceries/ice-cream']
  return [false,true].map(reveal=>u=><g textAnchor="middle" fill="white">
- <text x={160} y={30} fontSize={17}>{memory?reveal?'List what you remember':'Look closely':reveal?'Buzz and say it aloud':'Three photos · One answer'}</text>
+ <text x={160} y={30} fontSize={17}>{memory?reveal?'List what you remember':'Look closely':reveal?'Buzz and say it aloud':'Two photos · One word'}</text>
  <rect x="8" y="42" width="304" height="78" rx="14"/>
- {memory&&reveal?<text x="160" y="90" fontSize="20" fill="#152156">Spoon, apple, lemon…</text>:paths.map((path,i)=><image key={path} x={130+(i-(memory?1.5:1))*72} y={50-4*Math.sin(6*u+i)} width="60" height="60" href={'https://cdn.dummyjson.com/product-images/'+path+'/1.webp'}/>)}
- <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'60 seconds':'Strawberry milkshake!'):memory?'30 seconds':'Buzz when you know'}</text></g>)
+ {memory&&reveal?<text x="160" y="90" fontSize="20" fill="#152156">Spoon, apple, lemon…</text>:paths.map((path,i)=><image key={path} x={130+(i-(memory?1.5:.5))*72} y={50-4*Math.sin(6*u+i)} width="60" height="60" href={!memory&&i===1?'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/960px-Cake0.jpg':'https://cdn.dummyjson.com/product-images/'+path+'/1.webp'}/>)}
+ <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'60 seconds':'Cupcake!'):memory?'30 seconds':'Buzz when you know'}</text></g>)
 }
 export const scenes:Record<PlayKind,Scene[]>={memory:pictureDemo(true),rebus:pictureDemo(false),kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 

@@ -24,10 +24,18 @@ for(const n of [3,10,12,16,24]){
  const white=draw(undefined,true)
  assert(white.includes('memoryWhite')&&(white.match(/alt=""/g)||[]).length===24)
  g.session.ends=Date.now()+59000
- assert(draw(players[0]).includes('textarea')&&!draw(players[0]).includes('photo-0'))
+ assert(draw(players[0]).includes('id="recall"')&&!draw(players[0]).includes('photo-0'))
  Object.assign(g.session,{kind:'rebus',options:['a','b','c']})
  assert(draw(players[0]).includes('BUZZ!')&&!draw(players[0]).includes('textarea'))
  assert.equal((draw(undefined,true).match(/<figure/g)||[]).length,3)
+ Object.assign(g.session,{letters:7,solution:'Rainbow',options:['a','b'],submitted:ids,stopped:true})
+ const judged=draw(undefined,true)
+ assert(judged.includes('Show answer here')&&judged.includes('Correct +3')&&!judged.includes('Rainbow'))
+ assert.equal((judged.match(/<figure/g)||[]).length,2)
+ Object.assign(g.session,{kind:'memory',solution:undefined,report:{scores:ids.map((id,i)=>({id,hits:i<2?[0]:[],review:[]})),labels:['apple','fork'],leaders:ids.slice(0,2)}})
+ for(const html of [draw(players[0]),draw(undefined,true)]){assert(html.includes('apple, 2 of '+n+' remembered'));assert(html.includes('fork, 0 of '+n+' remembered'))}
+ delete g.session.report
+ Object.assign(g.session,{letters:undefined,submitted:[],stopped:false})
  Object.assign(g.session,{duration:60,options:['A','B','C','D']})
  const teams=[ids.filter((_,i)=>i%2===0),ids.filter((_,i)=>i%2)]
  const runs=ids.map((id,i)=>({id,n:i,chain:i,best:i,at:0}))
