@@ -75,7 +75,7 @@ const arena=load('app/api/game/arena.ts',{'../../arena':load('app/arena.ts')})
  assert.deepEqual(rotation,[0,1,2,3,0])
  console.log('Four courses rotate back to the first with valid opening shots')
 }
-const api=load('app/api/game/route.ts',{'./arena':arena,'./party':load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
+const api=load('app/api/game/route.ts',{'./quiz':load('app/api/game/quiz.ts'),'./arena':arena,'./party':load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')}),'cloudflare:workers':{env},'../../../db':{getDb:()=>db},'../../../db/schema':{rooms:{}},'drizzle-orm':{and:(...args)=>args,eq:(a,b)=>b},'../../game':load('app/game.ts')})
 let [host,a,b]=Array.from({length:3},()=>crypto.randomUUID())
 let cookie=''
 async function call(act,key=host,data={}){
@@ -83,6 +83,74 @@ async function call(act,key=host,data={}){
  if(key===host&&r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0]
  return r.json()
 }
+async function studioRegression(){
+ const {initial,pictures}=load('app/game.ts')
+ const players=Array.from({length:24},(_,i)=>({...initial.players[0],id:String(i),name:'Guest'+i,key:crypto.randomUUID()}))
+ const ids=players.map(p=>p.id)
+ row={rev:0,data:JSON.stringify({...initial,players,mode:2})}
+ const start={ids,question:'',options:['','','',''],duration:60,rounds:3,adminView:true}
+ for(const kind of ['choice','buzz']){
+  let result=await call('start',host,{...start,kind,preset:'mixed',epoch:JSON.parse(row.data).epoch})
+  assert.ok(result.g.session.solution)
+  const epoch=result.g.epoch
+  const waiting=(await call('read',a)).g.session
+  assert.equal(waiting.question,'')
+  assert.equal(waiting.solution,undefined)
+  await call('countdown',host,{epoch})
+  const state=JSON.parse(row.data)
+  state.session.startAt=Date.now()-1
+  row.data=JSON.stringify(state)
+  const live=(await call('read',a)).g.session
+  assert(live.question&&!live.solution)
+  if(kind==='choice')assert.equal(new Set(live.options).size,4)
+  const submit=p=>call(kind==='choice'?'answer':'buzz',p.key,{epoch,answer:'B'})
+  const batch=await Promise.all([...players,players[0]].map(submit))
+  assert.equal(batch.filter(x=>!x.error).length,24)
+  const view=(await call('read',a)).g.session
+  assert.equal(new Set(view.submitted).size,24)
+  assert.deepEqual(view.answers,{})
+  assert.equal(!!view.solution,kind==='choice')
+  const next=await call('skip',host,{epoch,adminView:true})
+  assert(next.g.session.question&&next.g.session.question!==live.question)
+  assert((await submit(players[1])).error)
+  await call('close',host,{epoch:next.g.epoch})
+ }
+ const party=load('app/api/game/party.ts',{'./arena':arena,'../../game':load('app/game.ts')})
+ const g={},seen=new Set()
+ for(const _ of Object.keys(pictures)){
+  party.prepare(g,{kind:'draw',easy:true,ids})
+  seen.add(g.vault.word)
+ }
+ assert.equal(seen.size,Object.keys(pictures).length)
+ const {quizFactory,topics}=load('app/api/game/quiz.ts')
+ const original=global.fetch
+ try{
+  const config={ANTHROPIC_API_KEY:'mock',ANTHROPIC_MODEL:'mock'}
+  const s={preset:'school',kind:'choice',useAI:true},v={}
+  global.fetch=async()=>Response.json({content:[{text:JSON.stringify(['Which pet purrs?','Cat','Goldfish','Budgie','Tortoise'])}]})
+  await quizFactory(config)(s,v)
+  assert(s.generated&&v.solution.endsWith('Cat'))
+  await quizFactory(config)(s,v)
+  assert(!s.generated&&s.question!=='Which pet purrs?')
+  global.fetch=async()=>{throw Error('offline')}
+  await quizFactory(config)(s,v)
+  assert(!s.generated&&s.options.length===4)
+ }finally{global.fetch=original}
+ for(const preset of topics){
+  const v={},questions=new Set()
+  for(let i=0;i<10;i++){
+   const s={preset,kind:'choice'}
+   await quizFactory({})(s,v)
+   assert.equal(new Set(s.options).size,4)
+   assert.equal(v.solution.slice(4),s.options['ABCD'.indexOf(v.solution[0])])
+   questions.add(s.question)
+  }
+  assert.equal(questions.size,10)
+ }
+ row=undefined
+ console.log('24 simultaneous buzzes and choices, duplicates, private keys, pack rotation and picture cycle passed')
+}
+
 ;(async()=>{
 await sessionRegression()
 assert.equal((await call('read')).g.players[0].score,0)
@@ -90,6 +158,8 @@ const match={round:1,results:{'0':'W','1':'D','2':'L'}}
 assert.ok((await call('record',a,match)).error)
 assert.ok((await call('login',a,{code:'test'})).error)
 assert.ok((await call('login',host,{code:hostCode})).host)
+await studioRegression()
+await call('read')
 for(const act of ['score','award','undo','restart','mode','empty','record'])assert.ok((await call(act,a,match)).error)
 for(const act of ['score','award'])assert.ok((await call(act)).error)
 assert.ok((await call('record',host,{round:1,results:{'0':33}})).error)

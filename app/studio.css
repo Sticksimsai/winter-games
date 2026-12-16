@@ -1,0 +1,31 @@
+.studio{--lamp:#ffda60;display:grid;align-content:space-evenly;gap:1.3vh;padding:2vh 2vw;border-radius:22px;background:radial-gradient(ellipse at 50% -20%,#6153c2,transparent 67%),linear-gradient(115deg,#111d4b,#222052 70%,#0d1741);color:white;min-height:72vh;width:100%;font:clamp(14px,2.25vh,32px) Fred;text-align:center;box-shadow:inset 0 0 0 2px #afaaff66}
+.studio.lastCall{--lamp:#ff775e}
+.studio>header{display:flex;justify-content:space-between;letter-spacing:.09em;color:var(--lamp);font-size:.87em;background:none;padding:0;height:auto;position:static}
+.studio .cue{display:grid;grid-template-columns:1fr auto;gap:2vw;align-items:center;animation:angleIn .55s ease-out}
+.studio .cue h2{font:clamp(22px,4.8vh,76px)/1.09 Fred;color:white;text-wrap:balance;overflow-wrap:anywhere;margin:0}
+.quizFlag{font:9vh/1.15 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.dial{border-radius:50%;padding:1vh;width:15vh;aspect-ratio:1}
+.dial b{background:#10183c;display:grid;place-content:center;border-radius:inherit;width:100%;height:100%;font:3.6vh Fred;color:var(--lamp)}
+.tiles,.podiums{display:grid;gap:1vh .7vw;perspective:900px}
+.tiles{grid-template-columns:1fr 1fr}
+.tiles>div,.podiums>div{display:flex;align-items:center;gap:.7vw;border-radius:1.5vh;padding:.7vh .7vw;min-width:0;background:#293669;border:2px solid #7589c1;overflow-wrap:anywhere}
+.tiles>div{font-size:1.3em;background:#fbf8ff;color:#141e46;text-align:left;transform:rotateY(3deg)}
+.tiles>div:nth-child(even){transform:rotateY(-3deg)}
+.tiles b{background:#4741b4;color:white;padding:.16em .45em;border-radius:.45em}
+.studio .tiles [data-win=true],.podiums [data-lit=true]{background:#66f4cc;color:#10294b;border-color:#a9fff1;animation:lockIn .4s}
+.podiums .face{width:min(4vw,5.4vh);height:auto;flex:none}
+.podiums span{flex:1;min-width:0;line-height:1.05;font-size:min(1.38vw,2.2vh)}
+.podiums [data-mic=true]{background:#ffdc67;box-shadow:0 0 20px #ffc83888}
+.announce{font-size:1.5em;color:#ffe37a;animation:angleIn .4s}
+@keyframes angleIn{from{transform:perspective(800px) rotateY(-12deg) scale(.9);opacity:.4}}
+@keyframes lockIn{50%{transform:translateY(-.45vh) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){.studio *{animation:none!important}}
+@media(max-width:680px){.studio .podiums{grid-template-columns:repeat(3,minmax(0,1fr))!important}.podiums span{font-size:14px}.dial{width:20vw}.dial b{font-size:4vw}}
+.controller .play:has(.casino){background:#073e3a;color:#fff;padding:12px;overflow:visible}
+.controller .play:has(.casino) :is(h2,.shoe strong,.casino small,.handOwner strong){color:white;text-shadow:none}
+.play .casino .hand .handOwner{position:static;transform:none;min-width:0;align-self:stretch;display:flex;flex-wrap:wrap;gap:6px;padding:4px}
+.play .casino .handOwner>*{position:static;transform:none;margin:0}
+.play .casino .handOwner strong{flex:1 1 6ch;overflow-wrap:anywhere;color:white}
+.play .casino .handOwner b{background:#ffe293;color:#122446}
+.setup .quizPack{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.quizPack select{font:inherit;padding:.55em;border-radius:12px;color:#142447;background:white;max-width:100%}

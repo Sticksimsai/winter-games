@@ -1,7 +1,7 @@
 import {action,deal,view,type Secrets} from './arena'
 import {Game,Session,Party,pictures,total,Stroke,partyNames} from '../../game'
 
-type Vault=Secrets & {track?:number,word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
+type Vault=Secrets & {recent?:string[],topics?:string[],solution?:string,pictureBag?:string[],track?:number,word?:string,deck?:number[],previous?:string[],hosts?:Record<string,string>,turn?:number}
 export type Room=Game & {vault?:Vault}
 type Config={ANTHROPIC_API_KEY?:string,ANTHROPIC_MODEL?:string}
 const words='penguin castle balloon cupcake rainbow giraffe snowman cricket dragon toaster suitcase dolphin rocket camera pancake banana umbrella bicycle piano popcorn carrot elephant octopus pizza sunshine dinosaur moonlight garden campfire jungle mitten pillow snowflake lemon carrot library flower chimney magnet telescope spider volcano robot necklace mountain unicorn pirate train cowboy treasure beach mermaid guitar butterfly turtle pumpkin hockey astronaut submarine airplane snowball sandwich windmill monkey crocodile football helicopter waterfall cactus rollercoaster flamingo dolphin lighthouse dinosaur caterpillar pineapple hedgehog skateboard kangaroo slippers badminton popcorn chocolate watermelon'.toUpperCase().split(' ')
@@ -13,7 +13,7 @@ function prompt(kind:string,past:string[]){
  for(let i=0;i<60;i++){
  const actor=choose(characters)
  const value=kind==='charades'?(Math.random()<.55?actor+' ':'')+choose(actions):kind==='draw'&&Math.random()<.42?actor+' '+choose(drawExtras):choose(words)
- if(!past.includes(value))return value
+ if(!past.includes(value.toUpperCase()))return value
  }
  return choose(words)
 }
@@ -57,11 +57,17 @@ export function prepare(g:Room,s:Session,generated?:string){
  if(p.hands.every(h=>h.done)){s.stopped=true;g.open=false}
  return
  }
- const past=v.previous??=[]
+ const past=(v.previous??[]).map(x=>x.toUpperCase())
  const simple=kind==='draw'&&s.easy!==false
- const word=simple?choose(Object.keys(pictures).filter(key=>!past.includes(key))):generated&&!past.includes(generated)?generated:prompt(kind,past)
+ if(simple&&!v.pictureBag?.length){
+  const keys=Object.keys(pictures)
+  v.pictureBag=v.pictureBag?keys:keys.filter(key=>!past.includes(key.toUpperCase()))
+  if(!v.pictureBag.length)v.pictureBag=keys
+ }
+ const word=simple?choose(v.pictureBag!.length>1?v.pictureBag!.filter(x=>x.toUpperCase()!==past.at(-1)):v.pictureBag!):generated&&!past.includes(generated.toUpperCase())?generated:prompt(kind,past)
+ if(simple)v.pictureBag=v.pictureBag!.filter(x=>x!==word)
  v.previous=[...past.slice(-39),word]
- v.word=word;p.ai=word===generated
+ v.word=word;p.ai=s.useAI||word===generated
  if(kind==='imposter')return
  if(kind==='hang'){
  p.mask='_'.repeat(word.length);p.misses=0;p.letters='';p.turn=(v.turn??0)%ids.length

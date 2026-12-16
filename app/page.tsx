@@ -1,4 +1,5 @@
 'use client'
+import './studio.css'
 import {PlayerButton,PlayerMenu} from './player-menu'
 import {useState,useRef,useEffect,useMemo} from 'react'
 import {Trophy,ChartNoAxesColumn,Plus,Minus,Volume2,VolumeX,Monitor,Settings,Users,Link2,X,Shuffle,Smartphone,RotateCcw,PartyPopper,Crown,BellRing,Disc3,ShieldCheck,Maximize,Gift,Undo2,Flag} from 'lucide-react'
@@ -58,7 +59,7 @@ export default function Page(){
  const streaming=useRef(false)
  streaming.current=g.open&&!!g.session&&['circuit','kart'].includes(g.session.kind)
  const fast=useRef(false)
- fast.current=g.open&&g.session?.kind==='hunt'||!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','draw','charades','race','bash','golf','hunt','snap','vault','mafia','imposter'].includes(g.session.kind)
+ fast.current=g.open&&g.session?.kind==='hunt'||!!g.session?.startAt||(tv||host)&&g.open&&!!g.session&&['buzz','choice','draw','charades','race','bash','golf','hunt','snap','vault','mafia','imposter'].includes(g.session.kind)
  async function go(act:string,extra:Record<string,unknown>={}){
  const c=ctx.current,session=auth.current
  if(session.pending)return

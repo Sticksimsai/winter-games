@@ -107,7 +107,9 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  lock(true)
  try{await go('countdown',{question:f.get('question')||s.question,options:['A','B','C','D'].map((l,i)=>f.get(l)||s.options[i]||'')})}finally{lock(false)}
  }}>
- {quiz&&s.leg!>1&&<details><summary>Add a question or read it aloud</summary>
+ {s.preset&&<div><b>{s.generated?'Claude · Check before starting':'Quiz preview'}</b><p>{s.question} · {s.options.join(" / ")} · {s.solution}</p>
+ <button type="button" onClick={async()=>{lock(true);try{await go('redraw')}finally{lock(false)}}} disabled={busy||!online}>Swap question</button></div>}
+ {quiz&&!s.preset&&s.leg!>1&&<details><summary>Add a question or read it aloud</summary>
  <input name="question" maxLength={200} aria-label="Question" placeholder="Question"/>
  {s.kind==='choice'&&<div>{['A','B','C','D'].map(l=><input key={l} aria-label={'Choice '+l} name={l} placeholder={l} maxLength={60}/>)}</div>}</details>}
  <div><button type="button" disabled={busy} onClick={()=>go('close')}>Game menu</button>

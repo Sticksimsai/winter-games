@@ -1,3 +1,4 @@
+import {Studio} from './studio'
 import {PlayerButton} from './player-menu'
 import {Rally} from './rally'
 import {Circuit} from './circuit-ui'
@@ -21,6 +22,9 @@ const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [easy,simple]=useState(true)
  const [kind,pick]=useState<PlayKind>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
+ const [pack,selectPack]=useState('mixed')
+ const quiz=g.quizReady&&(kind==='buzz'||kind==='choice')
+ const preset=quiz?pack:''
  const paired=g.players.filter(p=>p.key)
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
  const mini=kind in arcade,count=g.names?.length||ids.length
@@ -33,7 +37,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{easy,rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{preset,easy,rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
  <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
@@ -41,10 +45,14 @@ function Setup({g,go,online}:Props){
  <Teams g={g}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
  <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(['kart','hunt','snap','vault'].includes(id)||['kart','snap','vault'].includes(kind)||id==='bash'||kind==='bash'||id==='golf'||kind==='golf'||hidden||kind==='draw'||id==='draw'||kind==='circuit'||id==='circuit'||id==='mafia'||id==='imposter'))time(id==='kart'?'100':id==='hunt'||id==='vault'?'300':id==='snap'?'180':id==='golf'?'25':id==='bash'?'30':id==='mafia'?'240':id==='circuit'?'90':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
- {party?<div className="partyHint">{hints[kind as keyof typeof hints]}
+ {quiz&&<div className="quizPack"><label>Question pack <select value={pack} onChange={e=>selectPack(e.target.value)}>
+ <option value="mixed">Family mix</option><option value="flags">Name the flag</option><option value="school">Beat the class</option><option value="numbers">Make the number</option><option value="science">Periodic table</option><option value="geography">World capitals</option><option value="">Write my own</option>
+ </select></label>
+ {g.aiReady&&preset&&!['flags','numbers'].includes(pack)&&<label><input type="checkbox" name="ai" defaultChecked/> Fresh questions with Claude</label>}</div>}
+ {preset?null:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
- {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
+ {!preset&&kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue="1"/></label>
  <label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min="5" max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label></div>
  <div className="actions"><b>Players · {ids.length} selected</b><PlayerButton/></div>
@@ -99,12 +107,14 @@ export function Play(props:Props){
  lock(true)
  try{await go(value===undefined?'buzz':'answer',{answer:value})}finally{lock(false)}
  }
+ if(!self&&!host&&['buzz','choice'].includes(s.kind))return <Studio {...{g,seconds,ended,online}} players={playing}/>
  return <section className={s.party?.lead?'play liveBuzz creative':buzz?'play liveBuzz':s.board||s.party?'play gaming':'play'}>
  {self&&!s.board&&s.kind!=='cards'&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
  {s.rounds&&s.rounds>1&&<b>Round {s.leg} of {s.rounds}</b>}
  <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended&&buzz&&g.winner?'Judging':ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
  <div className="track"><div style={{width:ended?0:Math.min(100,100*ms/(s.duration*1000))+'%'}}/></div>
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
+ {s.solution&&<b role="status">{host?'Host key':'Answer'} · {s.solution}</b>}
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
  :['hunt','snap','vault'].includes(s.kind)?<Modes key={g.epoch} {...partyProps}/>:['race','bash'].includes(s.kind)?<Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
