@@ -2455,3 +2455,52 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .fillTip svg{flex:none}.fillTip span{flex:1}
 .fillTip button{flex:none;width:auto;height:auto;min-height:34px;padding:4px 12px;border-radius:99px;font:800 13px Nun;background:var(--deep);color:#fff;box-shadow:none}
 .fillTip button.hide{min-width:34px;padding:0;background:none;color:#3b2a00}
+
+/* Who's Who on the big screen: meet the cast, pick in secret, then two shuffled walls side by side */
+.ww.wwBig{display:grid;gap:1.6vh;align-content:start;font:clamp(15px,2.5vh,34px)/1.15 Fred;background:radial-gradient(120% 90% at 20% 0,#0f8b92,#0b4c86 55%,#10225a)}
+.wwBig .wwTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1em}
+.wwBig .wwTop>b{justify-self:start;font-size:1.25em}.wwBig .wwTop em{color:var(--gold);font-style:italic}
+.wwBig .wwTop strong{font-size:1.9em;-webkit-text-stroke:.1em #0a0d2b;paint-order:stroke fill;animation:stagePop .45s both}
+.wwBig .wwTop span{justify-self:end;padding:.15em .6em;border-radius:.35em;background:#0b1030e6;box-shadow:inset 0 -.14em 0 var(--gold)}
+.wwLead{margin:0 auto;max-width:44em;font:800 .82em/1.3 Nun;animation:lineIn .5s both}
+.wwWall{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1.3vh 1vw;width:min(100%,178vh);margin:0 auto}
+.wwBig .wwWall .wwCard{display:grid;justify-items:center;gap:.15em;padding:6% 4% 5%;border-radius:12%;background:#fffaf3;color:#132746;box-shadow:0 .3em 0 #0a0d2b66;font-size:.78em;animation:cardDeal .5s cubic-bezier(.2,1.3,.4,1) both;container-type:normal}
+.wwBig .wwWall .wwCard:nth-child(3n){rotate:-1.2deg}.wwBig .wwWall .wwCard:nth-child(4n+1){rotate:1.1deg}
+.wwBig .wwWall .wwFace{width:86%}
+@keyframes cardDeal{0%{opacity:0;translate:0 2em;rotate:-8deg;scale:.7}}
+.wwPicks{display:flex;justify-content:center;gap:1.4vw;flex-wrap:wrap}
+.wwPicks>div{display:grid;grid-template-columns:auto auto;grid-template-areas:"i n" "i s";align-items:center;gap:0 .6em;padding:.4em 1em;border-radius:.7em;background:#0b1030cc;border:3px solid #ffffff40;border-top:.35em solid var(--hue);text-align:left}
+.wwPicks i{grid-area:i;font-style:normal;font-size:1.7em}.wwPicks b{grid-area:n}
+.wwPicks span{grid-area:s;font:800 .65em Nun;color:#cfd8ff}
+.wwPicks .locked{border-color:var(--gold);box-shadow:0 0 1.2em #ffc93c80}.wwPicks .locked span{color:var(--gold)}
+.wwSides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a b" "how how";gap:1.6vh 2vw;align-items:start}
+.wwSide{display:grid;gap:1.2vh;padding:1.6vh 1.4vw;border-radius:1em;background:#0b1030b8;border:3px solid #ffffff33;border-top:.5em solid var(--hue);transition:opacity .3s,scale .3s,box-shadow .3s;opacity:.82}
+.wwSide.asking,.wwSide.won{opacity:1;border-color:var(--gold);box-shadow:0 0 2em #ffc93c66}
+.wwDone .wwSide{opacity:1}
+.wwSide header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6em;text-align:left}
+.wwSide header>i{font-style:normal;font-size:2em;line-height:1}
+.wwSide header b{display:block;font-size:1.15em}.wwSide header small{font:800 .62em Nun;color:#cfd8ff}
+.wwSide.asking header small{color:var(--gold)}
+.wwSecret{display:grid;justify-items:center;gap:.1em;width:3.4em}
+.wwSecret span{display:grid;place-items:center;width:2.6em;height:3.2em;border-radius:.4em;background:repeating-linear-gradient(45deg,#e8455a 0 .35em,#c5142f .35em .7em);border:.14em solid #fff;font-size:1.1em;box-shadow:0 .2em 0 #0a0d2b80}
+.wwSecret .wwFace{width:3em;border:.12em solid var(--gold);animation:stagePop .5s both}.wwSecret em{font-style:normal;font-size:.7em;color:var(--gold)}
+.wwCount{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.1em .6em;text-align:left}
+.wwCount strong{font-size:2.6em;line-height:1;color:var(--gold);animation:scoreUp .5s both}
+.wwCount span{font-size:.95em}.wwCount small{display:block;font:800 .65em Nun;color:#cfd8ff}
+.wwCount div{grid-column:1/-1;height:.45em;border-radius:99px;background:#ffffff26;overflow:hidden}
+.wwCount div i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3ddc84,var(--gold));transition:width .5s}
+.wwMini{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.9vh .6vw}
+.wwMini>div{position:relative;aspect-ratio:1;border-radius:22%;background:#fffaf3;display:grid;place-items:center;transition:background .4s,scale .4s,rotate .4s}
+.wwMini .wwFace{width:88%;font-size:1em;transition:opacity .3s}
+.wwMini>div.gone{background:repeating-linear-gradient(45deg,#23306e 0 .3em,#1a2456 .3em .6em);scale:.9;rotate:6deg}
+.wwMini>div.gone .wwFace{opacity:0}
+.wwMini>div.gone:after{content:'✗';position:absolute;inset:0;display:grid;place-items:center;color:#ff6a7a;font-size:1.2em}
+.wwHow{grid-area:how;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1vw}
+.wwHow li{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"n t" "n s";align-items:center;gap:0 .6em;padding:.45em .8em;border-radius:.7em;background:#ffffff14;text-align:left}
+.wwHow b{grid-area:n;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--gold);color:var(--deep)}
+.wwHow strong{grid-area:t}.wwHow span{grid-area:s;font:800 .62em/1.2 Nun;color:#dfe5ff}
+.wwBig .actions{display:flex;justify-content:center;gap:.6em;margin:0}
+.wwBig .actions button{width:auto;height:auto;min-height:2.4em;padding:.3em 1em;font:800 .65em Nun}
+@media(max-width:900px){.wwWall{grid-template-columns:repeat(6,minmax(0,1fr))}.wwSides{grid-template-columns:1fr;grid-template-areas:"a" "b" "how"}.wwHow{grid-template-columns:1fr}}
+.tv.showtime .board>.ww.wwBig{align-content:center;font-size:clamp(16px,3vh,42px);gap:2.2vh;padding-top:8vh}
+.tv.showtime .wwMini{gap:1.1vh .7vw}
