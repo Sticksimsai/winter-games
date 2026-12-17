@@ -905,7 +905,7 @@ async function sessionRegression(){
  return new Response(await upstream.text(),{status:upstream.status})
  }
  const AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor
- await new AsyncFunction('createServer','fetch','relay','attachControls','readFile',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{},async()=>'{}')
+ await new AsyncFunction('createServer','fetch','relay','attachControls','readFile','quizShow',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{},async()=>'{}',(await import('./quiz.mjs')).quizShow)
  async function request(body,session=''){
  const req=Readable.from([JSON.stringify({key:host,adminView:true,...body})])
  Object.assign(req,{url:'/api/game',method:'POST',headers:{cookie:session,'content-type':'application/json'}})
