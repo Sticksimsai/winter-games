@@ -94,22 +94,29 @@ function point(v:number){
  const n=Math.max(0,Math.min(4095,Math.round(v*4095)))
  return alphabet[n>>6]+alphabet[n%64]
 }
-function Ink({ink,write}:{ink:string,write?:(value:string)=>void}){
- const active=useRef(-1),current=useRef(ink)
- current.current=ink
+function Ink({ink,write}:{ink:string,write?:React.Dispatch<React.SetStateAction<string>>}){
+ const active=useRef(-1)
  function draw(e:React.PointerEvent<SVGSVGElement>){
  if(!write||active.current!==e.pointerId)return
  const r=e.currentTarget.getBoundingClientRect()
- const pair=point((e.clientX-r.left)/r.width)+point((e.clientY-r.top)/r.height)
  const start=e.type==='pointerdown'
- if(!start&&current.current.endsWith(pair))return
- const next=current.current+(start&&current.current?'.':'')+pair
- if(next.length<=12000)write(current.current=next)
+ const samples=e.type==='pointermove'?e.nativeEvent.getCoalescedEvents?.():undefined
+ const points=(samples?.length?samples:[e]).map(v=>point((v.clientX-r.left)/r.width)+point((v.clientY-r.top)/r.height))
+ write(previous=>{
+ let next=previous
+ for(const pair of points){
+ if(!start&&next.endsWith(pair))continue
+ const value=next+(start&&next?'.':'')+pair
+ if(value.length>12000)break
+ next=value
+ }
+ return next
+ })
  }
  function decode(line:string,i:number){return 64*alphabet.indexOf(line[i])+alphabet.indexOf(line[i+1])}
  return <svg aria-label="Handwriting pad" className="trayPaper" viewBox="0 0 4096 4096" style={{touchAction:write?'none':'auto'}}
  onPointerDown={e=>{if(!write||active.current!==-1)return;e.preventDefault();active.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);draw(e)}}
- onPointerMove={draw} onLostPointerCapture={e=>{if(active.current===e.pointerId)active.current=-1}}>
+ onPointerMove={draw} onPointerUp={draw} onLostPointerCapture={e=>{if(active.current===e.pointerId)active.current=-1}}>
  {ink.split('.').filter(Boolean).map((line,j)=>{
  let path='M'
  for(let i=0;i+3<line.length;i+=4)path+=decode(line,i)+' '+decode(line,i+2)+' '

@@ -1756,3 +1756,14 @@ body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess
 .pxPhone:has(.pxWrite){width:min(100%,740px)}
 @media(min-width:711px){.pxPhone .pxStage{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){.pxPhone>header span{font-size:16px}.pxPhone>header{gap:5px}.pxPhone>header span svg{display:none}.wwMobile .wwTeam{font-size:12px}}
+.ww button,.practiceBar button{color:#132746}
+.ww button.wwCard{height:auto;max-height:none;align-content:start;overflow:hidden}
+.ww .wwGuide button{display:inline-flex;vertical-align:middle;align-items:center;padding:0 9px;margin-left:4px;font-size:20px;height:34px}
+.ww .wwCard.wwOut i{color:#ff125b}
+.ww .wwMoves button{height:auto;min-height:42px}
+.ww .wwInfo{min-width:0}
+.ww .wwGuide{overflow-wrap:anywhere}
+.ww .wwFace img{user-select:none}
+.ww .wwDeck{gap:clamp(5px,.75vh,12px)}
+@media(min-width:681px){.ww:not(.wwMobile) .wwDeck{width:min(100%,max(340px,75dvh))}}
+.wwMobile .wwInfo .wwGuide{display:flex;align-items:center;justify-content:center}
