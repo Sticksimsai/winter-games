@@ -102,6 +102,8 @@ function Ink({ink,write}:{ink:string,write?:React.Dispatch<React.SetStateAction<
  let pointer:number|null=null
  function sample(e:PointerEvent){
  if(!pad||!write||pointer!==e.pointerId)return
+ // Do not paint a hover if the window missed the release.
+ if(e.type==='pointermove'&&e.pointerType==='mouse'&&e.buttons===0)return
  const rect=pad.getBoundingClientRect()
  const start=e.type==='pointerdown'
  const samples=e.type==='pointermove'?e.getCoalescedEvents?.():undefined
@@ -135,13 +137,13 @@ function Ink({ink,write}:{ink:string,write?:React.Dispatch<React.SetStateAction<
  window.addEventListener('pointermove',sample,true)
  window.addEventListener('pointerup',finish,true)
  window.addEventListener('pointercancel',finish,true)
- window.addEventListener('blur',reset)
+
  return()=>{
  pad.removeEventListener('pointerdown',begin)
  window.removeEventListener('pointermove',sample,true)
  window.removeEventListener('pointerup',finish,true)
  window.removeEventListener('pointercancel',finish,true)
- window.removeEventListener('blur',reset)
+
  }
  },[write])
  function decode(line:string,i:number){return 64*alphabet.indexOf(line[i])+alphabet.indexOf(line[i+1])}
