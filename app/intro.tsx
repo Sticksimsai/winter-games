@@ -9,10 +9,11 @@ import {Face} from './art'
 import {Game,Player,arcade,partyNames} from './game'
 import {Demo} from './demo'
 
-const names={memory:'Memory Tray',rebus:'Say What You See',...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
+const names={who:'Who’s Who',memory:'Memory Tray',rebus:'Say What You See',...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
 const rules={
- memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type your list. Use a new line for each item. Each object counts once.'],
- rebus:['Say the photos out loud from left to right. Join the sounds into one word.','Buzz on your phone, then answer aloud when your name appears. A wrong guess passes to the next player.'],
+ who:['On your phone, choose one secret face together. Ask the other team a yes or no question aloud.','Tap to cross out faces, then pass. Guess correctly to win. A wrong final guess loses!'],
+ memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type or draw. The host checks handwriting. Each object counts once.'],
+ rebus:['Say the photos out loud from left to right. Join the sounds, or take the letters shown under each photo.','Buzz on your phone, then answer aloud when your name appears. A wrong guess passes to the next player.'],
  kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
@@ -63,6 +64,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  const s=g.session!,at=s.startAt!,teams=!!g.names?.length
  const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
  const quiz=['buzz','text','choice'].includes(s.kind)
+ const [classic,chooseClassic]=useState(false)
  const photos=host&&(s.kind==='memory'||s.kind==='rebus')
  const [loaded,ready]=useState(0)
  const [attempt,retry]=useState(0)
@@ -128,12 +130,12 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  if(busy||photos&&loaded!==1)return
  const f=new FormData(e.currentTarget)
  lock(true)
- try{await go('countdown',{question:f.get('question')||s.question,options:['A','B','C','D'].map((l,i)=>f.get(l)||s.options[i]||'')})}finally{lock(false)}
+ try{await go('countdown',{cast:classic?undefined:s.who?.preview,question:f.get('question')||s.question,options:['A','B','C','D'].map((l,i)=>f.get(l)||s.options[i]||'')})}finally{lock(false)}
  }}>
  {quiz&&s.leg!>1&&<details><summary>Add a question or read it aloud</summary>
  <input name="question" maxLength={200} aria-label="Question" placeholder="Question"/>
  {s.kind==='choice'&&<div>{['A','B','C','D'].map(l=><input key={l} aria-label={'Choice '+l} name={l} placeholder={l} maxLength={60}/>)}</div>}</details>}
- <div><button type="button" disabled={busy} onClick={()=>go('close')}>Game menu</button>
+ <div>{s.who?.preview&&<details><summary>Check faces</summary><img className="wwPreview" src={s.who.preview} alt="New cast" onError={()=>chooseClassic(true)}/><label><input type="checkbox" checked={classic} onChange={e=>chooseClassic(e.target.checked)}/> Use classic faces instead</label></details>}{s.who?.fresh&&<strong>{s.who.preview&&!classic?'Fresh cast ready':s.who.status==='making'?'Creating faces… Start now for classic faces.':'Using classic faces'}</strong>}<button type="button" disabled={busy} onClick={()=>go('close')}>Game menu</button>
  <button disabled={!online||busy||photos&&loaded!==1} className="yellow"><Play fill="currentColor"/>{photos&&loaded!==1?'Loading photos…':'Start countdown'}</button>
  {photos&&loaded===-1&&<><button type="button" onClick={()=>retry(x=>x+1)}>Retry photos</button><button type="button" onClick={()=>go('newPhotos')}>Change photos</button></>}</div>
  {notice&&<b role="alert">{notice}</b>}{!online&&<b>Reconnecting…</b>}

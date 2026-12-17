@@ -49,11 +49,13 @@ function PhotoBuzz(props:Props){
  const word=s.solution||''
 
  const state=place<0?ended?'Closed':'Ready':place<at?'Passed':place===at?'Your turn':place===at+1?'Up next':'Waiting'
- return <Shell game={props} phase="One word" clock={<Clock n={seconds} total={s.duration}/>}>
+ return <Shell game={props} phase={'Level '+(s.level||1)} clock={<Clock n={seconds} total={s.duration}/>}>
  <div className="pxStage"><div className="pxPuzzle">
+ <strong>{s.takes?'Join the letters from each picture':'Say the pictures together'}</strong>
  <div className="pxPhotos">{s.options.map((src,i)=><figure key={src+i} style={delay(i)}>
  <button aria-label={'Enlarge clue '+(i+1)} onClick={()=>enlarge(i)}><img src={photoURL(src)} onError={e=>retryPhoto(e.currentTarget,src)} alt={'Photo '+(i+1)}/></button>
- <figcaption>{i+1}</figcaption></figure>)}</div>
+ <figcaption className={s.takes?'take':''}>{s.takes?(s.takes[i]>0?'First ':'Last ')+Math.abs(s.takes[i]):i+1}</figcaption></figure>)}</div>
+ {s.labels&&<strong>{s.labels.join(" + ")}</strong>}
  {zoom>=0&&<button className="pxZoom" aria-label="Close enlarged photo" onClick={()=>enlarge(-1)}><img alt="Enlarged clue" src={photoURL(s.options[zoom])}/><X/></button>}
  <div className={'pxLetters'+(reveal?' solved':'')} aria-label={reveal?word:(s.letters||0)+' letters'} aria-live="polite">
  {Array.from({length:s.letters||0},(_,i)=><b style={delay(i)} key={i+':'+reveal}>{reveal?word[i]:i===0&&s.initial||''}</b>)}</div>
@@ -86,38 +88,59 @@ function PhotoBuzz(props:Props){
 export function PictureGame(props:Props){
  return props.g.session!.kind==='rebus'?<PhotoBuzz {...props}/>:<Memory {...props}/>
 }
+// Each sample occupies four URL-safe characters. A dot starts a stroke.
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+function point(v:number){
+ const n=Math.max(0,Math.min(4095,Math.round(v*4095)))
+ return alphabet[n>>6]+alphabet[n%64]
+}
+function Ink({ink,write}:{ink:string,write?:(value:string)=>void}){
+ const active=useRef(-1),current=useRef(ink)
+ current.current=ink
+ function draw(e:React.PointerEvent<SVGSVGElement>){
+ if(!write||active.current!==e.pointerId)return
+ const r=e.currentTarget.getBoundingClientRect()
+ const pair=point((e.clientX-r.left)/r.width)+point((e.clientY-r.top)/r.height)
+ const start=e.type==='pointerdown'
+ if(!start&&current.current.endsWith(pair))return
+ const next=current.current+(start&&current.current?'.':'')+pair
+ if(next.length<=12000)write(current.current=next)
+ }
+ function decode(line:string,i:number){return 64*alphabet.indexOf(line[i])+alphabet.indexOf(line[i+1])}
+ return <svg aria-label="Handwriting pad" className="trayPaper" viewBox="0 0 4096 4096" style={{touchAction:write?'none':'auto'}}
+ onPointerDown={e=>{if(!write||active.current!==-1)return;e.preventDefault();active.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);draw(e)}}
+ onPointerMove={draw} onLostPointerCapture={e=>{if(active.current===e.pointerId)active.current=-1}}>
+ {ink.split('.').filter(Boolean).map((line,j)=>{
+ let path='M'
+ for(let i=0;i+3<line.length;i+=4)path+=decode(line,i)+' '+decode(line,i+2)+' '
+ return <path key={j} d={path+'l.1 0'} fill="none" stroke="#17285b" strokeLinecap="round" strokeLinejoin="round" strokeWidth="24"/>
+ })}</svg>
+}
 function Memory(props:Props){
  const {g,self,seconds,host,go,online,tone}=props
  const s=g.session!,report=s.report
  const study=seconds>60&&!report,remaining=study?seconds-60:seconds
  const id=self?.id||'',saved=s.answers[id]||''
- const [draft,setDraft]=useState(saved),[entry,edit]=useState('')
+ const [value,setDraft]=useState(saved),[ink,write]=useState(s.notes?.[id]||''),[pen,mode]=useState(!!s.notes?.[id])
  const seq=useRef(s.edits?.[id]||0),sending=useRef(false)
  const active=seconds>0&&!report&&!study
  const send=useRef(go)
  send.current=go
- const value=entry?[draft,entry].filter(Boolean).join('\n'):draft
- const latest=useRef(value)
- latest.current=value
- const pending=active&&!!self&&value!==saved
+ const latest=useRef({answer:value,note:ink})
+ latest.current={answer:value,note:ink}
+ const pending=active&&!!self&&(value!==saved||ink!==(s.notes?.[id]||''))
  useEffect(()=>{
  if(!pending||!online)return
  async function flush(){
  if(sending.current)return
  sending.current=true
- try{await send.current('remember',{answer:latest.current,index:++seq.current})}finally{sending.current=false}
+ try{await send.current('remember',{...latest.current,index:++seq.current})}finally{sending.current=false}
  }
  const interval=setInterval(flush,320)
  const first=setTimeout(flush,60)
  return()=>{clearInterval(interval);clearTimeout(first)}
  },[online,pending])
  useEffect(()=>{if(study||report||remaining<=3||remaining===60)tone?.(report?880:study?660:440)},[study,!!report,remaining<=3?remaining:remaining===60?60:0])
- const box=useRef<HTMLInputElement>(null)
- const items=draft.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)
- function add(){
- if(!entry.trim())return
- setDraft(value.trim());edit('');tone?.(520);box.current?.focus()
- }
  if(study)return <section className="memoryWhite"><div className="photoHeader"><strong>Memory Tray</strong><span>Remember all 24</span><Clock n={remaining} total={30}/></div>
  <Scatter seed={g.epoch} urls={s.options}/></section>
  if(report)return <Review {...props}/>
@@ -125,12 +148,12 @@ function Memory(props:Props){
  <div className="pxRail"><i style={{width:remaining/60*100+'%'}}/></div>
  <h2>{active?'What was on the tray?':'Checking answers…'}</h2>
  {active&&self?<div className="pxWrite">
- <label htmlFor="recall">Add one item at a time or use commas.</label>
- <form onSubmit={e=>{e.preventDefault();add()}}>
- <input id="recall" ref={box} placeholder="I remember…" maxLength={Math.max(0,699-draft.length)} value={entry} onChange={e=>edit(e.target.value)} autoComplete="off" enterKeyHint="done"/>
- <button className="pxGold" disabled={!entry.trim()}><Plus/>Add</button></form>
- <div className="pxSave"><b>{items.length} listed</b><span role="status">{!online?'Reconnecting…':pending?'Saving…':value?'Saved ✓':'Saves as you type'}</span></div>
- <div className="pxChips">{items.map((x,i)=><button key={x+i} aria-label={'Remove '+x} onClick={()=>setDraft(items.filter((_,j)=>i!==j).join('\n'))}>{x}<X size={16}/></button>)}</div>
+ <div className="trayTools">
+ <button aria-pressed={!pen} onClick={()=>mode(false)}>Type</button>
+ <button aria-pressed={pen} onClick={()=>mode(true)}>✎ Pen</button>
+ {pen&&<button disabled={!ink} onClick={()=>write(ink.split('.').slice(0,-1).join('.'))}>↶ Undo</button>}</div>
+ <div className="pxSave"><b>{pen?ink.length>11995?'Pad full · switch to Type':'Write or draw':'One item per line'}</b><span role="status">{!online?'Reconnecting…':pending?'Saving…':value||ink?'Saved ✓':'Auto-save'}</span></div>
+ {pen?<Ink ink={ink} write={write}/>:<textarea aria-label="Things you remember" className="trayPaper" id="recall" placeholder="I remember…" maxLength={700} value={value} onChange={e=>setDraft(e.target.value)} autoComplete="off"/>}
  </div>:active&&<><strong>{s.submitted.length} of {s.ids.length} players have started</strong>
  <div className="pxRoll">{s.ids.map(pid=>{
  const p=g.players.find(p=>p.id===pid)!,writing=s.submitted.includes(pid)
@@ -159,9 +182,9 @@ function Review(props:Props){
  {!self&&<div className="pxSide">{selected?<><button onClick={()=>select('')}><ArrowLeft/>All players</button>
  <h3>{player(selected.id).name} · {selected.hits.length}/24</h3>
  <small>Tap a photo to correct the score.</small>
- <div className="pxScroll">{selected.review.map(({guess,item},i)=><div className="pxGuess" key={i}><span>{guess}</span><b>{item>=0&&selected.hits.includes(item)?labels[item]+' ✓':'Check'}</b></div>)}{!selected.review.length&&'No list received'}</div></>:
+ <div className="pxScroll">{s.notes?.[selected.id]&&<Ink ink={s.notes[selected.id]}/>}{selected.review.map(({guess,item},i)=><div className="pxGuess" key={i}><span>{guess}</span><b>{item>=0&&selected.hits.includes(item)?labels[item]+' ✓':'Check'}</b></div>)}{!selected.review.length&&!s.notes?.[selected.id]&&'No list received'}</div></>:
  <><h3><Trophy/>Scores</h3>{host&&<small>Pick a player to check their list.</small>}
- <div className="pxScroll">{scores.map(({id,hits},i)=><button className={'pxScore'+(leaders.includes(id)?' leading':'')} key={id} disabled={!host} onClick={()=>select(id)}><span>{scores.findIndex(x=>x.hits.length===hits.length)+1}</span><Face n={player(id).face}/>{player(id).name}<b>{hits.length}</b>{host&&<ChevronRight size={15}/>}</button>)}</div></>}</div>}
+ <div className="pxScroll">{scores.map(({id,hits},i)=><button className={'pxScore'+(leaders.includes(id)?' leading':'')} key={id} disabled={!host} onClick={()=>select(id)}><span>{scores.findIndex(x=>x.hits.length===hits.length)+1}</span><Face n={player(id).face}/>{player(id).name}{s.notes?.[id]?' ✎':''}<b>{hits.length}</b>{host&&<ChevronRight size={15}/>}</button>)}</div></>}</div>}
  <div className="pxGallery">{order.map((i,j)=>{
  const found=selected?.hits.includes(i),n=hits[i].length
  return <button key={labels[i]} style={delay(j)} className={'pxItem'+(found?' found':'')} aria-label={labels[i]+', '+n+' of '+scores.length+' remembered'+(found?', counted':'')} onClick={()=>{

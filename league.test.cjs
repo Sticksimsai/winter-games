@@ -124,6 +124,27 @@ assert.equal((await call('undo',host,{match:g.history[0].id})).g.players[0].scor
 await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
 const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(await call('read')).g.epoch}
 {
+ const snapshot=structuredClone(row),state=JSON.parse(row.data)
+ state.names=['Coral','Jade'];state.mode=2;state.teams=[['1'],['2']]
+ row.data=JSON.stringify(state)
+ const start=await call('start',host,{...settings,kind:'who'})
+ assert(!start.error,start.error)
+ const epoch=start.g.epoch
+ const move=(key,answer,index,moves)=>call('mystery',key,{phoneView:true,epoch,answer,index,moves})
+ assert.equal(new Set(start.g.session.who.order).size,30)
+ assert.deepEqual((await move(a,'pick',3,0)).g.session.who.secrets,[3,-1])
+ assert.deepEqual((await move(b,'pick',4,0)).g.session.who.secrets,[-2,4])
+ assert.deepEqual((await call('read',host,{adminView:true})).g.session.who.secrets,[-2,-2])
+ assert.ok((await move(b,'flip',1,2)).error)
+ assert.deepEqual((await move(a,'flip',1,2)).g.session.who.out,[[1],[]])
+ assert.ok((await move(a,'pass',1,2)).error)
+ assert.equal((await move(a,'pass',1,3)).g.session.who.turn,1)
+ assert.equal((await move(b,'guess',3,4)).g.session.who.winner,1)
+ assert.equal((await call('award',host,{epoch,pid:'2',round:state.round})).g.players[2].score,3)
+ row=snapshot
+}
+
+{
  const snapshot=structuredClone(row),now=Date.now
  let time=now()
  Date.now=()=>time
@@ -143,6 +164,23 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  assert.ok((await call('answer',a,{epoch,answer:'key'})).error)
  time++
  const pic=load('app/api/game/picture.ts')
+ assert.ok((await call('remember',a,{epoch,index:1,answer:'',note:'<svg>'})).error)
+ const note='A00aAbCd.0_2a'
+ assert.equal((await call('remember',a,{epoch,index:1,answer:'',note})).g.session.notes['1'],note)
+ assert(!(await call('read',b)).g.session.notes['1'])
+ const history={}
+ for(let leg=1;leg<=5;leg++){
+ const seen=new Set()
+ for(let i=0;i<25;i++){
+ const q={kind:'rebus'}
+ pic.dealPictures(q,history,leg)
+ const result=pic.pictureView(q,time,true)
+ assert.equal(result.level,leg)
+ assert(!seen.has(result.solution))
+ seen.add(result.solution)
+ if(leg>1)assert.equal(result.options.length,3)
+ }
+ }
  const deck=pic.pictureView({kind:'memory',pictureIds:Array.from({length:61},(_,i)=>i),stopped:true,ids:[]},time).report.labels
  const ids=['apple','strawberry','milk','sofa','cucumber','spoon','coffee','phone case','knife','potato'].map(x=>deck.indexOf(x))
  assert(!ids.includes(-1))

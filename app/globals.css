@@ -1687,3 +1687,72 @@ body :is(.remoteTag,.paintLine,.raceBar,.clubTop,.tapPlayer) button.playerAccess
 @media(max-width:970px){.pxTV .pxGallery{grid-template-columns:repeat(4,minmax(0,1fr))}.pxReview{grid-template-columns:210px minmax(0,1fr)}}
 @media(max-width:710px){.pxStage,.pxReview{grid-template-columns:1fr}.pxTV .pxGallery{grid-template-columns:repeat(3,minmax(0,1fr))}.pxSide,.pxQueue{height:230px}.photoHeader span,.pxShow>header small{display:none}.pxTV .pxItem{height:122px;padding-top:30px}.pxClock{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.pxShow *,.pxShow *:before,.memoryWhite *{animation:none!important;transition:none!important}}
+
+.ww{background:radial-gradient(ellipse at top left,#048f99,#094985 62%,#10275e);padding:clamp(8px,1vw,20px);border-radius:22px;color:white;text-align:center;width:100%;min-width:0}
+.wwTop,.wwTeam,.wwMoves{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}
+.wwTop{font-size:clamp(18px,2vw,36px);margin-bottom:10px}
+.wwTop em,.wwTeam strong{color:#ffe06c}
+.wwLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,23%);gap:1vw;max-width:1280px;margin:auto;align-items:center}
+.wwDeck{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,.7vw,13px);width:min(100%,max(340px,78dvh));margin:auto}
+.ww button.wwCard{position:relative;display:grid;grid-template-columns:100%;justify-items:center;background:#fffafb;padding:3%;min-width:0;min-height:0;gap:2px;border:0;border-radius:12%;box-shadow:0 4px #052b59;color:#132746;opacity:1;line-height:1.08;font-size:clamp(12px,1.7vh,24px);animation:wwDeal .35s backwards}
+.wwFace{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1;width:83%;border-radius:50%;background:#136888;color:#ffde65;font-size:2em}
+.wwFace img{position:absolute;max-width:none;max-height:none;pointer-events:none}
+.wwCard.wwOut .wwFace{filter:grayscale(1);opacity:.52}
+.wwCard i{position:absolute;inset:0 0 16%;display:grid;place-items:center;font-style:normal;color:#ff235c;text-shadow:0 3px #870e40;font-size:clamp(38px,10vh,150px);line-height:.8;animation:wwStamp .38s both}
+.ww .wwCard.wwWin{background:#ffe26c;outline:4px solid #ffb126}
+.ww .wwInfo{display:grid;gap:10px}
+.wwTeam,.wwGuide{background:#092956bd;border:2px solid #ffffff50;border-radius:18px;padding:8px;font-size:clamp(16px,1.4vw,24px)}
+.wwTeam{justify-content:flex-start;text-align:left}
+.wwTeam div{display:grid;min-width:0}
+.wwTeam .wwFace{width:42%;flex:none}
+.wwTurn{border-color:#ffdb48;box-shadow:0 0 16px #ffdb4855}
+.wwMoves{flex-wrap:wrap;justify-content:center}
+.wwMoves small{width:100%}
+.wwShade{position:fixed;inset:0;background:#02183ccb;display:grid;place-items:center;z-index:500}
+.wwShade>div{background:#133875;padding:20px;border-radius:22px;animation:wwDeal .25s both}
+.wwShade .wwFace{width:min(54vw,34vh);margin:auto}
+.ww .actions{margin-top:12px}
+@keyframes wwDeal{from{transform:perspective(400px) rotateX(-70deg);opacity:0}}
+@keyframes wwStamp{0%{opacity:0;transform:scale(1.5) rotate(-25deg)}70%{transform:scale(.78)}}
+.wwMobile .wwLayout{display:flex;flex-direction:column-reverse}
+.wwMobile .wwInfo{width:100%;grid-template-columns:1fr 1fr;gap:4px}
+.wwMobile .wwMoves,.wwMobile .wwGuide{grid-column:1/-1}
+.wwMobile .wwGuide{padding:2px;font-size:15px}
+.wwMobile .wwTeam{padding:4px;font-size:14px}
+.wwMobile .wwTeam .wwFace{max-width:58px}
+.wwMobile .wwTop>b{display:none}
+.wwMobile .wwDeck{width:min(100%,600px)}
+@media(max-width:680px){.wwLayout{display:flex;flex-direction:column-reverse}.wwDeck{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}.wwCard i{font-size:13vw}.ww button.wwCard{font-size:12px}.ww .wwInfo{width:100%}.wwTeam .wwFace{max-width:56px}}
+@media(prefers-reduced-motion:reduce){.ww *{animation:none!important}}
+.pxShow .pxWrite{width:min(100%,60dvh,600px);margin-inline:auto;min-width:0;gap:8px;grid-template-columns:minmax(0,1fr)}
+.trayTools{display:flex;gap:5px;flex-wrap:wrap}
+.pxWrite .trayTools button{flex:1;font-size:16px;padding:7px;min-height:44px;white-space:nowrap}
+.pxWrite .trayTools button[aria-pressed=true]{background:#ffd954;color:#122449}
+.pxShow .trayPaper{box-sizing:border-box;width:100%;aspect-ratio:1;height:auto;display:block;border:0;background:#fff;color:#17285b;border-radius:14px;resize:none;max-width:none;box-shadow:0 4px 0 #061743}
+.pxShow textarea.trayPaper{padding:14px;font:600 21px/1.5 system-ui;overflow:auto}
+.pxShow svg.trayPaper{user-select:none;-webkit-touch-callout:none;cursor:crosshair;flex:none}
+.pxShow .pxPhotos figcaption.take{inset:auto auto 3px 50%;transform:translateX(-50%);border-radius:8px;width:max-content;padding:0 7px;color:white;font-size:clamp(12px,1.5vw,21px)}
+.pxPhotos figure:has(.take) button{padding-bottom:38px}
+.pxPhone:has(.pxWrite){gap:7px;min-height:0;overflow:visible}
+.pxPhone:has(.pxWrite) h2{font-size:20px}
+
+.showtime:has(.ww) main>.title,.showtime:has(.ww) main>footer{display:none}
+.showtime:has(.ww) main{margin:1vh auto;width:97%;max-width:none}
+.showtime .board:has(.ww){background:none;box-shadow:none;border:none;overflow:visible}
+.ww .wwCard:disabled{cursor:default;filter:none}
+.ww .wwCard:not(:disabled):active{transform:scale(.94)}
+.ww .wwCard{container-type:inline-size}
+.ww .wwCard i{font-size:103cqw}
+.ww .wwTop strong{color:#fff}
+.wwMobile .wwTeam{min-width:0}
+.wwMobile .wwDeck .wwCard{touch-action:manipulation}
+.wwMobile .wwCard .wwFace{width:94%}
+.ww .wwCard .wwFace img{max-width:none;object-fit:fill}
+.wwPreview{width:min(50vw,320px);display:block;margin:auto;border-radius:12px}
+.pxPhone .pxWrite .pxSave{flex-wrap:wrap;font-size:15px}
+.pxPhone .pxWrite textarea{min-height:0}
+.pxPhone .pxWrite svg.trayPaper{height:auto;width:100%}
+.pxShow .pxWrite .trayTools button{font-size:16px;min-width:auto}
+.pxPhone:has(.pxWrite){width:min(100%,740px)}
+@media(min-width:711px){.pxPhone .pxStage{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.pxPhone>header span{font-size:16px}.pxPhone>header{gap:5px}.pxPhone>header span svg{display:none}.wwMobile .wwTeam{font-size:12px}}

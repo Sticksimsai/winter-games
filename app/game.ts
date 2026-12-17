@@ -1,8 +1,10 @@
 export type Outcome='W'|'D'|'L'
 export type Player={id:string,name:string,face:number,score:number,openingPoints?:number,prior?:{wins:number,draws:number,losses:number},key?:string,form:Outcome[]}
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,results:Record<string,Outcome>}[]}
-export type PlayKind='memory'|'rebus'|'kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
+export type PlayKind='who'|'memory'|'rebus'|'kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
+export type Mystery={secrets:number[],out:number[][],turn:number,moves:number,winner:number,order:number[],fresh:boolean,cast?:string,preview?:string,status?:string}
 export type Session={
+ who?:Mystery,notes?:Record<string,string>,level?:number,takes?:number[],labels?:string[],
  letters?:number,initial?:string,hint?:boolean,
  solution?:string,corrections?:Record<string,number[]>,pictureIds?:number[],edits?:Record<string,number>,
  report?:{scores:{id:string,hits:number[],review:{guess:string,item:number}[]}[],labels:string[],leaders:string[],results:Record<string,Outcome>},
@@ -10,7 +12,7 @@ export type Session={
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
-export type Game=typeof initial & {aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
+export type Game=typeof initial & {castReady?:boolean,aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
 // The recovered snapshot was taken before round 29. Each round awards 3, 1 or 0.
 export const priorRounds=28
 export function recordStats(p:Player){

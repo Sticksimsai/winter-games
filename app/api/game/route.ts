@@ -8,7 +8,7 @@ import {env} from 'cloudflare:workers'
 import {priorRounds,removalPlan,newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {prior?:{wins:number,draws:number,losses:number},easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {fresh?:boolean,note?:string,cast?:string,prior?:{wins:number,draws:number,losses:number},easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -84,7 +84,7 @@ export async function POST(req:Request){
  delete pending.startAt
  g.open=!pending.stopped
  }
- const pictureExpired=!!(g.open&&pending&&visual(pending.kind)&&pending.ends<=Date.now())
+ const pictureExpired=!!(g.open&&pending&&(visual(pending.kind)||pending.kind==='who')&&pending.ends<=Date.now())
  if(pictureExpired&&pending){pending.stopped=true;g.open=false}
  const expired=!!(g.open&&g.session?.party&&g.session.ends<=Date.now())
  if(expired){if(g.session?.party?.balls)passGolf(g);else finish(g)}
@@ -94,6 +94,16 @@ export async function POST(req:Request){
  const named=!!g.names?.length
  const drafted=g.teams.flat()
  function clear(){g.teams=g.names?.length?g.names.map(()=>[]):[[],[]];g.pick='';g.spin=0}
+ function mystery(fresh=false,leg=1){
+ const s=g.session!
+ if(s.kind!=='who')return
+ const order=Array.from({length:30},(_,i)=>i)
+ for(let i=29;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1))
+ ;[order[i],order[j]]=[order[j],order[i]]
+ }
+ s.who={fresh,order,secrets:[-1,-1],out:[[],[]],turn:(leg-1)%2,moves:0,winner:-1}
+ }
  function brief(s:NonNullable<Room['session']>,leg:number,rounds:number){
  s.leg=leg;s.rounds=rounds;s.startAt=0;s.ends=0;g.open=false
  }
@@ -102,7 +112,8 @@ export async function POST(req:Request){
  const next=g.session={...s,question:'',options:s.kind==='choice'?['','','','']:[],party:undefined,passed:0,board:s.board?newBoard(s.board.sides):undefined,stopped:false,answers:{},submitted:[]}
  if(s.party?.ai)suggestion??=freshPrompt(s.kind,config)
  prepare(g,next,await suggestion)
- if(visual(next.kind))dealPictures(next,g.vault??={})
+ if(visual(next.kind))dealPictures(next,g.vault??={},s.leg+1)
+ mystery(s.who?.fresh,s.leg+1)
  brief(next,s.leg+1,s.rounds)
  if(s.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  }
@@ -139,15 +150,35 @@ export async function POST(req:Request){
  const s=g.session,board=s?.board
  if(!mine||!s||!board||!g.open||s.stopped||Date.now()>=s.ends||g.epoch!==b.epoch||board.moves!==b.moves||current(board)!==mine.id||!move(s,b.index))return err('Move unavailable')
  if(s.stopped)g.open=false
+ }else if(act==='mystery'){
+ const s=g.session,w=s?.who,side=g.teams.findIndex(t=>mine&&t.includes(mine.id))
+ if(!mine||!s||!w||!s.ids.includes(mine.id)||side<0||!g.open||s.ends<=Date.now()||g.epoch!==b.epoch)return err('Round closed')
+ const i=b.index,valid=Number.isInteger(i)&&i>=0&&i<30
+ if(b.answer==='pick'&&w.secrets[side]<0&&valid)w.secrets[side]=i
+ else{
+ if(w.secrets.includes(-1)||side!==w.turn||b.moves!==w.moves)return err('Check the board again')
+ const out=w.out[side]
+ if(b.answer==='flip'&&valid){
+ if(out.includes(i))out.splice(out.indexOf(i),1)
+ else out.push(i)
+ }else if(b.answer==='pass')w.turn=1-side
+ else if(b.answer==='guess'&&valid){
+ w.winner=w.secrets[1-side]===i?side:1-side
+ s.stopped=true;g.open=false
+ }else return err('Invalid move')
+ }
+ w.moves++
  }else if(act==='remember'){
  const s=g.session
  if(!mine||s?.kind!=='memory'||!s.ids.includes(mine.id)||g.epoch!==b.epoch||!g.open||Date.now()>=s.ends||Date.now()<s.ends-60000)return err('Recall is closed')
  if(typeof b.answer!=='string'||b.answer.length>700||!Number.isSafeInteger(b.index)||b.index<1)return err('Invalid list')
+ if(b.note!==undefined&&(typeof b.note!=='string'||b.note.length>12000||!/^([A-Za-z0-9_-]{4}|[.])*$/.test(b.note)))return err('Invalid handwriting')
  const edits=s.edits??={}
  if(b.index>(edits[mine.id]||0)){
  edits[mine.id]=b.index
  s.answers[mine.id]=b.answer
- s.submitted=s.ids.filter(id=>s.answers[id]?.trim())
+ if(b.note!==undefined)(s.notes??={})[mine.id]=b.note
+ s.submitted=s.ids.filter(id=>s.answers[id]?.trim()||s.notes?.[id])
  }
  }else if(act==='buzz'||act==='answer'){
  const session=g.session
@@ -160,7 +191,7 @@ export async function POST(req:Request){
  if(session.submitted.length===session.ids.length-(session.party?.lead?1:0)){g.open=false;session.stopped=true}
  }else{
  const answer=typeof b.answer==='string'?b.answer.trim():''
- if(visual(session.kind)||session.board||session.party||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
+ if(session.who||visual(session.kind)||session.board||session.party||session.kind==='buzz'||!answer||answer.length>140||(session.kind==='choice'&&!/^[ABCD]$/.test(answer)))return err('Invalid answer')
  if(session.submitted.includes(mine.id))return err('Answer already submitted')
  session.answers[mine.id]=answer
  session.submitted.push(mine.id)
@@ -241,6 +272,7 @@ export async function POST(req:Request){
  }
  }
  delete g.award
+ if(s.who?.fresh&&typeof b.cast==='string'&&b.cast.length<2048&&/^https:\/\/[a-z0-9.-]+\.(cloudfront.net|higgsfield.ai|higgsfield.com|higgsfield.cloud)\//i.test(b.cast))s.who.cast=b.cast
  s.startAt=Date.now()+3300;s.ends=s.startAt+1000*s.duration
  break
  }
@@ -350,7 +382,8 @@ export async function POST(req:Request){
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
  if(visual(b.kind)&&named)return err('Choose individual play for this game')
  if(b.kind==='memory')b.duration=90
- if(!['memory','rebus','buzz','text','choice','snap','hunt','vault','dots','charades','draw','hang','cards','kart','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
+ if(b.kind==='who'&&(!named||g.teams.length!==2||g.teams.some(t=>!t.length)))return err('Pick two teams first')
+ if(!['who','memory','rebus','buzz','text','choice','snap','hunt','vault','dots','charades','draw','hang','cards','kart','circuit','bash','race','golf','imposter','mafia'].includes(b.kind)||!Number.isInteger(b.duration)||b.duration<5||b.duration>300)return err('Choose 5–300 seconds')
  if(b.kind==='draw'&&b.duration>120)return err('Drawing rounds last up to 120 seconds')
  if(!Array.isArray(b.ids)||!b.ids.length||new Set(b.ids).size!==b.ids.length||b.ids.some(id=>!ps.some(x=>x.id===id&&x.key)))return err('Select players who have joined')
  if(named&&(g.mode!==2||drafted.length!==b.ids.length||drafted.some(id=>!b.ids.includes(id))))return err('Finish picking teams first')
@@ -375,6 +408,7 @@ export async function POST(req:Request){
  prepare(g,g.session,await suggestion)
  if(visual(g.session.kind))dealPictures(g.session,g.vault??={})
  g.session.ends=Date.now()+1000*b.duration
+ mystery(b.fresh===true)
  if(b.rounds)brief(g.session,1,b.rounds)
  break
  }
@@ -387,6 +421,7 @@ export async function POST(req:Request){
  prepare(g,g.session,await suggestion)
  if(visual(g.session.kind))dealPictures(g.session,g.vault??={})
  g.session.ends=Date.now()+1000*session.duration
+ mystery(session.who?.fresh,session.leg)
  if(session.rounds)brief(g.session,session.leg||1,session.rounds)
  break
  }
@@ -414,12 +449,13 @@ export async function POST(req:Request){
  const {vault,...publicGame}=g
  const briefing=session?.startAt!==undefined
  const photos=session&&visual(session.kind)?{
+ notes:host&&b.adminView&&session.stopped?session.notes:paired?{[paired.id]:session.notes?.[paired.id]||''}:undefined,
  pictureIds:undefined,corrections:undefined,edits:paired?{[paired.id]:session.edits?.[paired.id]||0}:undefined,
  ...(!briefing||host&&b.adminView?pictureView(session,now,!!(host&&b.adminView)):{})
  }:{report:undefined}
  if(photos.report&&!(host&&b.adminView))for(const score of photos.report.scores)if(score.id!==paired?.id)score.review=[]
  const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined
- return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(visual(session.kind)?photos:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,who:session.who?{...session.who,secrets:session.who.secrets.map((n,i)=>session.stopped||paired&&b.phoneView&&!b.adminView&&g.teams[i].includes(paired.id)?n:n<0?-1:-2)}:undefined,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(visual(session.kind)?photos:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }

@@ -596,7 +596,7 @@ function pictureDemo(memory:boolean):Scene[]{
  {memory&&reveal?<text x="160" y="90" fontSize="20" fill="#152156">Spoon, apple, lemon…</text>:paths.map((path,i)=><image key={path} x={130+(i-(memory?1.5:.5))*72} y={50-4*Math.sin(6*u+i)} width="60" height="60" href={!memory&&i===1?'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/960px-Cake0.jpg':'https://cdn.dummyjson.com/product-images/'+path+'/1.webp'}/>)}
  <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'60 seconds':'Cupcake!'):memory?'30 seconds':'Buzz when you know'}</text></g>)
 }
-export const scenes:Record<PlayKind,Scene[]>={memory:pictureDemo(true),rebus:pictureDemo(false),kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
+export const scenes:Record<PlayKind,Scene[]>={who:[0,1].map(step=>u=><>{['👩🏾‍🦱','👨🏻‍🦰','👵🏼','🧔🏽'].map((face,i)=><g key={i} transform={'translate('+(12+75*i)+' 34)'}><rect width="68" height="78" rx="9" fill={i===2&&u>.3?gold:cream}/><text x="34" y="53" fontSize="42">{face}</text>{!!step&&i!==2&&u>.2*i&&<path d="M6 6L62 72M62 6L6 72" stroke="#ff276d" strokeWidth="8"/>}</g>)}<text x="160" y="142" fontSize="17">{step?'Cross out the others':'Pick a secret face'}</text></>),memory:pictureDemo(true),rebus:pictureDemo(false),kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 
 export function Stage({kind,t}:{kind:PlayKind,t:number}){
  const step=t<LEN?0:1,u=cl((t-step*LEN)/LEN)

@@ -3,6 +3,46 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {relay} from './circuit.mjs'
 const course=relay()
+const jobs=new Map()
+async function makeCast(job){
+ const headers={Authorization:'Key '+process.env.HF_CREDENTIALS,'Content-Type':'application/json'}
+ async function request(path,body){
+ const res=await fetch('https://api.higgsfield.ai/'+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error('Cast request failed')
+ return res.json()
+ }
+ try{
+ const theme=['winter carnival','ocean explorers','forest festival','space camp','music club','vintage village','storybook inventors'][Math.floor(Math.random()*7)]
+ const {request_id}=await request('bytedance/seedream/v5.0/pro/text-to-image',{prompt:'A precise game sprite sheet of 30 DIFFERENT original cartoon character head icons for a family mystery guessing game. STRICT rectangular 6 COLUMNS and 5 ROWS, each of the thirty cells is equal width & equal height. Absolutely no gutters, no lines, no words, no labels, no borders. Full bleed flat warm cream background throughout. Center each individual portrait in its cell, all heads entirely contained with generous internal margin even for hats. Playful polished 3D clay toy portraits, expressive eyes, soft studio light, colorful clothing visible at shoulders. Bold distinctive silhouettes easily readable when tiny. Wide range of hair, skin tones, ages, accessories, facial hair.  Family friendly, fully clothed, no text or brands. Invent unique people for a '+theme+' theme. Some hats, some beards, some glasses, some freckles. Exactly 6 across and 5 down.',aspect_ratio:'4:3',resolution:'2k'})
+ if(!request_id)throw Error()
+ for(let i=0;i<60;i++){
+ await new Promise(resolve=>setTimeout(resolve,2500))
+ const result=await request('requests/'+encodeURIComponent(request_id)+'/status')
+ if(result.status==='completed'){
+ const url=result.images?.[0]?.url||result.output?.images?.[0]?.url
+ if(!url||!/^https:\/\/[a-z0-9.-]+\.(cloudfront.net|higgsfield.ai|higgsfield.com|higgsfield.cloud)\//i.test(url))break
+ job.preview=url;job.status='ready';return
+ }
+ if(['failed','nsfw','canceled'].includes(result.status))break
+ }
+ }catch{}
+ job.status='fallback'
+}
+function castFor(data,payload){
+ if(!data.g||!data.host||!payload.adminView||!process.env.HF_CREDENTIALS)return
+ data.g.castReady=true
+ const s=data.g.session
+ if(!s?.who?.fresh||s.startAt!==0)return
+ const id=data.g.epoch
+ let job=jobs.get(id)
+ if(!job&&['start','replay','award','skip','record'].includes(payload.act)){
+ job={status:'making'}
+ if(jobs.size>=100)jobs.delete(jobs.keys().next().value)
+ jobs.set(id,job)
+ void makeCast(job)
+ }
+ Object.assign(s.who,job)
+}
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
 const photos=JSON.parse(await readFile('render-dist/photos.json','utf8').catch(()=>'{}'))
 const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain'}
@@ -24,6 +64,7 @@ const server=createServer(async(req,res)=>{
  payload.returnProof=true
  const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(7500)})
  const data=await r.json()
+ if(r.ok)castFor(data,payload)
  const game=data.g?.session
  if(['memory','rebus'].includes(game?.kind))game.options=game.options.map(url=>photos[url]||url)
  if(r.ok)course.observe(data,payload.key)
