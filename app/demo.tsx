@@ -548,7 +548,7 @@ const snap:Scene[]=[false,true].map(pair=>u=><>
  <T x={160} y={145} o={r(u,.61,.69)} s={16} f={mint}>{pair?'+1 pair!':'Next player'}</T>
 </>)
 const vault:Scene[]=[false,true].map(offer=>u=><>
- <T x={160} y={25} s={16} f={gold}>{offer?'Bank the offer or keep playing?':'Each team keeps one case'}</T>
+ <T x={160} y={25} s={16} f={gold}>{offer?'Bank the offer or keep playing?':'Keep one case, open the rest'}</T>
  {[0,1,2,3].map(i=>{
  const held=i===0&&u>.2||i===3&&u>.55
  return <Btn key={i} x={28+i*68} y={48} w={58} h={42} c={held||offer&&i%3===0?gold:red} label={offer&&i===2?'£500':String(i+1)} s={16}/>

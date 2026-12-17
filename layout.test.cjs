@@ -45,12 +45,15 @@ for(const n of [3,10,12,16,24]){
  hang:{turn:0,mask:'____',letters:[]},dots:undefined,
  golf:{balls:ids.map(id=>({id,x:85,y:225,shots:0,path:[],until:0})),course:0,golfer:1},
  snap:{snap:{turn:0,faces:{},score:ids.map(()=>0),up:[]}},
- vault:{cases:{side:0,opened:{},kept:[2,3],bank:[null,null],offer:490}},
  hunt:{stage:'roam',alive:ids,hunt:{pos:ids.map(()=>38),lit:[],fallen:[]}},
  imposter:{stage:'clues',alive:ids},mafia:{stage:'night',alive:ids,count:0},
  race:{runs},bash:{runs},kart:{},circuit:{}}
+ // Bank or No Bank is a show run by the web server: both screens wait for it under its own name.
+ Object.assign(g.session,{kind:'text',party:undefined,board:undefined,submitted:[],question:'#bank:t0'})
+ for(const html of [draw(undefined,true),draw(players[0])])assert(html.includes('Bank or No Bank')&&html.includes('class="bk '))
+ g.session.question=''
  for(const [kind,party] of Object.entries(games)){
- g.teams=teams;g.names=['bash','vault','dots'].includes(kind)?['Blue','Gold']:[]
+ g.teams=teams;g.names=['bash','dots'].includes(kind)?['Blue','Gold']:[]
  Object.assign(g.session,{kind,party,board:kind==='dots'?newBoard(teams):undefined,submitted:kind==='buzz'?ids:[]})
  const tv=draw(undefined,true),phone=draw(players[0])
  assert(tv&&phone,kind)
