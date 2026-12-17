@@ -95,13 +95,17 @@ function point(v:number){
  return alphabet[n>>6]+alphabet[n%64]
 }
 function Ink({ink,write}:{ink:string,write?:React.Dispatch<React.SetStateAction<string>>}){
- const active=useRef(-1)
- function draw(e:React.PointerEvent<SVGSVGElement>){
- if(!write||active.current!==e.pointerId)return
- const r=e.currentTarget.getBoundingClientRect()
+ const paper=useRef<SVGSVGElement>(null)
+ useEffect(()=>{
+ const pad=paper.current
+ if(!pad||!write)return
+ let pointer:number|null=null
+ function sample(e:PointerEvent){
+ if(!pad||!write||pointer!==e.pointerId)return
+ const rect=pad.getBoundingClientRect()
  const start=e.type==='pointerdown'
- const samples=e.type==='pointermove'?e.nativeEvent.getCoalescedEvents?.():undefined
- const points=(samples?.length?samples:[e]).map(v=>point((v.clientX-r.left)/r.width)+point((v.clientY-r.top)/r.height))
+ const samples=e.type==='pointermove'?e.getCoalescedEvents?.():undefined
+ const points=(samples?.length?[...samples,e]:[e]).map(v=>point((v.clientX-rect.left)/rect.width)+point((v.clientY-rect.top)/rect.height))
  write(previous=>{
  let next=previous
  for(const pair of points){
@@ -113,14 +117,40 @@ function Ink({ink,write}:{ink:string,write?:React.Dispatch<React.SetStateAction<
  return next
  })
  }
+ function begin(e:PointerEvent){
+ if(!e.isPrimary||e.button!==0)return
+ e.preventDefault()
+ pointer=e.pointerId
+ try{pad?.setPointerCapture(pointer)}catch{}
+ sample(e)
+ }
+ function finish(e:PointerEvent){
+ if(pointer!==e.pointerId)return
+ if(e.type==='pointerup')sample(e)
+ reset()
+ }
+ function reset(){pointer=null}
+ // A device can drop capture during a scroll or layout change.
+ pad.addEventListener('pointerdown',begin)
+ window.addEventListener('pointermove',sample,true)
+ window.addEventListener('pointerup',finish,true)
+ window.addEventListener('pointercancel',finish,true)
+ window.addEventListener('blur',reset)
+ return()=>{
+ pad.removeEventListener('pointerdown',begin)
+ window.removeEventListener('pointermove',sample,true)
+ window.removeEventListener('pointerup',finish,true)
+ window.removeEventListener('pointercancel',finish,true)
+ window.removeEventListener('blur',reset)
+ }
+ },[write])
  function decode(line:string,i:number){return 64*alphabet.indexOf(line[i])+alphabet.indexOf(line[i+1])}
  return <svg aria-label="Handwriting pad" className="trayPaper" viewBox="0 0 4096 4096" style={{touchAction:write?'none':'auto'}}
- onPointerDown={e=>{if(!write||active.current!==-1)return;e.preventDefault();active.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);draw(e)}}
- onPointerMove={draw} onPointerUp={draw} onLostPointerCapture={e=>{if(active.current===e.pointerId)active.current=-1}}>
+ ref={paper}>
  {ink.split('.').filter(Boolean).map((line,j)=>{
  let path='M'
  for(let i=0;i+3<line.length;i+=4)path+=decode(line,i)+' '+decode(line,i+2)+' '
- return <path key={j} d={path+'l.1 0'} fill="none" stroke="#17285b" strokeLinecap="round" strokeLinejoin="round" strokeWidth="24"/>
+ return <path pointerEvents="none" key={j} d={path+'l.1 0'} fill="none" stroke="#17285b" strokeLinecap="round" strokeLinejoin="round" strokeWidth="24"/>
  })}</svg>
 }
 function Memory(props:Props){
