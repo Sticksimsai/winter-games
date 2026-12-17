@@ -46,7 +46,7 @@ function castFor(data,payload){
 }
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
 const photos=JSON.parse(await readFile('render-dist/photos.json','utf8').catch(()=>'{}'))
-const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain',mp3:'audio/mpeg',mp4:'video/mp4'}
+const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain',mp3:'audio/mpeg',mp4:'video/mp4',json:'application/json',png:'image/png'}
 const server=createServer(async(req,res)=>{
  try{
  const path=req.url.split('?')[0]
@@ -82,9 +82,19 @@ const server=createServer(async(req,res)=>{
  return
  }
  const file=path==='/'?'index.html':path.slice(1)
- if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg|mp3|mp4)$/.test(file))return res.writeHead(404).end()
+ if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg|mp3|mp4|json|png)$/.test(file))return res.writeHead(404).end()
+ const text=/\.(html|js|css|svg|json|txt)$/.test(file),accepts=String(req.headers['accept-encoding']||'')
+ // Stamped script and styles and the photo cache never change; pages always revalidate; artwork and audio keep for a day.
+ res.setHeader('Cache-Control',file.startsWith('photo-')||req.url.includes('?v=')?'public,max-age=31536000,immutable':text?'no-cache':'public,max-age=86400')
+ if(text){
+ res.setHeader('Vary','Accept-Encoding')
+ for(const [name,ext] of [['br','.br'],['gzip','.gz']]){
+ if(!new RegExp('\\b'+name+'\\b').test(accepts))continue
+ const packed=await readFile('render-dist/'+file+ext).catch(()=>null)
+ if(packed)return res.writeHead(200,{'Content-Type':types[file.split('.').pop()],'Content-Encoding':name}).end(packed)
+ }
+ }
  const data=await readFile('render-dist/'+file)
- if(file.startsWith('photo-'))res.setHeader('Cache-Control','public,max-age=31536000,immutable')
  const type=types[file.split('.').pop()],range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'')
  if(range&&(range[1]||range[2])){
  const from=range[1]?+range[1]:Math.max(0,data.length-+range[2]),to=range[1]&&range[2]?Math.min(+range[2],data.length-1):data.length-1

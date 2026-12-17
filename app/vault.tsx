@@ -87,8 +87,8 @@ export function Vault(props:Props&{audible?:boolean,tone?:(n:number)=>void}){
  {open?<em className={big(c.opened[i])?'hi':'lo'}>{money(c.opened[i])}</em>:<><img src={held!==-1?'/box-kept.webp':'/box.webp'} alt="" draggable={false}/><b>{ended&&c.opened[i]!==undefined?money(c.opened[i]):i+1}</b></>}{held!==-1&&<small>{mascot(names[held],held)}</small>}</button>
  })}</div>
  <div className={'vShow reveal'+(scene?.type==='reveal'?'':' off')} aria-hidden={scene?.type!=='reveal'}><div className="vFilm"><video ref={film} src="/box-open.mp4" muted playsInline preload="auto"/>{scene?.type==='reveal'&&<><span key={'n'+scene.box}>{scene.box+1}</span><strong key={'v'+scene.box} className={big(c.opened[scene.box])?'hi':'lo'}>{money(c.opened[scene.box])}</strong></>}</div>{scene?.type==='reveal'&&<small key={'s'+scene.box}>Case {scene.box+1} · {big(c.opened[scene.box])?'ouch, that’s off the board':'phew, a small one goes'}</small>}</div>
- {(scene?.type==='ring'||scene?.type==='talk')&&<div className={'vShow call is-'+scene.type} key="call"><img src="/banker.jpg" alt=""/><div><span><PhoneCall/>The Banker is calling…</span>{scene.type==='talk'&&<p>“{scene.line[2]}”</p>}</div></div>}
- {deciding&&<div className="vShow offer" key="offer"><img src="/banker.jpg" alt=""/><div>
+ {(scene?.type==='ring'||scene?.type==='talk')&&<div className={'vShow call is-'+scene.type} key="call"><img src="/banker.webp" alt=""/><div><span><PhoneCall/>The Banker is calling…</span>{scene.type==='talk'&&<p>“{scene.line[2]}”</p>}</div></div>}
+ {deciding&&<div className="vShow offer" key="offer"><img src="/banker.webp" alt=""/><div>
  <span>The Banker’s offer to {mine?'your team':names[c.side]}</span><strong>{money(c.offer!)}</strong>
  {mine?<div className="vDeal"><button className="deal" disabled={busy} onClick={()=>pick(-1)}>Bank<small>Take {money(c.offer!)}</small></button><button className="nodeal" disabled={busy} onClick={()=>pick(-2)}>No bank<small>Keep playing</small></button></div>
  :<p>{scene.line&&!self?'“'+scene.line[2]+'”':self?names[c.side]+' are deciding…':'Bank, or no bank?'}</p>}
