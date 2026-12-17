@@ -12,7 +12,7 @@ export type Session={
  kind:PlayKind, party?:Party, question:string, options:string[], ids:string[], duration:number,
  ends:number, answers:Record<string,string>, submitted:string[], passed?:number, stopped?:boolean,board?:Board
 }
-export type Game=typeof initial & {bonusReady?:boolean,cheerSet?:number,castReady?:boolean,aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
+export type Game=typeof initial & {hangPlus?:boolean,bonusReady?:boolean,cheerSet?:number,castReady?:boolean,aiReady?:boolean,buzzNumber?:number,names?:string[],session?:Session,finalUntil?:number,award?:{label:string,until:number}}
 // The recovered snapshot was taken before round 29. Each round awards 3, 1 or 0.
 export const priorRounds=28
 export function recordStats(p:Player){

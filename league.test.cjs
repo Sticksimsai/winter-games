@@ -387,7 +387,7 @@ for(const win of [true,false]){
  const word=JSON.parse(row.data).vault.word
  let p=await phone(a)
  assert.ok(!p.secret)
- const letters=win?[...new Set(word)]:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(l=>!word.includes(l)).slice(0,6)
+ const letters=win?[...new Set(word)].filter(l=>l!==word[0]):[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(l=>!word.includes(l)).slice(0,6)
  for(const letter of letters){
  const turn={epoch,letter,index:p.letters.length}
  assert.ok((await call('letter',[b,a][p.turn],turn)).error)

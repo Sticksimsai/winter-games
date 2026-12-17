@@ -24,36 +24,31 @@ export function Hangman({g,self,ended,go}:Props){
  const active=g.players.find(x=>x.id===s.ids[p.turn||0])!,solver=g.players.find(x=>x.id===p.solver)
  const [busy,lock]=useState(false)
  const mine=self?.id===active.id
+ const parts=['M100 60 a14 14 0 1 0 .01 0','M100 88v34','M100 95L79 110','M100 95l21 15','M100 122l-16 24','M100 122l16 24']
  const latest=letters.at(-1)
+ const word=(ended?p.secret:undefined)||p.mask||''
+ const wrong=Array.from(letters).filter(l=>!word.includes(l))
+ const n=s.ids.length,away=self?(s.ids.indexOf(self.id)-(p.turn||0)+n)%n:0
+ const queue=Array.from({length:Math.min(4,n)},(_,i)=>g.players.find(x=>x.id===s.ids[((p.turn||0)+i)%n])!)
  return <div className="hangGame">
- {mine&&!ended&&<b key={letters} className="gameFlash">Pick a letter!</b>}
+ {!ended&&self&&(mine?<b key={letters} className="gameFlash">Your turn! Pick a letter</b>:<b className="hangWait">{away===1?'You’re next. ':''}Waiting for {active.name} to pick a letter</b>)}
  <div className="hangHero">
- <svg className="snowman" viewBox="0 0 145 170" role="img" aria-label={miss+' mistakes'}>
- <defs><radialGradient id="snowBall" cx="36%" cy="28%" r="80%"><stop offset="0" stopColor="#fff"/><stop offset=".7" stopColor="#dcecff"/><stop offset="1" stopColor="#a9c6f2"/></radialGradient></defs>
- <ellipse cx="72" cy="158" rx={miss>=6?58:44} ry={miss>=6?10:7} fill="#0c1440" opacity=".45"/>
- {miss>=6?<g key="melted"><path d="M22 156q8-16 30-12q10-14 30-6q26-6 40 18Z" fill="url(#snowBall)" stroke="#fff" strokeWidth="2"/><path d="M52 132h34v-22h-34Z" fill="#16215e" stroke="#0c1440" strokeWidth="3" transform="rotate(-14 69 121)"/><path d="M44 134h50" stroke="#16215e" strokeWidth="7" strokeLinecap="round" transform="rotate(-14 69 134)"/><path d="M96 150l20-5-19-6Z" fill="#ff8a1f"/></g>
- :<g key="standing" style={{transform:'scaleY('+(1-miss*.035)+')',transformOrigin:'72px 156px',transition:'transform .5s'}}>
- {miss<3&&<path key="l" d="M42 104L16 84m8 6l-4-12m6 14l-13 1" stroke="#7a4a21" strokeWidth="5" strokeLinecap="round" fill="none"/>}
- {miss<4&&<path key="r" d="M102 104l26-20m-8 6l4-12m-6 14l13 1" stroke="#7a4a21" strokeWidth="5" strokeLinecap="round" fill="none"/>}
- <circle cx="72" cy="120" r="36" fill="url(#snowBall)" stroke="#fff" strokeWidth="2"/>
- <circle cx="72" cy="66" r="25" fill="url(#snowBall)" stroke="#fff" strokeWidth="2"/>
- <g fill="#16215e"><circle cx="72" cy="108" r="3.6"/><circle cx="72" cy="122" r="3.6"/><circle cx="72" cy="136" r="3.6"/><circle cx="63" cy="60" r="3.4"/><circle cx="81" cy="60" r="3.4"/></g>
- <path d={miss<4?'M62 74q10 8 20 0':'M63 78q9-6 18 0'} stroke="#16215e" strokeWidth="3" strokeLinecap="round" fill="none"/>
- {miss<5&&<path key="n" d="M72 66l22 5-22 5Z" fill="#ff8a1f" stroke="#c9601a" strokeWidth="1.5" strokeLinejoin="round"/>}
- {miss<2&&<g key="s"><path d="M49 84q23 12 46 0l3 9q-26 13-52 0Z" fill="#e8364a" stroke="#a81c30" strokeWidth="1.5"/><path d="M84 92l8 26-11 3-6-25Z" fill="#e8364a" stroke="#a81c30" strokeWidth="1.5"/></g>}
- {miss<1&&<g key="h"><rect x="52" y="14" width="40" height="30" rx="4" fill="#16215e" stroke="#0c1440" strokeWidth="2"/><rect x="52" y="34" width="40" height="8" fill="#e8364a"/><rect x="40" y="42" width="64" height="8" rx="4" fill="#16215e" stroke="#0c1440" strokeWidth="2"/></g>}
- </g>}
+ <svg viewBox="0 0 145 170" aria-label={miss+' mistakes'} fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+ <path d="M10 158h65 M32 158V30h68v27 M32 60l30-30" stroke="#7289d6"/>
+ {parts.slice(0,miss).map(path=><path key={path} d={path} stroke="#ffcc61" pathLength="1"/>)}
  </svg>
  <div><div className="performer"><Face n={(solver||active).face}/><strong>{solver?solver.name+' solved it!':ended?'Word revealed':mine?'Your turn!':active.name+'’s turn'}</strong></div>
  <div className="chances" aria-label={6-miss+' chances left'}>{Array.from({length:6},(_,i)=><i key={i} className={i<6-miss?'safe':''}/>)}</div>
- <b key={letters} className="partyNote">{ended?p.secret:latest?latest+(p.mask?.includes(latest)?' is in the word!':' missed · '+(6-miss)+' left'):'Guess a letter · 6 chances'}</b></div>
+ <b key={letters} className="partyNote">{ended?p.secret:latest&&letters.length>(g.hangPlus?1:0)?latest+(p.mask?.includes(latest)?' is in the word!'+(g.hangPlus&&!ended?' Go again':''):' missed · '+(6-miss)+' left'):(g.hangPlus?'First letter is free · ':'')+'6 misses allowed'}</b></div>
  </div>
  {solver&&<Confetti/>}
- <div className="mask">{Array.from((ended?p.secret:undefined)||p.mask||'',(v,i)=><b key={i+v} className={v==='_'?'blankLetter':''}>{v==='_'?'':v}</b>)}</div>
- <div className="keys">{['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(row=><div key={row}>{Array.from(row,l=>
- <button key={l} disabled={busy||!mine||ended||letters.includes(l)} className={letters.includes(l)?p.mask?.includes(l)?'yes':'no':''} onClick={async()=>{
+ <div className="mask">{Array.from(word,(v,i)=><b key={i+v} className={v==='_'?'blankLetter':''}>{v==='_'?'':v}</b>)}</div>
+ <div className="missedTray" aria-label={'Missed letters: '+(wrong.join(', ')||'none')}><span>Missed</span>{Array.from({length:6},(_,i)=><b key={i} className={wrong[i]?'gone':''}>{wrong[i]||''}</b>)}</div>
+ {self?<div className={'keys az'+(mine&&!ended?'':' waiting')}>{['ABCDEFGHI','JKLMNOPQR','STUVWXYZ'].map(row=><div key={row}>{Array.from(row,l=>
+ <button key={l} disabled={busy||!mine||ended||letters.includes(l)} className={(letters.includes(l)?word.includes(l)?'yes':'no':'')+('AEIOU'.includes(l)?' vowel':'')} onClick={async()=>{
  lock(true);try{await go('letter',{letter:l,index:letters.length})}finally{lock(false)}
  }}>{l}</button>)}</div>)}</div>
+ :!ended&&<div className="turnOrder"><span>Picking next</span>{queue.map((q,i)=><b key={q.id+i} className={i?'':'now'}><Face n={q.face}/>{q.name}</b>)}</div>}
  </div>
 }
 const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K']

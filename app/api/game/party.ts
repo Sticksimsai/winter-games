@@ -64,7 +64,7 @@ export function prepare(g:Room,s:Session,generated?:string){
  v.word=word;p.ai=word===generated
  if(kind==='imposter')return
  if(kind==='hang'){
- p.mask='_'.repeat(word.length);p.misses=0;p.letters='';p.turn=(v.turn??0)%ids.length
+ p.letters=word[0];p.mask=Array.from(word,c=>c===word[0]?c:'_').join('');p.misses=0;p.turn=(v.turn??0)%ids.length
  v.turn=p.turn+1
  }else{
  const hosts=v.hosts??={}
@@ -87,9 +87,11 @@ export function playParty(g:Room,id:string,act:string,b:{index:number,paper?:num
  p.ink=ink.map(({color,points,width})=>({color,points,width}));p.revision=b.index
  }else if(act==='letter'&&s.kind==='hang'&&s.ids[p.turn!]===id&&typeof b.letter==='string'&&/^[A-Z]$/.test(b.letter)&&!p.letters!.includes(b.letter)&&b.index===p.letters!.length){
  p.letters+=b.letter
- if(!v.word!.includes(b.letter))p.misses=p.misses!+1
+ const hit=v.word!.includes(b.letter)
+ if(!hit)p.misses=p.misses!+1
  p.mask=Array.from(v.word!,c=>p.letters!.includes(c)?c:'_').join('')
- p.turn=(p.turn!+1)%s.ids.length
+ // A correct letter keeps the turn. A miss passes it on.
+ if(!hit)p.turn=(p.turn!+1)%s.ids.length
  if(!p.mask.includes('_'))p.solver=id
  if(p.solver||p.misses===6)s.stopped=true
  }else if((act==='hit'||act==='stand')&&s.kind==='cards'){

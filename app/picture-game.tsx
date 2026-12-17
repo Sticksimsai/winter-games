@@ -1,5 +1,5 @@
 import {photoURL,retryPhoto} from './photo-source'
-import {useEffect,useRef,useState} from 'react'
+import {Fragment,useEffect,useRef,useState} from 'react'
 import type {CSSProperties,ReactNode} from 'react'
 import type {Game,Player} from './game'
 import {Face} from './art'
@@ -47,18 +47,26 @@ function PhotoBuzz(props:Props){
  try{await go(action,{pid,round:g.round})}finally{lock(false)}
  }
  const word=s.solution||''
+ const half=Math.ceil(s.duration/2),hintIn=Math.max(0,seconds-half),asked=useRef(false)
+ // The host screen asks for the hint once, at half time, so nobody has to remember to.
+ useEffect(()=>{
+ if(!host||ended||s.hint||!online||seconds<=0||seconds>half||asked.current)return
+ asked.current=true
+ go('letterHint',{round:g.round}).catch(()=>{asked.current=false})
+ },[host,ended,s.hint,online,seconds<=half])
 
  const state=place<0?ended?'Closed':'Ready':place<at?'Passed':place===at?'Your turn':place===at+1?'Up next':'Waiting'
  return <Shell game={props} phase={'Level '+(s.level||1)} clock={<Clock n={seconds} total={s.duration}/>}>
  <div className="pxStage"><div className="pxPuzzle">
- <strong>{s.takes?'Join the letters from each picture':'Say the pictures together'}</strong>
- <div className="pxPhotos">{s.options.map((src,i)=><figure key={src+i} style={delay(i)}>
+ <p className="pxHow">{s.takes?'Take the marked letters from each picture’s name, then join them up.':'Say each picture out loud, left to right, then squash the words together.'}</p>
+ <div className="pxSum">{s.options.map((src,i)=><Fragment key={src+i}>{i>0&&<i className="pxOp" aria-hidden="true">+</i>}<figure style={delay(i)}>
  <button aria-label={'Enlarge clue '+(i+1)} onClick={()=>enlarge(i)}><img src={photoURL(src)} onError={e=>retryPhoto(e.currentTarget,src)} alt={'Photo '+(i+1)}/></button>
- <figcaption className={s.takes?'take':''}>{s.takes?(s.takes[i]>0?'First ':'Last ')+Math.abs(s.takes[i]):i+1}</figcaption></figure>)}</div>
- {s.labels&&<strong>{s.labels.join(" + ")}</strong>}
+ {s.labels?.[i]&&<b className="pxName">{s.labels[i]}</b>}
+ {s.takes&&<figcaption className="take">{(s.takes[i]>0?'first ':'last ')+Math.abs(s.takes[i])+(Math.abs(s.takes[i])===1?' letter':' letters')}</figcaption>}</figure></Fragment>)}</div>
  {zoom>=0&&<button className="pxZoom" aria-label="Close enlarged photo" onClick={()=>enlarge(-1)}><img alt="Enlarged clue" src={photoURL(s.options[zoom])}/><X/></button>}
- <div className={'pxLetters'+(reveal?' solved':'')} aria-label={reveal?word:(s.letters||0)+' letters'} aria-live="polite">
- {Array.from({length:s.letters||0},(_,i)=><b style={delay(i)} key={i+':'+reveal}>{reveal?word[i]:i===0&&s.initial||''}</b>)}</div>
+ <div className="pxAnswerRow"><i className="pxOp" aria-hidden="true">=</i><div className={'pxLetters'+(reveal?' solved':'')} aria-label={reveal?word:(s.letters||0)+' letters'} aria-live="polite">
+ {Array.from({length:s.letters||0},(_,i)=><b style={delay(i)} key={i+':'+reveal}>{reveal?word[i]:i===0&&s.initial||''}</b>)}</div></div>
+ {!ended&&!reveal&&(s.hint?<b className="pxHint on"><Lightbulb/>Hint: {s.initial?'it starts with '+s.initial:'check the picture names'}</b>:<b className="pxHint"><Lightbulb/>{hintIn?'Hint in '+hintIn+'s':'Hint coming…'}</b>)}
  {self?<><div className="pxIdentity"><Face n={self.face}/>{self.name}<b>{state}</b></div>
  {place<0&&!ended?<button className="pxBell" disabled={busy||!online} onClick={()=>act('buzz')}><Zap fill="currentColor"/>{busy?'Sending…':online?'BUZZ!':'Offline'}</button>:
  <div className="pxReceipt" key={state} role="status">{place>=0&&<b>#{place+1}</b>}{place<0?'Buzzers closed':place<at?'Good try!':place===at?'Say your word aloud!':place===at+1?'You’re next!':(place-at)+' ahead of you'}</div>}</>:

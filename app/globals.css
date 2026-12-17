@@ -1990,17 +1990,6 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .judges button{border:3px solid #fff;box-shadow:0 6px 0 var(--edge);border-radius:18px}
 .judges .miss{background:linear-gradient(#ff6b81,#d3243f);color:#fff}.judges .hit{background:linear-gradient(#5ff0c0,#1fb37d)}
 .roundPicker button{border:3px solid #fff;box-shadow:0 5px 0 var(--edge)}
-/* hangman */
-.hangHero>svg.snowman{width:min(27vw,25vh)}
-.mask b{background:linear-gradient(#fff,#ffe9a8);border:3px solid #fff;box-shadow:0 6px 0 #c98a1e,0 6px 0 3px var(--edge);border-radius:18%;color:var(--deep)}
-.mask .blankLetter{background:linear-gradient(#5d79d8,#3148b8);box-shadow:0 6px 0 #1b2877,0 6px 0 3px var(--edge)}
-.mask .blankLetter:after{border-color:#b9c4ff}
-.keys button{background:linear-gradient(#fff,#dfe7ff);border:2px solid #fff;box-shadow:0 5px 0 #6f82c9;border-radius:12px}
-.keys button:disabled:not(.person){background:#34437e;color:#aab6e6;box-shadow:0 3px 0 #1b2452;border-color:#4a5a9c}
-.keys button.yes:disabled{background:linear-gradient(#5ff0c0,#1fb37d);color:#06281b;box-shadow:0 5px 0 #0f7a52;border-color:#fff}
-.keys button.no:disabled{background:linear-gradient(#ff8a9b,#c9304a);color:#fff;box-shadow:0 5px 0 #7d1a2c;border-color:#fff;text-decoration:none}
-.chances i{width:clamp(18px,3.2vh,38px);height:auto;aspect-ratio:1;border-radius:50%;background:#1b2452;border:3px solid #4a5a9c}
-.chances i.safe{background:radial-gradient(circle at 35% 30%,#fff,#bfe6ff);border-color:#fff;box-shadow:0 3px 0 var(--edge)}
 /* tap race */
 .tower{border:3px solid #fff;border-radius:18px;background:#0c1440;overflow:hidden}
 .columnFill{background:linear-gradient(90deg,color-mix(in srgb,var(--team) 65%,#fff),var(--team) 45%,color-mix(in srgb,var(--team) 72%,#000));border-radius:12px 12px 0 0;box-shadow:inset 0 5px 0 #ffffff80}
@@ -2021,3 +2010,56 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .hand{border:3px solid #ffffff73}
 .hand.own,.hand.won{border-color:var(--gold);box-shadow:0 7px 0 #04201c}
 .cardActions button{border:3px solid #fff;box-shadow:0 6px 0 #04201c;border-radius:18px;font-family:Fred}
+
+/* Hangman: clearer turns */
+.hangWait{display:block;background:#0c1440b3;color:#dfe8ff;border-radius:30px;padding:6px 18px;font:clamp(15px,2.4vh,26px) Fred}
+.missedTray,.turnOrder{display:flex;align-items:center;justify-content:center;gap:clamp(4px,.7vw,10px);flex-wrap:wrap}
+.missedTray span,.turnOrder span{font:900 clamp(13px,1.9vh,22px) Nun,sans-serif;color:#b9c4ff;margin-right:4px}
+.missedTray b{display:grid;place-items:center;width:clamp(26px,4.2vh,48px);aspect-ratio:1;border-radius:9px;border:2px dashed #5d6fb5;font:clamp(15px,2.6vh,30px) Fred;color:#ffb7c5}
+.missedTray b.gone{border:2px solid #893857;background:#893857;animation:letterFlip .4s}
+.turnOrder b{display:flex;align-items:center;gap:8px;background:#ffffff1a;border-radius:40px;padding:4px 16px 4px 5px;font:clamp(15px,2.5vh,28px) Fred;color:#dce8ff}
+.turnOrder b.now{background:#ffcc61;color:#152452}
+.turnOrder .face{width:clamp(28px,4.4vh,50px);height:clamp(28px,4.4vh,50px);flex:none}
+.keys.az button{width:10.2%}
+.keys.az button.vowel:enabled{background:#ffe9a8;box-shadow:0 3px #cf8b33}
+.keys.waiting{opacity:.55}
+
+/* Say What You See: picture sum */
+.board:has(.pxShow),.controller .panel:has(.pxShow){background:linear-gradient(#3148b8,#1b2877);box-shadow:0 9px 0 var(--edge),inset 0 3px 0 #ffffff47}
+.pxShow{background:none}
+.pxShow>header span{-webkit-text-stroke:.14em var(--deep);paint-order:stroke fill;letter-spacing:.01em}
+.pxShow>header span svg{display:none}
+.pxHow{margin:0;text-align:center;font:900 clamp(15px,2.3vh,30px)/1.25 Nun,sans-serif;color:#dfe8ff}
+.pxSum{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.4vw,26px)}
+.pxSum figure{position:relative;flex:1 1 0;max-width:min(34vw,56vh);margin:0;animation:pxFlip .48s backwards;rotate:-2deg}
+.pxSum figure:nth-of-type(even){rotate:2deg}
+.pxSum figure>button{display:block;width:100%;background:#fff;border-radius:22px;padding:0;overflow:hidden;border:6px solid #fff;box-shadow:0 8px 0 var(--edge)}
+.pxSum img{display:block;width:100%;height:clamp(140px,min(32vh,24vw),520px);object-fit:cover}
+.pxOp{flex:none;display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:linear-gradient(#ffe27a,#f5b11a);border:4px solid #fff;box-shadow:0 5px 0 var(--edge);color:var(--deep);font:clamp(24px,3.4vw,60px)/1 Fred;font-style:normal}
+.pxShow .pxSum figcaption.take{position:absolute;inset:auto auto -12px 50%;transform:translateX(-50%);width:max-content;height:auto;background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;border-radius:14px;padding:2px 12px;font:clamp(13px,1.6vw,22px) Fred;box-shadow:0 4px 0 var(--edge)}
+.pxName{position:absolute;left:50%;top:-14px;translate:-50% 0;background:linear-gradient(#ff6b81,#d3243f);color:#fff;border:3px solid #fff;border-radius:14px;padding:2px 14px;font:clamp(15px,2vw,30px) Fred;text-transform:uppercase;box-shadow:0 4px 0 var(--edge);animation:pxFlip .4s backwards;white-space:nowrap}
+.pxAnswerRow{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.2vw,20px);flex-wrap:wrap}
+.pxLetters b{background:linear-gradient(#5d79d8,#3148b8);border:3px solid #fff;border-bottom-width:3px;border-radius:.22em;box-shadow:0 5px 0 var(--edge);color:#fff}
+.pxLetters b:not(:empty){background:linear-gradient(#fff,#ffe9a8);color:var(--deep)}
+.pxLetters b:empty:after{background:#b9c4ff}
+.pxLetters.solved b{background:linear-gradient(#ffe27a,#f5b11a);border-color:#fff;color:var(--deep)}
+.pxHint{align-self:center;display:inline-flex;align-items:center;gap:8px;background:#0c1440b3;color:#dfe8ff;border-radius:30px;padding:5px 18px;font:clamp(14px,2.1vh,26px) Fred}
+.pxHint.on{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;box-shadow:0 4px 0 var(--edge);animation:pxFlip .4s}
+.pxHint svg{width:1.1em;height:1.1em}
+.pxJudge{background:radial-gradient(ellipse at 50% 0,#6b86e6,#1b2877 78%);border:4px solid #fff;box-shadow:0 7px 0 var(--edge)}
+.pxMic .face{border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--gold),0 0 0 7px var(--deep)}
+.pxQueue{background:#0c144099;border:4px solid #fff;color:#fff;box-shadow:0 7px 0 var(--edge)}
+.pxQueue h3{color:#fff}.pxQueue h3 span{background:#ffffff26;color:#fff}
+.pxQueue th{background:#1b2877;color:#cfe0ff}.pxQueue th,.pxQueue td{color:#fff;border-bottom-color:#ffffff26}
+.pxQueue tr.on td{color:var(--deep)}
+.pxQueue .face{border-radius:50%;background:#fff}
+.pxShow button{border:3px solid #fff;box-shadow:0 5px 0 var(--edge);border-radius:16px}
+.pxShow .pxBell{border:7px solid #fff;background:radial-gradient(circle at 38% 26%,#ff8a96,#e8364a 46%,#a81c30);box-shadow:0 14px 0 #6e0f1e,0 14px 0 7px var(--edge);color:#fff;-webkit-text-stroke:.14em var(--deep);paint-order:stroke fill}
+.pxBell:before{display:none}
+.pxReceipt{background:linear-gradient(#ffe27a,#f5b11a);border:4px solid #fff;box-shadow:0 6px 0 var(--edge)}
+.pxClock{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;box-shadow:0 4px 0 var(--edge)}
+.pxClock:before{background:conic-gradient(var(--deep) var(--time),#0c144040 0)}
+.pxPhone .pxSum img{height:clamp(96px,19vh,190px)}
+.pxPhone .pxSum figure>button{border-width:4px;border-radius:14px}
+.pxPhone .pxOp{font-size:20px;border-width:3px}
+.pxPhone .pxHow{font-size:15px}

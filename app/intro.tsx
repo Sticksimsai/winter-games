@@ -13,7 +13,7 @@ const names={who:'Who’s Who',memory:'Memory Tray',rebus:'Say What You See',...
 const rules={
  who:['On your phone, choose one secret face together. Ask the other team a yes or no question aloud.','Tap to cross out faces, then pass. Guess correctly to win. A wrong final guess loses!'],
  memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type or draw. The host checks handwriting. Each object counts once.'],
- rebus:['Say the photos out loud from left to right. Join the sounds, or take the letters shown under each photo.','Buzz on your phone, then answer aloud when your name appears. A wrong guess passes to the next player.'],
+ rebus:['Say each photo out loud, left to right, then squash the words together. Some puzzles only use the marked letters.','Buzz on your phone and say the word when your name appears. A hint pops up at half time. A wrong guess passes to the next player.'],
  kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
@@ -96,7 +96,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
  const title=s.kind==='kart'?'Neon Grand Prix · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
- const [one,two]=rules[s.kind]
+ const [one,two]=s.kind==='hang'&&g.hangPlus?['Take turns choosing a letter on your phone. The first letter is free, and a hit lets you go again.','A miss adds to the hangman and passes the turn. Uncover the word before six misses.']:rules[s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
  <div className="rays" aria-hidden="true"/>
  {at?<div className={s.kind==='kart'?'launchPad prixStart':'launchPad'}>
