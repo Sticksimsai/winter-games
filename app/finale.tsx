@@ -39,24 +39,28 @@ export function Finale({ranked,host,seconds,resume,children}:{ranked:Player[],ho
  const [shown,reveal]=useState(calm?1:4)
  useEffect(()=>{
   if(calm)return
-  const timers=[3,2,1].map((n,i)=>setTimeout(()=>reveal(n),700+i*1300))
+  const timers=[3,2,1].map((n,i)=>setTimeout(()=>reveal(n),900+i*1500))
   return()=>timers.forEach(clearTimeout)
  },[])
- const top=ranked.filter(p=>rankOf(ranked,p)<=3).slice(0,6)
- const joint=ranked.length>1&&ranked[0].score===ranked[1].score
+ const spots=[1,2,3].map(rank=>({rank,people:ranked.filter(p=>p.score>0&&rankOf(ranked,p)===rank).slice(0,3)})).filter(s=>s.people.length)
+ const winners=spots[0]?.people||[]
+ const rest=ranked.filter(p=>rankOf(ranked,p)>3).slice(0,7)
  const prizes=awards(ranked)
- return <div className="finale">
-  <div className="returnBar">{host&&<button className="yellow" onClick={resume}>Back to league</button>}Returning in {seconds}s</div>
-  <Trophy size={64} fill="#ffcd33"/>
-  <h1>{shown>1?'And the winner is…':joint?'Joint winners!':'We have a winner!'}</h1>
-  <div className="podium steps">{top.map(p=>{
-   const rank=rankOf(ranked,p),on=rank>=shown
-   return <div key={p.id} className={'step place'+rank+(on?' on':'')} aria-hidden={!on}>
-    <div className="champ">{rank===1&&<span className="crown" aria-hidden="true">👑</span>}<Face n={p.face}/><h2>{p.name}</h2><strong>{p.score} pts</strong></div>
-    <div className="plinth"><b>{place(rank)}</b></div>
-   </div>})}
+ const headline=shown>1?'And the winner is…':!winners.length?'No points yet!':winners.length>1?winners.map(p=>p.name).join(' & ')+' share the title!':winners[0].name+' wins the league!'
+ return <div className="finale champs">
+  <div className="champStage">
+   <div className="returnBar">{host&&<button className="yellow" onClick={resume}>Back to league</button>}Returning in {seconds}s</div>
+   <h1 key={headline}>{headline}</h1>
+   {spots.map(({rank,people})=><div key={rank} className={'spot spot'+rank+(rank>=shown?' on':'')+(people.length>1?' shared':'')} aria-hidden={rank<shown}>
+    {rank===1&&<><i className="rays" aria-hidden="true"/><span className="crown" aria-hidden="true">👑</span></>}
+    <div className="spotFaces">{people.map(p=><div key={p.id}><b>{p.name}</b><span className="ring"><Face n={p.face}/></span></div>)}</div>
+    <strong><em>{place(rank)}</em>{people[0].score} pts</strong>
+   </div>)}
+   <div className={'afterShow'+(shown<=1?' on':'')}>
+    {!!prizes.length&&<div className="prizes">{prizes.map(([icon,title,p,detail])=><div key={title}><span className="ring"><Face n={p.face}/></span><p><b>{icon} {title}</b>{p.name} · {detail}</p></div>)}</div>}
+    {!!rest.length&&<ol className="alsoRan" start={4}>{rest.map(p=><li key={p.id}><i>{place(rankOf(ranked,p))}</i>{p.name}<b>{p.score}</b></li>)}</ol>}
+   </div>
   </div>
-  {!!prizes.length&&<div className={'honours'+(shown<=1?' on':'')}>{prizes.map(([icon,title,p,detail])=><div key={title}><span aria-hidden="true">{icon}</span><Face n={p.face}/><p><b>{title}</b>{p.name} · {detail}</p></div>)}</div>}
   {children}
  </div>
 }
