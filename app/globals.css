@@ -2395,3 +2395,50 @@ footer .flat:disabled{opacity:.55}
 .smart .smartHost button svg,.smart .smartSound svg{width:1.2em;height:1.2em}
 .smartTitle h2{font-size:2.5em}
 .smart.hand .smartTeams b{white-space:normal;font-size:.9em;line-height:1.05}
+
+/* TV full view: during a game the big screen is all game. No page furniture, no card in the middle. */
+.tv.showtime>header{position:fixed;inset:0 0 auto;z-index:30;pointer-events:none;background:none;padding:0}
+.tv.showtime>header .bar{min-height:0;padding:1.2vh 1.6vw;background:none;box-shadow:none;border:0;max-width:none}
+.tv.showtime>header .bar>*{pointer-events:auto}
+.tv.showtime>header .brand{font-size:clamp(14px,2.2vh,26px);opacity:.92}
+.tv.showtime>header .brand svg{width:1.3em;height:1.3em}
+.tv.showtime>header .row{gap:.5vw;opacity:.38;transition:opacity .2s}
+.tv.showtime>header .row:hover,.tv.showtime>header .row:focus-within{opacity:1}
+.tv.showtime>header .row button,.tv.showtime>header .row a{height:auto;min-height:0;padding:.5vh .9vw;font-size:clamp(11px,1.6vh,16px);box-shadow:none;border-width:2px}
+.tv.showtime>main{max-width:none;width:100%;padding:0;margin:0}
+.tv.showtime>main>.title{display:none}
+.tv.showtime>main .grid{display:block;margin:0}
+.tv.showtime .board,.tv.showtime .board:has(.gaming),.tv.showtime .board:has(.creative){min-height:100vh;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;display:flex;flex-direction:column}
+.tv.showtime .board>.play,.tv.showtime .board>.play.gaming,.tv.showtime .board>.play.gaming.studio{flex:1;min-height:100vh;width:100%;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:7.5vh 3vw 3vh;justify-content:center;background:linear-gradient(#0b1030c7,#0b1030ee)}
+.tv.showtime .board>.play.gaming.studio{background:linear-gradient(#0a0d2bcc,#0a0d2bf0),url(/bg-vault.jpg) center 30%/cover}
+.tv.showtime .board>.play:has(>.smart){padding:0;background:none}
+.tv.showtime .smart.stage{min-height:100vh;border:0;border-radius:0;box-shadow:none;padding:8vh 3.5vw 3vh;background:linear-gradient(#0b1030d1,#101650f0),url(/bg-stage.jpg) center/cover}
+/* Broadcast furniture: the round clock sits top right, the time bar runs along the very top edge. */
+.tv.showtime .board>.play>.track{position:fixed;inset:0 0 auto;z-index:31;width:100%;max-width:none;height:.9vh;margin:0;border-radius:0;border:0;background:#ffffff1f}
+.tv.showtime .board>.play>.track>div{border-radius:0;background:linear-gradient(90deg,#ff5a6a,var(--gold))}
+.tv.showtime .board>.play>.countdown{position:fixed;z-index:31;top:5.2vh;right:1.6vw;margin:0;padding:.3em .7em;border-radius:.35em;border:0;background:#0b1030e6;box-shadow:inset 0 -.14em 0 var(--gold);color:#fff;font:clamp(20px,3.6vh,46px) Fred;letter-spacing:.03em}
+.tv.showtime .board>.play>.countdown.urgent{background:#c5142f;box-shadow:inset 0 -.14em 0 #fff}
+.tv.showtime .board>.play>.countdown svg{width:.8em;height:.8em}
+.tv.showtime .board>.play>h2{align-self:flex-start;justify-self:start;max-width:78%;margin:0 0 1vh;padding:0 0 .18em;text-align:left;font-size:clamp(26px,4.6vh,64px);border-bottom:.12em solid var(--gold);text-shadow:0 .06em #0b1030}
+.tv.showtime .board>.play>b:first-child,.tv.showtime .board>.play>.identity+b{align-self:flex-start;padding:.2em .7em;border-radius:.3em;background:var(--gold);color:var(--deep);font-size:clamp(13px,2vh,24px)}
+.tv.showtime .kartLabel{font-size:clamp(13px,2.2vh,26px)}
+.tv.showtime .rally{min-height:100vh;border-radius:0}
+/* TV full view, part two: title pinned top left, play area centred below and scaled up for the room */
+.tv.showtime .board>.play,.tv.showtime .board>.play.gaming,.tv.showtime .board>.play.gaming.studio{justify-content:flex-start;padding-top:11vh}
+.tv.showtime .board>.play>b:first-child,.tv.showtime .board>.play>.identity+b{position:fixed;z-index:31;top:1.4vh;left:50%;translate:-50%;margin:0}
+.tv.showtime .board>.play:not(:has(.arena:not(.buzzStage),.casino,.smart))>h2+*,.tv.showtime .board>.play:not(:has(>h2)):not(:has(.arena:not(.buzzStage),.casino,.smart))>.track+*{margin-top:auto}
+.tv.showtime .board>.play:not(:has(.arena:not(.buzzStage),.casino,.smart))>:last-child{margin-bottom:auto}
+.tv.showtime .play.gaming:has(.casino),.tv.showtime .play.gaming:has(.arena){align-content:center}
+.tv.showtime .board>.pxShow.pxTV,.tv.showtime .board>.ww{min-height:100vh;width:100%;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:7vh 3vw 3vh;background:linear-gradient(#0b1030c7,#0b1030ee)}
+@media(min-height:680px){
+ .tv.showtime .board>.play:not(.liveBuzz):not(:has(.arena:not(.buzzStage),.casino,.smart))>h2~*:not(.countdown):not(.track){zoom:1.3}
+ .tv.showtime .play:has(.casino) .casino{zoom:1.15}
+}
+@media(min-height:980px){
+ .tv.showtime .board>.play:not(.liveBuzz):not(:has(.arena:not(.buzzStage),.casino,.smart))>h2~*:not(.countdown):not(.track){zoom:1.75}
+ .tv.showtime .play:has(.casino) .casino{zoom:1.5}
+}
+@media(min-height:680px){.tv.showtime .board>.play.liveBuzz>h2~*:not(.countdown):not(.track){zoom:1.22}}
+@media(min-height:980px){.tv.showtime .board>.play.liveBuzz>h2~*:not(.countdown):not(.track){zoom:1.15}}
+.tv.showtime>header .brand{white-space:nowrap}
+.roundPicker>strong{color:var(--deep);text-shadow:none}
