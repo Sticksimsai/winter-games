@@ -1,5 +1,5 @@
 import {architecture,barriers,template,faces,tyres,extra} from './miks.js'
-import {road,lap,type RaceFrame} from './kart'
+import {road,lap,pads,lineup,type RaceFrame} from './kart'
 import {garageModel,loadPaint,paintSlot} from './garage'
 
 type V=[number,number,number]
@@ -81,9 +81,26 @@ function indoor(){
  quad(edge(d,-w,.012),edge(end,-v,.012),edge(end,v,.012),edge(d,w,.012),'#484861')
  for(const side of [-1,1]){
  const a=w*side,b=v*side
- quad(edge(d,a,.022),edge(end,b,.022),edge(end,b-side*.21,.022),edge(d,a-side*.21,.022),i%8<4?cyan:'#af8eff')
+ quad(edge(d,a,.022),edge(end,b,.022),edge(end,b-side*.21,.022),edge(d,a-side*.21,.022),i%8<4?[cyan,pink,gold][Math.floor(i*3/512)]:['#af8eff',white,'#ff8a1e'][Math.floor(i*3/512)])
  }
  if(i%7===0)band(d,end,-.1,.1,.03,'#a2a0b6')
+ }
+ // Flame pads: an orange strip with yellow chevrons and a torch either side.
+ for(const p of pads){
+ const w=road(p.d).width,mid=w*p.lane/7.2,half=w*2.3/7.2
+ band(p.d-3.2,p.d+3.2,mid-half,mid+half,.034,'#ff8a1e')
+ for(const o of [-2.5,-.5,1.5])for(const side of [-1,1])
+ quad(edge(p.d+o,mid+side*half*.82,.046),edge(p.d+o+.75,mid+side*half*.82,.046),edge(p.d+o+1.95,mid,.046),edge(p.d+o+1.2,mid,.046),'#fff27a')
+ for(const side of [-1,1]){
+ const [x,,z]=edge(p.d,side*(w+2.5),0)
+ cone(x,0,z,.3,2.5,.12,'#3a2a55',6);cone(x,2.5,z,.55,1.3,0,'#ff8a1e',6);cone(x,2.7,z,.3,.9,0,'#fff27a',6)
+ }
+ }
+ // Candy-striped arches mark each quarter of the lap.
+ for(const d of [lap*.25,lap*.5,lap*.75]){
+ const w=road(d).width+2.3,a=edge(d,-w,0),b=edge(d,w,0)
+ for(const q of [a,b])for(let h=0;h<9;h++)box(q[0],.5+h,q[2],.8,1,.8,h%2?white:red)
+ for(let k=0;k<=12;k++)box(a[0]+(b[0]-a[0])*k/12,9.4,a[2]+(b[2]-a[2])*k/12,1.5,.9,1.5,k%2?white:red)
  }
  for(let row=0;row<3;row++)for(let j=-10;j<10;j++)band(row*.56,(row+1)*.56,.76*j,.76*(j+1),.045,(j+row)%2?white:dark)
  // Illuminated chevron boards on the perimeter.
@@ -210,9 +227,17 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  const here=road(k.d,k.lane),sign=reverse?-1:1
  // Use the centreline tangent, even at full steering lock on hairpins.
  const front=road(k.d+sign*4),rear=road(k.d-sign*3)
- const yaw=Math.atan2(front.z-rear.z,front.x-rear.x),c=Math.cos(yaw),s=Math.sin(yaw)
- const x=here.x-7.5*c,z=here.z-7.5*s,y=6.3
- const pitch=Math.atan2(-6,15),u=Math.sin(pitch),v=Math.cos(pitch)
+ let yaw=Math.atan2(front.z-rear.z,front.x-rear.x),pitch=Math.atan2(-6,15)
+ let x=here.x-7.5*Math.cos(yaw),z=here.z-7.5*Math.sin(yaw),y=6.3
+ // Before the lights: a low pass across the front row, then a crane shot from behind the grid.
+ const cine=!f.done&&f.t<lineup
+ if(cine){
+ const rows=Math.ceil(skins.length/3),t=f.t,low=t<2.6
+ const from=low?road(15-2.4*t,-5+3.6*t):road(-4*rows-13+3*(t-2.6),6.5-2*(t-2.6)),look=low?road(-2*rows,0):road(5,0)
+ x=from.x;z=from.z;y=low?1.9+.3*t:7.5-.5*(t-2.6)
+ yaw=Math.atan2(look.z-z,look.x-x);pitch=Math.atan2(1.1-y,Math.hypot(look.x-x,look.z-z))
+ }
+ const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.sin(pitch),v=Math.cos(pitch)
  gl!.uniform3f(eye,x,y,z);gl!.uniform3f(forward,c*v,u,s*v);gl!.uniform3f(right,-s,0,c);gl!.uniform3f(up,-u*c,v,-u*s)
  const zoom=(boosted?1.38:1.58)*Math.min(1,Math.pow(w/h,.56))
  gl!.uniform2f(lens,zoom*h/w,zoom)
@@ -228,10 +253,10 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  if(!nearby(d))return
  const q=road(d,lane),r=f.players[i],angle=q.yaw+r.slide*.021
  const tilt=Math.atan((road(d+1).y-road(d-1).y)*.5)
- if(i!==index&&((q.x-x)*c+(q.z-z)*s<6||Math.hypot(here.x-q.x,here.z-q.z)<1.8))return
- if(tag&&i!==index){
+ if(cine?(q.x-x)*c+(q.z-z)*s<1:i!==index&&((q.x-x)*c+(q.z-z)*s<6||Math.hypot(here.x-q.x,here.z-q.z)<1.8))return
+ if(tag){
  const dx=q.x-x,dz=q.z-z,dy=q.y+3.6-y,along=dx*c+dz*s,depth=along*v+dy*u
- if(depth>9&&depth<42){
+ if(depth>(cine?2:i===index?4:9)&&depth<(cine?70:42)){
  const left=width/2+height/2*zoom*(dz*c-dx*s)/depth
  const top=height/2-height/2*zoom*(dy*v-along*u)/depth
  if(left>labelWidth/2&&left<width-labelWidth/2&&top>height*.17&&

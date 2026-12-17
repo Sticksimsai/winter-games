@@ -2,7 +2,8 @@ import {PlayerButton} from './player-menu'
 import {useEffect,useRef,useState} from 'react'
 import {Camera,Flag,Volume2,VolumeX} from 'lucide-react'
 import {createTrack} from './island'
-import {kartStart,lap,road,finishLine,laps,type RaceFrame} from './kart'
+import {kartStart,lap,road,finishLine,laps,lineup,grid,pads,type RaceFrame} from './kart'
+import {partyNames} from './game'
 import {kartColors as paints,paintSlot} from './garage'
 import {Remote,CourseGuide} from './circuit-ui'
 import {Confetti} from './festive'
@@ -27,7 +28,9 @@ export function Rally(props:Props){
  const j=target.current,a=f.current.players[j],b=next.players[j]
  if(Math.floor(b.d/lap)>Math.floor(a.d/lap)&&b.d>=lap)sound.current?.(1200)
  if(b.boost>a.boost)sound.current?.(800)
- if(b.fuel&&!a.fuel)sound.current?.(670)
+ // Three beeps for the lights, one long note for lights out.
+ const tick=Math.floor(next.t)
+ if(tick>Math.floor(f.current.t)&&tick>=lineup&&tick<=grid)sound.current?.(tick===grid?990:495)
  if(next.winner>=0&&!f.current.done)sound.current?.(1000)
  f.current=next
  if(next.done||performance.now()-last>68){paint(next);last=performance.now();link(true)}
@@ -62,7 +65,7 @@ export function Rally(props:Props){
  {!map&&people.map((who,j)=><span className="kartLabel" key={who.id} hidden style={{borderColor:paints[skins[j]]}}>{who.name}</span>)}
  {!map&&boosted&&<div className="slipstream"/>}
  <div className="raceBar"><PlayerButton compact/>
- <strong><Flag size={20} fill="#ffdf39"/>{self?self.name:'Neon Grand Prix'}</strong>
+ <strong><Flag size={20} fill="#ffdf39"/>{self?self.name:partyNames.kart}</strong>
  <CourseGuide kart racing/>
  <span>{ready?done?'Finish':seconds+'s':'Connecting…'}</span>
  {!self&&<><button aria-pressed={camera===-1} onClick={()=>change(-1)}>Auto</button>
@@ -76,6 +79,7 @@ export function Rally(props:Props){
  <polygon points={outline} fill="none" stroke="#6cdafa" strokeLinejoin="round" strokeWidth="7"/>
  <polygon points={outline} fill="none" stroke="#2d285d" strokeLinejoin="round" strokeWidth="4"/>
  <path d="M-38 54v13" stroke="white" strokeWidth="3"/>
+ {pads.map((p,j)=>{const q=road(p.d,p.lane);return <circle key={j} cx={q.x} cy={q.z} r="2.6" fill="#ffb21c" stroke="#fff3a6" strokeWidth="1"/>})}
  {order.slice().reverse().map(({j,d})=>{
  const p=road(d,frame.players[j].lane)
  const labelY=p.z+(j%2?15:-9),width=people[j].name.length*6+6
@@ -91,8 +95,11 @@ export function Rally(props:Props){
  <b>#{order.findIndex(r=>r.j===i)+1}</b>
  {!self&&<strong>{people[i].name}</strong>}
  <span>Lap {Math.max(1,Math.min(laps,1+Math.floor(k.d/lap)))}/{laps}</span><span>{Math.round(k.v*3.6)} km/h</span></div>}
- {!done&&ready&&<div className="raceNotice" key={Math.floor(k.d/lap)+'-'+k.boost}>{frame.t<1?'GO!':boosted?'BOOST!':k.d>=lap&&k.d%lap<35?k.d>=lap*2?'FINAL LAP':'LAP 2':k.draft?'SLIPSTREAM':''}</div>}
- {self&&!done&&<Remote {...props} self={self} fuel={ready?k.fuel:0} charge={Math.max(0,k.charged-frame.t)}/>}
+ {!done&&ready&&<div className="raceNotice" key={Math.floor(k.d/lap)+'-'+k.boost}>{frame.t<grid?'':frame.t<grid+1.3?'LIGHTS OUT!':boosted?'BOOST!':k.d>=lap&&k.d%lap<35?k.d>=lap*2?'FINAL LAP':'LAP 2':k.draft?'SLIPSTREAM':''}</div>}
+ {!done&&ready&&frame.t<lineup&&<div className="gridCard"><strong>Starting grid</strong><ol>{people.map((who,j)=><li key={who.id} style={{animationDelay:Math.min(j*110,1400)+'ms'}}><b style={{background:paints[skins[j]]}}>{j+1}</b>{who.name}</li>)}</ol></div>}
+ {!done&&ready&&frame.t>=lineup&&frame.t<grid+1.3&&<div className={'startLights n'+Math.min(3,Math.floor(frame.t-lineup))} role="status" aria-label={frame.t<grid?'Starting in '+Math.ceil(grid-frame.t):'Go'}>
+ <div>{[0,1,2,3,4].map(n=><i key={n}/>)}</div><b key={Math.floor(frame.t)}>{frame.t<grid?Math.ceil(grid-frame.t):'GO!'}</b></div>}
+ {self&&!done&&<Remote {...props} self={self} kart armed={ready&&frame.t>=grid}/>}
  {failed&&<div className="kartWarning">3D unavailable · Enable WebGL for the chase camera</div>}
  {done&&<div className="dashResult">
  {frame.winner>=0&&<Confetti/>}

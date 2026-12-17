@@ -584,7 +584,7 @@ const kart:Scene[]=[false,true].map(power=>u=><>
  {[-1,1].map(j=><g key={j}><rect x={j*24-6} y={3} width="12" height="16" rx="4" fill={ink}/>
  {power&&u>.36&&<path d={'M'+j*14+' 14l5 0 -2 22 -7 -22'} fill={gold}/>}</g>)}
  </g>
- <Btn x={58} y={20} w={204} h={24} label={power?'Tap boost · 7s recharge':'Steer left & right · 3 laps'}/>
+ <Btn x={58} y={20} w={204} h={24} label={power?'Hold Gas · hit the flames':'Steer left & right · 3 laps'}/>
  {power&&<Burst x={160} y={100} p={r(u,.33,.8)}/>}
 </>)
 

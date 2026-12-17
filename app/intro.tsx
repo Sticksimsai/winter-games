@@ -14,7 +14,7 @@ const rules={
  who:['On your phone, choose one secret face together. Ask the other team a yes or no question aloud.','Tap to cross out faces, then pass. Guess correctly to win. A wrong final guess loses!'],
  memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type or draw. The host checks handwriting. Each object counts once.'],
  rebus:['Two or three photos make one word. Say each photo out loud, left to right, then squash the sounds together. No letters to work out.','Buzz on your phone and say the word when your name appears. The picture names pop up at half time. A wrong guess passes to the next player.'],
- kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
+ kart:['Race three laps indoors. Hold Gas to drive and let go to slow down. Steer left or right and pull back to brake.','Drive over the flame pads for a boost. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
  snap:['Take turns flipping two cards on your phone. Look for matching sea friends.','Keep every pair and go again. A miss passes the turn. Most pairs wins!'],
@@ -94,13 +94,13 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  return()=>clearInterval(id)
  },[at])
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
- const title=s.kind==='kart'?'Neon Grand Prix · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
+ const title=s.kind==='kart'?names.kart+' · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
  const [one,two]=s.kind==='hang'&&g.hangPlus?['Take turns choosing a letter on your phone. The first letter is free, and a hit lets you go again.','A miss adds to the hangman and passes the turn. Uncover the word before six misses.']:rules[s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
  <div className="rays" aria-hidden="true"/>
  {at?<div className={s.kind==='kart'?'launchPad prixStart':'launchPad'}>
- {s.kind==='kart'&&<div className="gridLights" aria-hidden="true">{[3,2,1].map(n=><i key={n} className={!count?'green':count<=n?'lit':''}/>)}</div>}
+ 
  <b>{title} · Round {s.leg}</b>
  <strong key={count} role="status">{count||'GO!'}</strong>
  <span>{online?'Get ready!':'Reconnecting…'}</span>

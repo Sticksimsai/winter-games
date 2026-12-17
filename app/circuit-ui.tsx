@@ -74,8 +74,8 @@ function RaceHelp({close,ready=false,kart=false}:{close:()=>void,ready?:boolean,
  <h2>How to play</h2>
  {kart?<><p>Neon Grand Prix · 3 laps at MIKS Indoor</p>
  <div><Move/><b>Steer</b>Drag the left stick sideways. The kart accelerates and follows the bends automatically.</div>
- <div><ChevronsUp/><b>Brake</b>Pull down to slow. Release to accelerate again.</div>
- <div><Flame/><b>Boost</b>Tap with your other thumb on a straight. Boost recharges every 7 seconds.</div>
+ <div><ChevronsUp/><b>Brake</b>Pull down to brake hard.</div>
+ <div><Flame/><b>Gas and flames</b>Hold Gas with your other thumb to drive. Let go to slow down. Drive over a flame pad for a boost.</div>
  <div><Flag/><b>Win</b>Take the inside line and follow close behind a rival for a tow. Finish three laps first or lead when time runs out.</div>
  <small>Adapted models · <a href="https://sketchfab.com/3d-models/security-breach-gokarts-408e61b274b54fa1826f660d8996bbe1" target="_blank" rel="noreferrer">GoKarts</a> by spikye09 · <a href="https://sketchfab.com/3d-models/racer-df57ef51606047e5aa8cbf39be7dd6ca" target="_blank" rel="noreferrer">Racer</a> by Burhan · <a href="https://sketchfab.com/3d-models/miks-karting-2022-indoor-karting-race-track-f06cbb40be674b26962c4c08b395d5af" target="_blank" rel="noreferrer">MIKS Karting 2022</a> by Nikita Teploukhov · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
  </>:<><p>Find your name. Follow the arrows from bottom left to the flag at the top left.</p>
@@ -86,11 +86,10 @@ function RaceHelp({close,ready=false,kart=false}:{close:()=>void,ready?:boolean,
  {!ready&&<small>The race keeps running while this guide is open.</small>}
  </dialog>
 }
-export function Remote({g,self,ended,seconds,tone,fuel,charge=0}:Props&{self:Player,fuel?:number,charge?:number}){
- const kart=fuel!==undefined
+export function Remote({g,self,ended,seconds,tone,kart=false,armed=true}:Props&{self:Player,kart?:boolean,armed?:boolean}){
  const s=g.session!,i=s.ids.indexOf(self.id),skin=s.skins?.[self.id]??i%8
  const [help,guide]=useState(false),[cool,wait]=useState(0)
- const dashId=useRef(0),lastDash=useRef(-5000)
+ const dashId=useRef(0),lastDash=useRef(-5000),gas=useRef(false),[down,hold]=useState(false)
  const stick=useRef({x:0,y:0}),pad=useRef<HTMLDivElement>(null),seq=useRef(0),lastJump=useRef(-1000),jumpId=useRef(0)
  const lastSent=useRef(-100),dirty=useRef(false),pending=useRef(0)
  const [link,status]=useState('Connecting…')
@@ -104,7 +103,7 @@ export function Remote({g,self,ended,seconds,tone,fuel,charge=0}:Props&{self:Pla
  const at=seq.current=Math.max(Date.now(),seq.current+1)
  if(jump)jumpId.current=at
  const {x,y}=stick.current
- const body=JSON.stringify({key:playerKey(),epoch:g.epoch,x,y,seq:at,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0})
+ const body=JSON.stringify({key:playerKey(),epoch:g.epoch,x,y,seq:at,gas:kart&&gas.current,dash:performance.now()-lastDash.current<350?dashId.current:0,jump:performance.now()-lastJump.current<350?jumpId.current:0})
  if(live&&ws.bufferedAmount<1024){
  ws.send(body);return
  }
@@ -156,10 +155,16 @@ export function Remote({g,self,ended,seconds,tone,fuel,charge=0}:Props&{self:Pla
  return()=>{disposed=true;clearTimeout(retry);socket.current?.close();clearInterval(timer)}
  },[ended,g.epoch])
  function burst(){
- if(ended||kart&&(!fuel||stick.current.y>.55)||performance.now()-lastDash.current<(kart?500:4000))return
+ if(ended||kart||performance.now()-lastDash.current<4000)return
  lastDash.current=performance.now();dashId.current=Date.now();wait(4);send();tone?.(930)
  try{navigator.vibrate?.([20,25,20])}catch{}
  }
+ function throttle(on:boolean){
+ if(gas.current===on)return
+ gas.current=on&&!ended;hold(gas.current);send()
+ if(on){tone?.(520);try{navigator.vibrate?.(14)}catch{}}
+ }
+ useEffect(()=>{if(ended)throttle(false)},[ended])
  function leap(){
  if(ended||performance.now()-lastJump.current<520)return
  lastJump.current=performance.now();send(true);tone?.(742)
@@ -170,7 +175,7 @@ export function Remote({g,self,ended,seconds,tone,fuel,charge=0}:Props&{self:Pla
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
  <div className="dashStick" ref={pad} aria-label={kart?'Drag sideways to steer, down to brake':'Move in any direction'} onContextMenu={e=>e.preventDefault()}>{kart&&<b>BRAKE</b>}<i/></div>
- {kart?<button type="button" className="turbo" aria-label="Boost" style={{'--charge':(1-charge/7)*360+'deg'} as React.CSSProperties} disabled={ended||!fuel} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{fuel?'BOOST':charge>0?Math.ceil(charge)+'s':'Sync…'}</button>:<div className="skyButtons">
+ {kart?<button type="button" className={'turbo gas'+(down?' held':'')} aria-label="Gas. Hold to drive" aria-pressed={down} disabled={ended} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};throttle(true)}} onPointerUp={()=>throttle(false)} onPointerCancel={()=>throttle(false)} onLostPointerCapture={()=>throttle(false)} onKeyDown={e=>{if(e.key===' '||e.key==='Enter')throttle(true)}} onKeyUp={()=>throttle(false)} onBlur={()=>throttle(false)}><ChevronsUp strokeWidth={4}/>{armed?'GAS':'WAIT'}</button>:<div className="skyButtons">
  <button className={cool===4?'skyDash ignited':'skyDash'} disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
  <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>}
  </div>

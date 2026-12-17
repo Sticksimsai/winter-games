@@ -1,4 +1,4 @@
-import {kartStart,drive,slipstream} from './app/kart.ts'
+import {kartStart,drive,slipstream,grid} from './app/kart.ts'
 import {spawn,step,tracks} from './app/course.ts'
 
 // The single Render process owns the race. Only the league backend awards points.
@@ -28,8 +28,8 @@ export function relay(){
  r.t+=dt
  if(r.kart)slipstream(r.players)
  r.players.forEach((b,i)=>{
- const c=r.controls[i],active=now-c.at<420
- if((r.kart?drive(b,active?c.x:0,active?c.y:0,active&&c.dash,r.t,dt,active):step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash,r.track))&&!r.done){
+ const c=r.controls[i],active=now-c.at<420&&(!r.kart||r.t>=grid)
+ if((r.kart?drive(b,active?c.x:0,active?c.y:0,active&&!!c.gas,r.t,dt,active):step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash,r.track))&&!r.done){
  r.winner=i;r.done=true
  }
  c.jump=false;c.dash=false
@@ -67,7 +67,7 @@ export function relay(){
  res.write('retry: 800\n\n')
  viewers.add(res);res.on('close',()=>viewers.delete(res));send(res)
  }
- function input({key,epoch,x,y,jump,dash,seq}){
+ function input({key,epoch,x,y,jump,dash,gas,seq}){
  if(!race||race.done||race.epoch!==epoch||!key||Date.now()<race.start)return false
  const c=race.controls.find(v=>v.key===key)
  if(!c||![x,y,seq].every(Number.isFinite)||Math.abs(x)>1||Math.abs(y)>1||seq<=c.seq||seq>Date.now()+86400000)return false
@@ -76,7 +76,7 @@ export function relay(){
  c.lastJump=jump;c.jump=true
  }
  if(Number.isFinite(dash)&&dash>(c.lastDash||0)&&dash<=seq){c.lastDash=dash;c.dash=true}
- Object.assign(c,{x,y,at:Date.now(),seq})
+ Object.assign(c,{x,y,gas:gas===true,at:Date.now(),seq})
  return true
  }
  return {observe,input,stream,stop}
