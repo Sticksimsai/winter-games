@@ -1968,3 +1968,56 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .controller .roundline{color:#fff;text-shadow:0 2px 0 var(--deep)}
 .reply input{border:4px solid var(--deep);border-radius:18px;font-size:20px}
 .controller .play .options{grid-template-columns:1fr}
+/* Party theme: game boards */
+.board:has(>.play:not(.gaming,.lobby)),.controller .panel:has(>.play:not(.gaming,.lobby)){background:linear-gradient(#3148b8,#1b2877);box-shadow:0 9px 0 var(--edge),inset 0 3px 0 #ffffff47}
+.play:not(.gaming,.lobby){color:#fff}
+.play:not(.gaming,.lobby)>h2{color:#fff;-webkit-text-stroke:.14em var(--deep);paint-order:stroke fill}
+.play:not(.gaming,.lobby)>p,.play:not(.gaming,.lobby)>b{color:#dfe8ff}
+.play:not(.gaming,.lobby) .identity{color:#fff}
+.play:not(.gaming,.lobby) .roster{border-top-color:#ffffff40}.play:not(.gaming,.lobby) .roster>b{color:#fff}
+.play:not(.gaming,.lobby) .track{background:#0c144080;border-color:#ffffff59;box-shadow:none}
+.spotlight{border:4px solid #fff;background:radial-gradient(ellipse at 50% 0,#6b86e6,#1b2877 78%);box-shadow:0 9px 0 var(--edge);position:relative;overflow:hidden;isolation:isolate}
+.spotlight:before{content:"";position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;z-index:-1;background:repeating-conic-gradient(#ffffff14 0 10deg,#ffffff00 10deg 20deg);animation:raySpin 30s linear infinite}
+.onMic .face{border-radius:50%;background:#fff;filter:none;box-shadow:0 0 0 6px var(--gold),0 0 0 10px var(--deep),0 12px 0 8px var(--edge)}
+.onMic b{display:inline-block;background:linear-gradient(#ff6b81,#d3243f);color:#fff;border:3px solid #fff;border-radius:14px;padding:2px 14px;letter-spacing:0;font-family:Fred;transform:rotate(-2deg);box-shadow:0 4px 0 var(--edge)}
+.onMic strong{-webkit-text-stroke:.12em var(--deep);paint-order:stroke fill}
+.order{background:#0c144099;border:4px solid #fff;color:#fff;box-shadow:0 9px 0 var(--edge)}
+.order h3{color:#fff}
+.order li{background:#ffffff21;color:#fff}.order li .face{border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--gold)}
+.order li.now{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;box-shadow:0 5px 0 var(--edge)}
+.order li.missed{background:#ffffff12;color:#ffb7c5;text-decoration:line-through}
+.order p{color:#dfe8ff}
+.judges button{border:3px solid #fff;box-shadow:0 6px 0 var(--edge);border-radius:18px}
+.judges .miss{background:linear-gradient(#ff6b81,#d3243f);color:#fff}.judges .hit{background:linear-gradient(#5ff0c0,#1fb37d)}
+.roundPicker button{border:3px solid #fff;box-shadow:0 5px 0 var(--edge)}
+/* hangman */
+.hangHero>svg.snowman{width:min(27vw,25vh)}
+.mask b{background:linear-gradient(#fff,#ffe9a8);border:3px solid #fff;box-shadow:0 6px 0 #c98a1e,0 6px 0 3px var(--edge);border-radius:18%;color:var(--deep)}
+.mask .blankLetter{background:linear-gradient(#5d79d8,#3148b8);box-shadow:0 6px 0 #1b2877,0 6px 0 3px var(--edge)}
+.mask .blankLetter:after{border-color:#b9c4ff}
+.keys button{background:linear-gradient(#fff,#dfe7ff);border:2px solid #fff;box-shadow:0 5px 0 #6f82c9;border-radius:12px}
+.keys button:disabled:not(.person){background:#34437e;color:#aab6e6;box-shadow:0 3px 0 #1b2452;border-color:#4a5a9c}
+.keys button.yes:disabled{background:linear-gradient(#5ff0c0,#1fb37d);color:#06281b;box-shadow:0 5px 0 #0f7a52;border-color:#fff}
+.keys button.no:disabled{background:linear-gradient(#ff8a9b,#c9304a);color:#fff;box-shadow:0 5px 0 #7d1a2c;border-color:#fff;text-decoration:none}
+.chances i{width:clamp(18px,3.2vh,38px);height:auto;aspect-ratio:1;border-radius:50%;background:#1b2452;border:3px solid #4a5a9c}
+.chances i.safe{background:radial-gradient(circle at 35% 30%,#fff,#bfe6ff);border-color:#fff;box-shadow:0 3px 0 var(--edge)}
+/* tap race */
+.tower{border:3px solid #fff;border-radius:18px;background:#0c1440;overflow:hidden}
+.columnFill{background:linear-gradient(90deg,color-mix(in srgb,var(--team) 65%,#fff),var(--team) 45%,color-mix(in srgb,var(--team) 72%,#000));border-radius:12px 12px 0 0;box-shadow:inset 0 5px 0 #ffffff80}
+.laneWho .face{border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--team),0 0 0 6px var(--deep)}
+.laneTop b{-webkit-text-stroke:.16em var(--deep);paint-order:stroke fill}
+.raceStrip{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;border-radius:18px;box-shadow:0 5px 0 var(--edge);padding:4px 18px}
+.raceStrip svg{stroke:var(--deep)}
+/* boards */
+.gameSurface{border:5px solid #fff;box-shadow:0 10px 0 var(--edge)}
+.matchGrid button{background:linear-gradient(#4a68c8,#2b3f96);box-shadow:inset 0 3px #8fa6ff,0 5px 0 #162056}
+.dotPaper i{background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b11a);border:3px solid #fff;box-shadow:0 4px 0 #8a5a00}
+.sideCard{border:4px solid #fff;box-shadow:0 8px 0 var(--edge)}
+.sideCard.activeSide{outline:5px solid var(--gold);outline-offset:3px}
+.badgePortrait .face{border-radius:50%;background:#fff}
+.turnFlag{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;border-radius:18px;box-shadow:0 5px 0 var(--edge);padding:4px 18px}
+/* cards */
+.playingCard{border:2px solid #fff;box-shadow:0 5px 0 #062a25,0 9px 14px #00000066}
+.hand{border:3px solid #ffffff73}
+.hand.own,.hand.won{border-color:var(--gold);box-shadow:0 7px 0 #04201c}
+.cardActions button{border:3px solid #fff;box-shadow:0 6px 0 #04201c;border-radius:18px;font-family:Fred}
