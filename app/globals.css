@@ -2214,3 +2214,15 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .vault.vHand .vShow.reveal .vFilm strong{font-size:1.7em}
 .vault.vHand .vShow.reveal .vFilm span{font-size:1.5em}
 .vault.vHand .vShow.reveal small{margin-top:-2.2em}
+
+/* Public waiting room on a laptop: wider leaderboard, rows that fit */
+.liveTally li strong{overflow-wrap:break-word;flex:1 1 0}
+.liveTally li strong small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.liveTally li span{flex:none}
+@media(min-width:1180px){
+ div:not(.tv)>main .grid.lobbyGrid{grid-template-columns:minmax(0,1fr) minmax(330px,28%) minmax(252px,22%)}
+ div:not(.tv)>main .lobbyGrid .board{justify-content:flex-start;min-height:0}
+ div:not(.tv)>main .lobbyGrid .board>.play.lobby{margin-top:0;margin-bottom:auto}
+ div:not(.tv)>main .lobbyGrid .liveTally ol{max-height:max(250px,calc(100vh - 365px));overflow-y:auto;padding:4px 6px 8px;margin:0 -6px;scrollbar-width:thin}
+}
+.tv .liveTally li strong small{white-space:normal}
