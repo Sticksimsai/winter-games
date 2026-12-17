@@ -175,10 +175,11 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  const q={kind:'rebus'}
  pic.dealPictures(q,history,leg)
  const result=pic.pictureView(q,time,true)
- assert.equal(result.level,leg)
+ assert.equal(result.level,1)
+ assert(!result.takes)
  assert(!seen.has(result.solution))
  seen.add(result.solution)
- if(leg>1)assert.equal(result.options.length,3)
+ assert(result.options.length===2||result.options.length===3)
  }
  }
  const deck=pic.pictureView({kind:'memory',pictureIds:Array.from({length:61},(_,i)=>i),stopped:true,ids:[]},time).report.labels
@@ -227,11 +228,13 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  assert(q.photos.every(url=>url.includes('960px-')||url.endsWith('/1.webp')))
  }
  const admin=await call('read',host,{adminView:true})
- assert.equal(admin.g.session.solution.length,puzzle.letters)
+ assert.equal(puzzle.letters,undefined)
+ assert(admin.g.session.solution.length>2)
  assert(!(await call('read',a,{adminView:true})).g.session.solution)
  assert((await call('letterHint',a,{epoch:rebus.epoch})).error)
  const hint=await call('letterHint',host,{epoch:rebus.epoch})
- assert.equal(hint.g.session.initial,admin.g.session.solution[0])
+ assert.equal(hint.g.session.initial,undefined)
+ assert.equal(hint.g.session.labels.length,hint.g.session.options.length)
  assert.ok(puzzle.options.every(url=>url.startsWith('https://')))
  assert(!puzzle.solution)
  const payload={epoch:rebus.epoch,round:rebus.round}

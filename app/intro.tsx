@@ -13,7 +13,7 @@ const names={who:'Who’s Who',memory:'Memory Tray',rebus:'Say What You See',...
 const rules={
  who:['On your phone, choose one secret face together. Ask the other team a yes or no question aloud.','Tap to cross out faces, then pass. Guess correctly to win. A wrong final guess loses!'],
  memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type or draw. The host checks handwriting. Each object counts once.'],
- rebus:['Say each photo out loud, left to right, then squash the words together. Some puzzles only use the marked letters.','Buzz on your phone and say the word when your name appears. A hint pops up at half time. A wrong guess passes to the next player.'],
+ rebus:['Two or three photos make one word. Say each photo out loud, left to right, then squash the sounds together. No letters to work out.','Buzz on your phone and say the word when your name appears. The picture names pop up at half time. A wrong guess passes to the next player.'],
  kart:['Race three laps indoors. Auto-drive follows the bends. Steer left or right and pull back to brake.','Tap Boost on straights. It recharges every 7 seconds. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 

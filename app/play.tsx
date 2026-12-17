@@ -38,7 +38,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:kind==='memory'?90:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),rounds:kind==='rebus'&&!g.soundOnly?1:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:kind==='memory'?90:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
  <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
@@ -50,7 +50,7 @@ function Setup({g,go,online}:Props){
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
- <div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue={kind==="rebus"?5:1}/></label>
+ <div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max={kind==="rebus"&&!g.soundOnly?1:10} required defaultValue={kind==="rebus"&&g.soundOnly?5:1}/></label>
  {kind==='memory'?<strong>30s study + 60s recall</strong>:<label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?100:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label>}</div>
  {g.bonusReady&&<label className="bonusToggle"><input type="checkbox" name="double"/> ⚡ Double points round<small>Wins are worth 6 and draws 2</small></label>}
  <div className="actions"><b>Players · {ids.length} selected</b><PlayerButton/></div>

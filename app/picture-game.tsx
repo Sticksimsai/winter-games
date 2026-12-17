@@ -56,17 +56,15 @@ function PhotoBuzz(props:Props){
  },[host,ended,s.hint,online,seconds<=half])
 
  const state=place<0?ended?'Closed':'Ready':place<at?'Passed':place===at?'Your turn':place===at+1?'Up next':'Waiting'
- return <Shell game={props} phase={'Level '+(s.level||1)} clock={<Clock n={seconds} total={s.duration}/>}>
+ return <Shell game={props} phase="Sound it out" clock={<Clock n={seconds} total={s.duration}/>}>
  <div className="pxStage"><div className="pxPuzzle">
- <p className="pxHow">{s.takes?'Take the marked letters from each picture’s name, then join them up.':'Say each picture out loud, left to right, then squash the words together.'}</p>
+ <p className="pxHow">Say each picture out loud, left to right. Squash the sounds together to make one word.</p>
  <div className="pxSum">{s.options.map((src,i)=><Fragment key={src+i}>{i>0&&<i className="pxOp" aria-hidden="true">+</i>}<figure style={delay(i)}>
  <button aria-label={'Enlarge clue '+(i+1)} onClick={()=>enlarge(i)}><img src={photoURL(src)} onError={e=>retryPhoto(e.currentTarget,src)} alt={'Photo '+(i+1)}/></button>
- {s.labels?.[i]&&<b className="pxName">{s.labels[i]}</b>}
- {s.takes&&<figcaption className="take">{(s.takes[i]>0?'first ':'last ')+Math.abs(s.takes[i])+(Math.abs(s.takes[i])===1?' letter':' letters')}</figcaption>}</figure></Fragment>)}</div>
+ {s.labels?.[i]&&<b className="pxName">{s.labels[i]}</b>}</figure></Fragment>)}</div>
  {zoom>=0&&<button className="pxZoom" aria-label="Close enlarged photo" onClick={()=>enlarge(-1)}><img alt="Enlarged clue" src={photoURL(s.options[zoom])}/><X/></button>}
- <div className="pxAnswerRow"><i className="pxOp" aria-hidden="true">=</i><div className={'pxLetters'+(reveal?' solved':'')} aria-label={reveal?word:(s.letters||0)+' letters'} aria-live="polite">
- {Array.from({length:s.letters||0},(_,i)=><b style={delay(i)} key={i+':'+reveal}>{reveal?word[i]:i===0&&s.initial||''}</b>)}</div></div>
- {!ended&&!reveal&&(s.hint?<b className="pxHint on"><Lightbulb/>Hint: {s.initial?'it starts with '+s.initial:'check the picture names'}</b>:<b className="pxHint"><Lightbulb/>{hintIn?'Hint in '+hintIn+'s':'Hint coming…'}</b>)}
+ <div className="pxAnswerRow"><i className="pxOp" aria-hidden="true">=</i><div className={'pxWord'+(reveal?' solved':'')} aria-live="polite" key={String(reveal)}>{reveal?word:'?'}</div></div>
+ {!ended&&!reveal&&(s.hint?s.labels&&<b className="pxHint on"><Lightbulb/>Hint: read the names on the pictures</b>:<b className="pxHint"><Lightbulb/>{hintIn?'Picture names in '+hintIn+'s':'Picture names coming…'}</b>)}
  {self?<><div className="pxIdentity"><Face n={self.face}/>{self.name}<b>{state}</b></div>
  {place<0&&!ended?<button className="pxBell" disabled={busy||!online} onClick={()=>act('buzz')}><Zap fill="currentColor"/>{busy?'Sending…':online?'BUZZ!':'Offline'}</button>:
  <div className="pxReceipt" key={state} role="status">{place>=0&&<b>#{place+1}</b>}{place<0?'Buzzers closed':place<at?'Good try!':place===at?'Say your word aloud!':place===at+1?'You’re next!':(place-at)+' ahead of you'}</div>}</>:
@@ -86,7 +84,7 @@ function PhotoBuzz(props:Props){
  })}</tbody></table></div></div>}
  </div>
  {host&&<footer className="pxActions">
- {!ended&&<button onClick={()=>act('letterHint')} disabled={busy||!!s.hint}><Lightbulb/>{s.hint?'Hint shown':'First letter'}</button>}
+ {!ended&&<button onClick={()=>act('letterHint')} disabled={busy||!!s.hint}><Lightbulb/>{s.hint?'Names shown':'Show picture names'}</button>}
  {s.solution&&(!ended||current)&&<button className="pxGold" aria-pressed={peek} onClick={()=>{show(!peek);tone?.(660)}}>{peek?<EyeOff/>:<Eye/>}{peek?'Hide answer':'Show answer here'}</button>}
  {!ended?<button onClick={()=>act('stop')}>Close buzzers</button>:<><button onClick={()=>act('skip')}>No points</button><button onClick={()=>act('replay')}><RefreshCw/>New puzzle</button></>}
  <button onClick={()=>act('close')}>Game menu</button>
