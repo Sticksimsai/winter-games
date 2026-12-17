@@ -2063,3 +2063,35 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .pxPhone .pxSum figure>button{border-width:4px;border-radius:14px}
 .pxPhone .pxOp{font-size:20px;border-width:3px}
 .pxPhone .pxHow{font-size:15px}
+/* Party theme: remaining games */
+.showtime .board:has(.gaming),.controller .panel:has(.gaming),.showtime .board:has(.creative){border:4px solid #fff;box-shadow:0 9px 0 var(--edge)}
+.gameFlash{background:linear-gradient(#ffe27a,#f5b11a);border:4px solid #fff;box-shadow:0 7px 0 var(--edge);color:var(--deep)}
+.performer .face,.suspects .face,.fishPoints .face,.handOwner .face,.pxIdentity .face{border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--gold)}
+.performer strong{-webkit-text-stroke:.12em var(--deep);paint-order:stroke fill}
+/* charades and drawing */
+.mime{position:relative;overflow:hidden;isolation:isolate;border:4px solid #fff;background:radial-gradient(ellipse at 50% 0,#6b86e6,#1b2877 78%);box-shadow:0 8px 0 var(--edge)}
+.mime:before{content:"";position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;translate:-50% -50%;z-index:-1;background:repeating-conic-gradient(#ffffff14 0 10deg,#ffffff00 10deg 20deg);animation:raySpin 30s linear infinite}
+.mime svg{width:clamp(70px,14vh,190px);height:auto;color:var(--gold);filter:drop-shadow(0 6px 0 var(--edge))}
+.mime b{-webkit-text-stroke:.12em var(--deep);paint-order:stroke fill}
+.privateClue{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:4px solid #fff;box-shadow:0 8px 0 var(--edge)}
+.privateClue strong{font:clamp(28px,8vw,54px) Fred}
+.privateClue small{color:#4a3a05}
+.revealWord{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:4px solid #fff;box-shadow:0 8px 0 var(--edge)}
+.revealBtn{border:3px solid #fff;box-shadow:0 5px 0 var(--edge);border-radius:16px}
+/* Snapfish, Vault Rivals, Lantern Watch */
+.arena .shoal button{border:4px solid #fff;border-radius:18px;box-shadow:0 7px 0 var(--edge)}
+.arena .strongroom button{border:3px solid #fff;box-shadow:0 6px 0 var(--edge)}
+.fishPoints b{background:#0c144099;border:2px solid #ffffff59;padding:.2em .8em .2em .25em}
+.forest{border:5px solid #fff;box-shadow:0 9px 0 var(--edge)}
+.tableActions button{border:3px solid #fff;box-shadow:0 6px 0 var(--edge);border-radius:18px}
+/* Imposter and Mafia */
+.phaseHead{-webkit-text-stroke:.1em var(--deep);paint-order:stroke fill}
+.suspects>*{background:#0c144099;border:3px solid #ffffff40;border-radius:40px;padding:.3em .9em .3em .35em}
+.suspects button:enabled{border-color:#fff;box-shadow:0 5px 0 var(--edge)}
+.suspects button[aria-pressed=true]{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep)}
+.arena .secretPass,.undercover .secretPass{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:4px solid #fff;box-shadow:0 7px 0 var(--edge);border-radius:20px}
+.arenaWin strong{-webkit-text-stroke:.1em var(--deep);paint-order:stroke fill}
+/* typed answers */
+.reply button{border:3px solid #fff;box-shadow:0 6px 0 var(--edge)}
+.play .people>div.answered{background:linear-gradient(#5ff0c0,#1fb37d);color:#06281b}
+.privateClue strong,.privateClue svg{color:var(--deep)}
