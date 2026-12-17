@@ -2442,3 +2442,4 @@ footer .flat:disabled{opacity:.55}
 @media(min-height:980px){.tv.showtime .board>.play.liveBuzz>h2~*:not(.countdown):not(.track){zoom:1.15}}
 .tv.showtime>header .brand{white-space:nowrap}
 .roundPicker>strong{color:var(--deep);text-shadow:none}
+.tv.showtime>header,.tv.showtime>header .bar{width:100%;max-width:none;margin:0;box-sizing:border-box}
