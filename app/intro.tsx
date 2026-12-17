@@ -6,7 +6,7 @@ import {runners,tracks} from './course'
 import {useEffect,useRef,useState} from 'react'
 import {Users,Timer,Play,Star,Flag} from 'lucide-react'
 import {Face} from './art'
-import {Game,Player,arcade,partyNames} from './game'
+import {Game,Player,arcade,partyNames,isSmart,smartName} from './game'
 import {Demo} from './demo'
 
 const names={who:'Who’s Who',memory:'Memory Tray',rebus:'Say What You See',...arcade,...partyNames,buzz:'Buzzer',text:'Type your answer',choice:'A B C D'}
@@ -63,7 +63,7 @@ type Props={notice?:string,g:Game,host:boolean,self?:Player,online:boolean,offse
 export function Intro({g,host,self,online,offset,go,notice}:Props){
  const s=g.session!,at=s.startAt!,teams=!!g.names?.length
  const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
- const quiz=['buzz','text','choice'].includes(s.kind)
+ const smart=isSmart(s),quiz=!smart&&['buzz','text','choice'].includes(s.kind)
  const [classic,chooseClassic]=useState(false)
  const photos=host&&(s.kind==='memory'||s.kind==='rebus')
  const [loaded,ready]=useState(0)
@@ -94,24 +94,24 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  return()=>clearInterval(id)
  },[at])
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
- const title=s.kind==='kart'?names.kart+' · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
+ const title=smart?smartName:s.kind==='kart'?names.kart+' · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
- const [one,two]=s.kind==='hang'&&g.hangPlus?['Take turns choosing a letter on your phone. The first letter is free, and a hit lets you go again.','A miss adds to the hangman and passes the turn. Uncover the word before six misses.']:rules[s.kind]
+ const [one,two]=s.kind==='hang'&&g.hangPlus?['Take turns choosing a letter on your phone. The first letter is free, and a hit lets you go again.','A miss adds to the hangman and passes the turn. Uncover the word before six misses.']:smart?['Each team has a leader who holds the buzzer. The question is read out on the TV, then the buzzers open.','First leader to buzz answers for the team. Get it right for a point. Get it wrong and your team is locked out of that question.']:rules[s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
  <div className="rays" aria-hidden="true"/>
  {at?<div className={s.kind==='kart'?'launchPad prixStart':'launchPad'}>
  
- <b>{title} · Round {s.leg}</b>
+ <b>{smart?title:title+' · Round '+s.leg}</b>
  <strong key={count} role="status">{count||'GO!'}</strong>
  <span>{online?'Get ready!':'Reconnecting…'}</span>
  </div>:<div className="introScene">
  <Kick/>
  <PlayerButton/><div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
- <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b>{s.double&&<b className="doubleTag">⚡ Double points</b>}</div>
+ <div className="bill">{smart?<><b><Flag/>{parseInt(s.question.split(':')[1])||12} questions</b><b><Timer/>Science · Maths · Geography · History · English</b></>:<><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b></>}<b><Users/>{ids.length} {ids.length===1?'player':'players'}</b>{s.double&&<b className="doubleTag">⚡ Double points</b>}</div>
  {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??(s.kind==='kart'?paintSlot(ids.indexOf(self.id)):ids.indexOf(self.id)%8)} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
- <Demo kind={s.kind} lines={[one,two]}/></section>
+ <Demo kind={smart?'buzz':s.kind} lines={[one,two]}/></section>
  <section className="lineup"><h2>{self?'Your player':teams?'Teams':'Playing this round'}</h2>
  <div className={'cast'+(ids.length>12?' many':'')}>
  {people.map((p,i)=>{

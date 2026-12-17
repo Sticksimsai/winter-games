@@ -1,0 +1,52 @@
+// Built-in questions for "Are You Smarter Than a 12 Year Old?".
+// Pitched at UK Year 7. `o` makes it a multiple-choice question and `a` is then the index of the right option;
+// without `o` it is a buzz-and-say question and `a` is the answer the host listens for.
+// `s` is the length in seconds of the recorded voice clip /q-<id>.mp3.
+export const bank=[
+ {id:'s1',cat:'Science',q:'Which planet is known as the Red Planet?',o:['Venus','Mars','Jupiter','Mercury'],a:1},
+ {id:'s2',cat:'Science',q:'What gas do plants take in from the air to make their food?',a:'Carbon dioxide'},
+ {id:'s3',cat:'Science',q:'What is the chemical symbol for water?',a:'H2O'},
+ {id:'s4',cat:'Science',q:'Which part of a plant cell carries out photosynthesis?',o:['Nucleus','Cell wall','Chloroplast','Vacuole'],a:2},
+ {id:'s5',cat:'Science',q:'What force pulls objects towards the centre of the Earth?',a:'Gravity'},
+ {id:'s6',cat:'Science',q:'How many bones are there in the adult human body?',o:['106','206','306','406'],a:1},
+ {id:'s7',cat:'Science',q:'What is the hardest natural substance on Earth?',a:'Diamond'},
+ {id:'s8',cat:'Science',q:'Which organ pumps blood around your body?',a:'The heart'},
+ {id:'s9',cat:'Science',q:'At what temperature, in degrees Celsius, does water boil at sea level?',o:['90','100','110','120'],a:1},
+ {id:'s10',cat:'Science',q:'What do we call an animal that eats only plants?',a:'A herbivore'},
+ {id:'m1',cat:'Maths',q:'What is seven multiplied by eight?',a:'56'},
+ {id:'m2',cat:'Maths',q:'How many degrees are there in a right angle?',o:['45','90','180','360'],a:1},
+ {id:'m3',cat:'Maths',q:'What is a quarter of two hundred?',a:'50'},
+ {id:'m4',cat:'Maths',q:'How many sides does a hexagon have?',a:'Six'},
+ {id:'m5',cat:'Maths',q:'What is the next prime number after seven?',o:['8','9','10','11'],a:3},
+ {id:'m6',cat:'Maths',q:'What is twelve squared?',o:['124','132','144','156'],a:2},
+ {id:'m7',cat:'Maths',q:'What is ten percent of four hundred and fifty?',a:'45'},
+ {id:'m8',cat:'Maths',q:'The angles in a triangle always add up to how many degrees?',a:'180'},
+ {id:'m9',cat:'Maths',q:'Which fraction is the same as nought point seven five?',o:['One half','Two thirds','Three quarters','Four fifths'],a:2},
+ {id:'m10',cat:'Maths',q:'How many minutes are there in two and a half hours?',a:'150'},
+ {id:'g1',cat:'Geography',q:'What is the capital city of Australia?',o:['Sydney','Melbourne','Canberra','Perth'],a:2},
+ {id:'g2',cat:'Geography',q:'Which is the longest river in the United Kingdom?',a:'The River Severn'},
+ {id:'g3',cat:'Geography',q:'On which continent is the Sahara Desert?',a:'Africa'},
+ {id:'g4',cat:'Geography',q:'Which is the largest ocean on Earth?',o:['Atlantic','Indian','Arctic','Pacific'],a:3},
+ {id:'g5',cat:'Geography',q:'What is the highest mountain in the world?',a:'Mount Everest'},
+ {id:'g6',cat:'Geography',q:'Which country has the largest population in the world?',o:['China','India','United States','Indonesia'],a:1},
+ {id:'g7',cat:'Geography',q:'What is the capital city of Pakistan?',o:['Karachi','Lahore','Islamabad','Peshawar'],a:2},
+ {id:'g8',cat:'Geography',q:'What is the imaginary line around the middle of the Earth called?',a:'The Equator'},
+ {id:'g9',cat:'Geography',q:'How many continents are there?',a:'Seven'},
+ {id:'h1',cat:'History',q:'In which year did the Second World War end?',o:['1918','1939','1945','1966'],a:2},
+ {id:'h2',cat:'History',q:'Which ancient civilisation built the pyramids at Giza?',a:'The ancient Egyptians'},
+ {id:'h3',cat:'History',q:'In which year did the Great Fire of London take place?',o:['1066','1215','1666','1805'],a:2},
+ {id:'h4',cat:'History',q:'Who was the first person to walk on the Moon?',a:'Neil Armstrong'},
+ {id:'h5',cat:'History',q:'Which famous ship sank on its first voyage in 1912?',a:'The Titanic'},
+ {id:'e1',cat:'English',q:'What do we call a word that describes a noun?',o:['A verb','An adjective','An adverb','A pronoun'],a:1},
+ {id:'e2',cat:'English',q:'Who wrote the play Romeo and Juliet?',a:'William Shakespeare'},
+ {id:'e3',cat:'English',q:'What is the plural of the word mouse?',a:'Mice'},
+ {id:'e4',cat:'English',q:'Which of these is a synonym for happy?',o:['Gloomy','Joyful','Weary','Furious'],a:1},
+ {id:'e5',cat:'English',q:'What do we call a comparison that uses the words like or as?',o:['A simile','A metaphor','Alliteration','A rhyme'],a:0},
+ {id:'k1',cat:'General knowledge',q:'How many players are on the pitch for one football team at kick-off?',a:'Eleven'},
+ {id:'k2',cat:'General knowledge',q:'How many days are there in a leap year?',o:['364','365','366','367'],a:2},
+ {id:'k3',cat:'General knowledge',q:'What are the three primary colours of paint?',a:'Red, yellow and blue'},
+ {id:'k4',cat:'General knowledge',q:'Which is the largest animal that has ever lived?',o:['African elephant','Blue whale','Tyrannosaurus rex','Giant squid'],a:1},
+ {id:'k5',cat:'General knowledge',q:'How many strings does a standard violin have?',o:['Four','Five','Six','Eight'],a:0}
+]
+// Filled in by the audio build step: clip lengths in seconds.
+export const clips={"e1":2.7,"e2":2.9,"e3":2.4,"e4":2.3,"e5":4.7,"g1":2.3,"g2":2.7,"g3":2.6,"g4":2.2,"g5":2.4,"g6":3.1,"g7":2.8,"g8":3.7,"g9":1.8,"h1":2.8,"h2":3.2,"h3":3.1,"h4":2.4,"h5":4.0,"k1":3.4,"k2":2.3,"k3":2.6,"k4":3.0,"k5":3.0,"m1":2.3,"m10":2.7,"m2":2.4,"m3":2.0,"m4":2.4,"m5":2.5,"m6":1.8,"m7":2.6,"m8":3.8,"m9":3.6,"s1":2.7,"s10":3.3,"s2":3.4,"s3":2.4,"s4":3.1,"s5":3.1,"s6":3.2,"s7":3.1,"s8":2.6,"s9":5.1}

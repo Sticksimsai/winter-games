@@ -2300,3 +2300,98 @@ footer .flat:disabled{opacity:.55}
 .wheelPool b{font:800 14px Nun}
 .lobbyGrid .board:has(>.wheelbox){background:linear-gradient(#f4f8ff,#fffdf6);border:4px solid #fff;border-radius:26px;box-shadow:0 9px 0 var(--edge);color:var(--ink);padding:18px clamp(12px,2vw,26px) 22px}
 .wheelPool{background:#eef2fb;border:2px dashed #b8c5e6}
+
+/* Are You Smarter Than a 12 Year Old?: a classroom game show. Chalkboard question, desk scoreboards */
+.play.gaming:has(>.smart),.presenter.showtime .play.gaming:has(>.smart),.tv.showtime .play.gaming:has(>.smart){background:none;border:0;box-shadow:none;padding:0}
+.play:has(>.smart)>h2,.play:has(>.smart)>.round,.play:has(>.smart)>.track{display:none}
+.smart{--chalk:#f7f5e6;--board:#1f5d4a;--wood:#c98a3c;position:relative;display:grid;gap:2vh;width:100%;color:#fff;font:clamp(15px,2.6vh,34px)/1.2 Fred;text-align:center}
+.smart.stage{min-height:76vh;grid-template-rows:auto 1fr auto auto;padding:2vh 2vw;border-radius:26px;border:4px solid #fff;background:linear-gradient(#0c1440e6,#151b52f2),url(/bg-stage.jpg) center/cover;box-shadow:0 9px 0 var(--edge);overflow:hidden}
+.smart header{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+.smartLogo{display:inline-flex;align-items:center;gap:.4em;color:var(--gold);font-size:.9em;-webkit-text-stroke:.14em #0a0d2b;paint-order:stroke fill}
+.smartLogo svg{width:1.3em;height:1.3em}
+.smart header span{padding:.2em .9em;border-radius:99px;background:var(--gold);color:var(--deep);box-shadow:0 .16em 0 #c98a00;animation:stagePop .4s both}
+.smart header small{font:800 .55em Nun;opacity:.8}
+.smartSound{display:inline-flex;align-items:center;gap:.4em;height:auto;padding:.3em .8em;border-radius:99px;font:800 .6em Nun}
+.smartTitle{align-self:center;display:grid;justify-items:center;gap:.4em}
+.smartTitle>svg{width:3.2em;height:3.2em;color:var(--gold);animation:capDrop .8s cubic-bezier(.2,1.5,.4,1) both}
+.smartTitle h2{display:grid;margin:0;font-size:3em;line-height:1.02;-webkit-text-stroke:.09em #0a0d2b;paint-order:stroke fill}
+.smartTitle h2 span{animation:lineIn .6s both}
+.smartTitle h2 span:nth-child(2){animation-delay:.5s;color:var(--gold)}
+.smartTitle h2 span:nth-child(3){animation-delay:1s;font-size:1.25em;color:#ff7a8a}
+.smartTitle p{margin:.4em 0 0;font:800 .7em Nun;animation:lineIn .6s 1.7s both}
+.smartTitle.final h2 span:first-child{color:var(--gold);font-size:1.2em}
+@keyframes capDrop{0%{opacity:0;translate:0 -2em;rotate:-25deg}}
+@keyframes lineIn{0%{opacity:0;translate:0 .6em;filter:blur(6px)}}
+.smartBoard{position:relative;align-self:center;justify-self:center;display:grid;gap:1.6vh;justify-items:center;width:min(100%,62em);padding:3.2vh 3vw 2.6vh;border-radius:1em;border:.55em solid var(--wood);background:radial-gradient(120% 90% at 30% 20%,#2a7059,var(--board) 55%,#174536);box-shadow:inset 0 0 0 .12em #8a5a1e,inset 0 0 5em #0006,0 .5em 0 #7a4f18,0 1em 1.6em #0008;animation:boardIn .55s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes boardIn{0%{opacity:0;scale:.9;translate:0 1.5em}}
+.smartCat{position:absolute;top:-1.1em;left:50%;translate:-50%;padding:.15em .9em;border-radius:.5em;background:#ff5a6a;border:.12em solid #fff;font-style:normal;font-size:.8em;rotate:-2deg;box-shadow:0 .2em 0 #0a0d2b80;white-space:nowrap}
+.smartText{margin:.3em 0 0;color:var(--chalk);font-size:1.75em;line-height:1.15;text-wrap:balance;text-shadow:0 0 .5em #ffffff40;animation:chalkIn 1s .25s both}
+@keyframes chalkIn{0%{opacity:0;filter:blur(8px);letter-spacing:.06em}}
+.smartOptions{list-style:none;margin:.4vh 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1.4vh 1.2vw;width:100%}
+.smartOptions li{display:flex;align-items:center;gap:.6em;padding:.45em .7em;border-radius:.6em;background:#fff;color:#1c2550;text-align:left;font-size:1.05em;box-shadow:0 .2em 0 #0a0d2b80;animation:optionIn .45s both;transition:background .3s,opacity .3s,scale .3s}
+.smartOptions li b{display:grid;place-items:center;flex:none;width:1.7em;height:1.7em;border-radius:50%;color:#fff}
+.smartOptions li:nth-child(1) b{background:#e8455a}.smartOptions li:nth-child(2) b{background:#2f7bea}.smartOptions li:nth-child(3) b{background:#f0a400}.smartOptions li:nth-child(4) b{background:#22a565}
+.smartOptions li.right{background:#3ddc84;color:#06331a;scale:1.04;box-shadow:0 0 0 .14em #fff,0 0 1.2em #3ddc84}
+.smartOptions li.wrong{background:#ffb3bb;color:#7a1020;text-decoration:line-through}
+.smartOptions li.dim{opacity:.45}
+@keyframes optionIn{0%{opacity:0;translate:-1em 0}}
+.smartSay{display:inline-flex;align-items:center;gap:.5em;margin-top:.6vh;padding:.4em 1em;border-radius:.6em;border:.12em dashed #f7f5e680;color:var(--chalk);font-size:1.05em;animation:optionIn .45s 1.2s both}
+.smartSay svg{width:1.2em;height:1.2em}
+.smartSay.shown{display:grid;gap:.1em;border:.12em solid #fff;background:#3ddc84;color:#06331a;animation:stagePop .4s both}
+.smartSay small{font:800 .55em Nun}.smartSay b{font-size:1.5em}
+.smartStatus{min-height:1.5em;padding:.15em .9em;border-radius:99px;font-size:.95em;animation:stagePop .35s both}
+.smartStatus.open{background:var(--gold);color:var(--deep);animation:stagePop .35s both,buzzPulse 1s .4s infinite}
+.smartStatus.answer{background:#ff5a6a}
+.smartStatus.yes{background:#3ddc84;color:#06331a}.smartStatus.no{background:#0a0d2bcc}
+.smartStatus.read{color:var(--chalk);opacity:.85}
+@keyframes buzzPulse{50%{scale:1.06}}
+.smartClock{width:100%;height:.5em;border-radius:99px;background:#0a0d2b80;overflow:hidden}
+.smartClock i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff5a6a,var(--gold));transition:width .12s linear}
+.smartTeams{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:1.2vw}
+.smartTeams>div{position:relative;display:grid;grid-template-areas:"i n s" "i l s";grid-template-columns:auto 1fr auto;align-items:center;gap:0 .6em;text-align:left;padding:.45em .8em;border-radius:.7em;background:linear-gradient(#2b3a9c,#172064);border:3px solid #ffffff59;border-top:.4em solid var(--hue);box-shadow:0 .25em 0 #080d2d99;transition:scale .25s,opacity .25s,box-shadow .25s}
+.smartTeams i{grid-area:i;font-style:normal;font-size:1.8em;line-height:1}
+.smartTeams b{grid-area:n;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.smartTeams span{grid-area:l;display:flex;align-items:center;gap:.35em;min-width:0}
+.smartTeams span .face{width:1.5em;height:1.5em;flex:none}
+.smartTeams small{font:800 .58em Nun;color:#cfd8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smartTeams strong{grid-area:s;min-width:1.5em;text-align:center;font-size:2em;color:var(--gold);animation:scoreUp .5s both}
+@keyframes scoreUp{0%{scale:1.8;color:#fff}}
+.smartTeams>div.buzzed{scale:1.04;border-color:var(--gold);box-shadow:0 .25em 0 #080d2d99,0 0 1.6em #ffc93c}
+.smartTeams>div.out{opacity:.5;filter:grayscale(.7)}
+.smartTeams>div.won{border-color:var(--gold);box-shadow:0 0 2em #ffc93c;scale:1.04}
+.smartTeams em{position:absolute;right:.4em;top:-1em;padding:.05em .6em;border-radius:.4em;background:#ff5a6a;border:.1em solid #fff;font-style:normal;font-size:.8em;rotate:4deg;animation:stamp .35s both}
+.smartTeams em.x{background:#0a0d2b}
+.smartHost{display:flex;align-items:center;justify-content:center;gap:.6em;flex-wrap:wrap;padding:.5em;border-radius:.8em;background:#0a0d2bb3;font:800 .62em Nun}
+.smartHost span b{font:1.3em Fred;color:var(--gold)}
+.smart .smartHost button{width:auto;height:auto;min-height:2.6em;padding:.3em 1em;font:800 1em Nun}
+.smart .smartHost .yes{background:#3ddc84;color:#06331a;box-shadow:0 4px 0 #0c7a3d}.smart .smartHost .no{background:#ff5a6a;color:#fff;box-shadow:0 4px 0 #a31c30}
+.smartCard{align-self:center;justify-self:center;display:grid;justify-items:center;gap:.3em;padding:1.2em 1.4em;border-radius:1em;background:linear-gradient(#3148b8,#1b2877);border:3px solid #fff;box-shadow:0 6px 0 var(--edge)}
+.smartCard svg{width:2.4em;height:2.4em;color:var(--gold)}
+.smartCard h2{margin:0;font-size:1.3em;color:#fff}.smartCard p{margin:0;font:800 .8em/1.35 Nun}
+.smart.hand{gap:12px;font-size:17px;padding:4px 0}
+.smart.hand .smartTeams{gap:8px}
+.smart.hand .smartTeams>div{padding:6px 9px;border-width:2px;border-top-width:6px}
+.smart.hand .smartTeams i{font-size:1.3em}.smart.hand .smartTeams strong{font-size:1.6em}
+.smartQ{display:grid;gap:6px;padding:14px;border-radius:14px;border:6px solid var(--wood);background:var(--board);color:var(--chalk)}
+.smartQ small{font:800 12px Nun;opacity:.85}.smartQ p{margin:0;font-size:1.2em;line-height:1.2}
+.smart .smartBuzz{display:grid;place-items:center;gap:4px;justify-self:center;width:min(62vw,230px);height:min(62vw,230px);border-radius:50%;border:6px solid #fff;background:radial-gradient(circle at 40% 25%,#9aa3c7,#5d6690 60%,#3b4370);box-shadow:0 10px 0 #262c52;color:#fff;font:30px Fred;touch-action:manipulation}
+.smart .smartBuzz svg{width:54px;height:54px}
+.smart .smartBuzz.live{background:radial-gradient(circle at 40% 25%,#ff9aa6,#ff3b52 60%,#c3162d);box-shadow:0 10px 0 #7d0c1c,0 0 40px #ff5a6a;animation:buzzPulse .9s infinite}
+.smart .smartBuzz:active:not(:disabled){translate:0 8px;box-shadow:0 2px 0 #7d0c1c}
+.smartPick{display:grid;gap:10px}
+.smart .smartPick button{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:62px;padding:8px 14px;border-radius:16px;background:#fff;color:#1c2550;font:20px Fred;text-align:left;box-shadow:0 6px 0 #0a0d2b80}
+.smartPick b{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;color:#fff;background:#e8455a}
+.smartPick button:nth-child(2) b{background:#2f7bea}.smartPick button:nth-child(3) b{background:#f0a400}.smartPick button:nth-child(4) b{background:#22a565}
+.smartOptions.small{grid-template-columns:1fr 1fr;gap:6px}.smartOptions.small li{font-size:.85em;padding:6px 8px;animation:none}
+.smartHint{margin:0;font:800 16px Nun}
+.smartResult{display:grid;gap:2px;padding:10px;border-radius:14px;background:#0a0d2bcc;animation:stagePop .35s both}
+.smartResult.yes{background:#3ddc84;color:#06331a}.smartResult b{font-size:1.3em}
+.countPick{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font:800 15px Nun}
+.countPick select{height:40px;padding:0 12px;border-radius:12px;border:2px solid #b8c5e6;font:18px Fred;background:#fff;color:var(--deep)}
+@media(prefers-reduced-motion:reduce){.smart *{animation:none!important}}
+.smart.stage{font-size:clamp(17px,3.3vh,44px);gap:1.6vh}
+.smart .smartSound,.smart .smartHost button{color:var(--deep);background:#fff}
+.smart .smartHost .yes{background:#3ddc84;color:#06331a}.smart .smartHost .no{background:#ff5a6a;color:#fff}
+.smart .smartHost button svg,.smart .smartSound svg{width:1.2em;height:1.2em}
+.smartTitle h2{font-size:2.5em}
+.smart.hand .smartTeams b{white-space:normal;font-size:.9em;line-height:1.05}

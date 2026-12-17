@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node render-build.mjs",
     "start": "node render-server.mjs",
-    "test": "node league.test.cjs && node circuit.test.mjs && node layout.test.cjs && node connection.test.mjs"
+    "test": "node league.test.cjs && node circuit.test.mjs && node quiz.test.mjs && node layout.test.cjs && node connection.test.mjs"
   },
   "dependencies": {
     "lucide-react": "1.31.0",

@@ -87,6 +87,10 @@ export function move(s:Session,index:number){
 }
 
 export const partyNames={kart:'Amin Grand Prix',hunt:'Lantern Watch',snap:'Snapfish',vault:'Bank or No Bank',bash:'Tug of War',circuit:'Skyline Scramble',race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
+// "Are You Smarter Than a 12 Year Old?" rides on a Type answer round: the league server holds the round and
+// the teams, the web server runs the show. The question text carries the marker and the number of questions.
+export const smartTag='#smarter',smartName='Are You Smarter Than a 12 Year Old?'
+export const isSmart=(s?:{kind:string,question?:string})=>s?.kind==='text'&&!!s.question?.startsWith(smartTag)
 export function usesBuzz(kind:PlayKind){return kind==='rebus'||kind==='buzz'||kind==='charades'||kind==='draw'}
 export type Stroke={color:number,width?:number,points:number[]}
 export type Hand={id:string,cards:number[],done:boolean}
