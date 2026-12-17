@@ -12,7 +12,7 @@ import {Hidden} from './arena-ui'
 import {Clue,Hangman,TwentyOne} from './party'
 import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
-import {Format,Teams} from './teams'
+import {Format,Teams,mascot} from './teams'
 import {useState,useEffect} from 'react'
 import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
 import {Face} from './art'
@@ -37,7 +37,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{easy,fresh:fields.has('fresh'),rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:kind==='memory'?90:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),rounds:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:kind==='memory'?90:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
  <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
@@ -51,6 +51,7 @@ function Setup({g,go,online}:Props){
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  <div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue={kind==="rebus"?5:1}/></label>
  {kind==='memory'?<strong>30s study + 60s recall</strong>:<label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?100:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label>}</div>
+ {g.bonusReady&&<label className="bonusToggle"><input type="checkbox" name="double"/> ⚡ Double points round<small>Wins are worth 6 and draws 2</small></label>}
  <div className="actions"><b>Players · {ids.length} selected</b><PlayerButton/></div>
  {g.names?.length?null:paired.length?<div className="people">{paired.map((p,index)=><button key={p.id} type="button" aria-pressed={ids.includes(p.id)} onClick={()=>skip(ids.includes(p.id)?[...excluded,p.id]:excluded.filter(x=>x!==p.id))}>{kind==='kart'?<img className="gridCar" src={kartCards[paintSlot(ids.includes(p.id)?ids.indexOf(p.id):index)]} alt=""/>:<Face n={p.face}/>}{p.name}{ids.includes(p.id)&&<Check size={16}/>}</button>)}</div>:<p>Waiting for players to scan the QR code and pick a name.</p>}
  {wrongSides&&<b role="alert">Choose Change format, then select two teams and spin the wheel.</b>}
@@ -83,7 +84,7 @@ export function Play(props:Props){
  <div className="emblem">{self?<Face n={self.face}/>:<Hourglass size={52}/>}</div>
  <h2>{self?'You’re in, '+self.name+'!':'Waiting room'}</h2>
  <p>{!online?'Reconnecting…':s?'You’re sitting out this game. Wait for the next one.':'Waiting for the host to start the game…'}</p>
- {self?<><b>{team&&team+' · '}{playing.length} players</b>{!s&&<MyStanding players={g.players} self={self}/>}</>:<>{!s&&<LobbyBuzz players={g.players}/>}<Teams g={g}/><People players={playing} g={g} host={false}/></>}
+ {self?<><b>{team&&mascot(team,g.names!.indexOf(team))+' '+team+' · '}{playing.length} players</b>{!s&&<MyStanding players={g.players} self={self}/>}</>:<>{!s&&<LobbyBuzz players={g.players}/>}<Teams g={g}/>{(!g.names?.length||playing.some(p=>!g.teams.flat().includes(p.id)))&&<People players={playing} g={g} host={false}/>}</>}
  {self&&<PlayerButton/>}
  </section>
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)

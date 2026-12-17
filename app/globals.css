@@ -1810,3 +1810,25 @@ em.hot{font:900 .62em Nun,sans-serif;font-style:normal;display:inline-block;back
  .podium.steps .champ strong{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.podium.steps>.step,.honours{transition:none}}
+/* Team identity, extra cheers, double points and personal results */
+.teams.squads>div{border:2px solid #14254522;border-radius:18px;padding:10px 8px;text-align:center}
+.teams.squads b{display:flex;align-items:center;justify-content:center;gap:6px;font:clamp(18px,1.5vw,26px) Fred;overflow-wrap:anywhere}
+.teams.squads b i,.teamFields label i{font-style:normal;font-size:1.25em;line-height:1}
+.teams.squads p{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:7px 0 0}
+.teams.squads p span{display:inline-flex;align-items:center;gap:4px;background:#ffffffb8;border-radius:30px;padding:2px 9px 2px 3px;font:800 14px Nun,sans-serif;color:#142545}
+.teams.squads p span:only-child:not(:has(svg)){padding:2px 10px;background:none;color:#52648a}
+.teams.squads .face{width:24px;height:24px;animation:none;flex:none}
+.tv .teams.squads p span{font-size:clamp(13px,2vh,22px)}.tv .teams.squads .face{width:clamp(22px,3vh,36px);height:clamp(22px,3vh,36px)}
+.teamFields label{border-radius:14px;padding:8px}.teamFields label>span{display:flex;align-items:center;justify-content:center;gap:6px}
+.newPlayer{width:100%;border-top:2px dashed #dae2f0;padding-top:12px}
+.newPlayer summary{cursor:pointer;font:900 17px Nun,sans-serif;padding:10px;border-radius:14px;background:#eef4ff;list-style:none}
+.newPlayer summary::-webkit-details-marker{display:none}
+.newPlayer[open] summary{margin-bottom:12px}
+.cheer{flex-wrap:wrap}
+.bonusToggle{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;background:#fff3c4;border:2px solid #f2c443;border-radius:14px;padding:8px 14px;font-weight:900;cursor:pointer}
+.bonusToggle input{width:auto}.bonusToggle small{width:100%;font-weight:700;color:#6b5312}
+.bill .doubleTag{background:#ffda4a;color:#16234c;border-radius:30px;padding:.1em .7em;animation:pulse 1.4s infinite}
+.awardBanner{flex-wrap:wrap}
+.awardBanner .mine{width:100%;font:900 clamp(15px,4.2vw,24px) Nun,sans-serif;color:#0b7a5c}
+.awardBanner .mine.lost{color:#52648a}
+.recap .climber{margin:4px 0 0;font:900 clamp(15px,2.2vh,26px) Nun,sans-serif;color:#ffe680;animation:enter .5s both}

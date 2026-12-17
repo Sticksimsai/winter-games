@@ -123,7 +123,7 @@ export async function POST(req:Request){
  if(!mine||!s||!['kart','circuit'].includes(s.kind)||s.startAt!==0||b.epoch!==g.epoch||!s.ids.includes(mine.id)||!Number.isInteger(b.index)||b.index<0||b.index>=8)return err('Choose a racer before the countdown')
  s.skins??={};s.skins[mine.id]=b.index
  }else if(act==='cheer'){
- if(!mine||![0,1,2,3].includes(b.face))return err('Join to cheer')
+ if(!mine||!Number.isInteger(b.face)||b.face<0||b.face>7)return err('Join to cheer')
  const at=Date.now()
  g.cheers=[...(g.cheers||[]).filter(x=>at-x.at<3500).slice(-11),{id:crypto.randomUUID(),name:mine.name,face:mine.face,icon:b.face,at}]
  }else if(act==='join'||act==='add'){
@@ -341,7 +341,7 @@ export async function POST(req:Request){
  if(named&&(g.mode!==2||b.epoch!==g.epoch||Object.keys(b.results||{}).length!==drafted.length||g.teams.some(t=>!t.length||t.some(id=>!b.results?.[id]||b.results[id]!==b.results[t[0]]))))return err('Choose one result per team')
  const entries=Object.entries(b.results||{})
  if(!entries.length||entries.some(([id,v])=>!ps.some(x=>x.id===id)||!['W','D','L'].includes(v)))return err('Choose valid results')
- g.history.push({id:crypto.randomUUID(),round:g.round,results:b.results})
+ g.history.push({id:crypto.randomUUID(),round:g.round,results:b.results,...(active?.double?{double:true}:{})})
  const solution=active?.kind==='rebus'?pictureView({...active,stopped:true,passed:active.submitted.length},Date.now()).solution:active?.party?.lead?g.vault?.word:undefined
  g.round++;reset()
  if(active){
@@ -402,6 +402,7 @@ export async function POST(req:Request){
  reset();g.mode=2;g.open=true
  if(b.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
  g.session={board:mini?newBoard(sides):undefined,kind:b.kind,duration:b.duration,ends:Date.now()+1000*b.duration,ids:b.ids,question:b.question.trim(),options,answers:{},submitted:[]}
+ if(b.double===true)g.session.double=true
  if(b.kind==='draw')g.session.easy=b.easy!==false
  const useAI=!g.session.easy&&b.ai===true&&['charades','draw','hang'].includes(b.kind)
  if(useAI)suggestion??=freshPrompt(b.kind,config)
@@ -455,7 +456,7 @@ export async function POST(req:Request){
  }:{report:undefined}
  if(photos.report&&!(host&&b.adminView))for(const score of photos.report.scores)if(score.id!==paired?.id)score.review=[]
  const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined
- return Response.json({now,sessionProof,g:{...publicGame,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,who:session.who?{...session.who,secrets:session.who.secrets.map((n,i)=>session.stopped||paired&&b.phoneView&&!b.adminView&&g.teams[i].includes(paired.id)?n:n<0?-1:-2)}:undefined,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(visual(session.kind)?photos:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ return Response.json({now,sessionProof,g:{...publicGame,bonusReady:true,cheerSet:8,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,who:session.who?{...session.who,secrets:session.who.secrets.map((n,i)=>session.stopped||paired&&b.phoneView&&!b.adminView&&g.teams[i].includes(paired.id)?n:n<0?-1:-2)}:undefined,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(visual(session.kind)?photos:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }

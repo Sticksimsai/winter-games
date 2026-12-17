@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {Game,Player,topHands} from './game'
 import {Face} from './art'
+import {mascot} from './teams'
 type Props={g:Game,self?:Player,go:(act:string,data?:Record<string,unknown>)=>Promise<void>}
 export function RoundPicker({g,go}:Props){
  const s=g.session!,board=s.board
@@ -33,7 +34,7 @@ export function BuzzQueue({g,self,go,ended,host}:Props&{ended:boolean,host:boole
  const list=queue.current,line=list?.children[passed] as HTMLElement|undefined
  if(list&&line)list.scrollTop=Math.max(0,line.offsetTop-list.offsetTop-12)
  },[passed,current?.id])
- const team=(id:string)=>g.names?.[g.teams.findIndex(t=>t.includes(id))]
+ const team=(id:string)=>{const i=g.teams.findIndex(t=>t.includes(id)),name=g.names?.[i];return name?mascot(name,i)+' '+name:undefined}
  async function judge(act:string,pid:string){
  if(busy)return
  lock(true)

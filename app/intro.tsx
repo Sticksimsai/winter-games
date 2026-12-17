@@ -108,7 +108,7 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  <Kick/>
  <PlayerButton/><div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
- <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b></div>
+ <div className="bill"><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b><b><Users/>{ids.length} {ids.length===1?'player':'players'}</b>{s.double&&<b className="doubleTag">⚡ Double points</b>}</div>
  {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??(s.kind==='kart'?paintSlot(ids.indexOf(self.id)):ids.indexOf(self.id)%8)} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
  <Demo kind={s.kind} lines={[one,two]}/></section>

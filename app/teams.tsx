@@ -1,12 +1,23 @@
 import {useState} from 'react'
-import {UserRound,UsersRound,ArrowRight} from 'lucide-react'
+import {UserRound,UsersRound,ArrowRight,Shuffle} from 'lucide-react'
 import type {Game} from './game'
+import {Face} from './art'
 
 const defaults=['Holly','Snow','Storm','Comets','Stars','Blizzards','Penguins','Foxes','Bears','Wolves','Owls','Hawks']
+const fun:[string,string][]=[['Turbo Penguins','🐧'],['Snow Leopards','🐆'],['Tinsel Titans','✨'],['Jingle Ninjas','🥷'],['Frosty Foxes','🦊'],['Blizzard Wizards','🧙'],['Polar Rollers','🐻‍❄️'],['Cracker Jacks','🎉'],['Sprout Scouts','🥦'],['Gravy Train','🚂'],['Pudding Panthers','🐈‍⬛'],['Rocket Reindeer','🦌'],['Sofa Legends','🛋️'],['Midnight Owls','🦉'],['Marshmallow Mob','☁️'],['Disco Yetis','🪩'],['Biscuit Bandits','🍪'],['Thunder Mittens','🧤']]
+const known:Record<string,string>={holly:'🎄',snow:'⛄',storm:'⚡',comets:'☄️',stars:'⭐',blizzards:'🌨️',penguins:'🐧',foxes:'🦊',bears:'🐻',wolves:'🐺',owls:'🦉',hawks:'🦅',...Object.fromEntries(fun.map(([n,e])=>[n.toLowerCase(),e]))}
+const spare=['🎯','🎈','🚀','🌈','🍀','🎩','🥁','🪁','🧩','🎺','🛷','🧦']
+export const teamHues=['#ffd9de','#cfeaff','#ffe9a8','#d3f7e4','#eadcff','#ffdcc2','#d5f3f7','#fbd7f0','#e4efc4','#dfe3ff','#ffe1b8','#d9efe0']
+export function mascot(name:string,i:number){return known[name.trim().toLowerCase()]||spare[i%spare.length]}
+
 export function Format({go,online}:{go:(action:string,data?:Record<string,unknown>)=>void,online:boolean}){
  const [count,setCount]=useState(0),[names,setNames]=useState(defaults)
  const selected=names.slice(0,count).map(n=>n.trim())
  const valid=selected.every(Boolean)&&new Set(selected.map(n=>n.toLowerCase())).size===count
+ function surprise(){
+  const pool=fun.map(([n])=>n).sort(()=>Math.random()-.5)
+  setNames(names.map((n,i)=>i<count?pool[i]:n))
+ }
  if(!count)return <section className="setup">
   <h2>How are you playing?</h2>
   <div className="formatChoices">
@@ -18,8 +29,9 @@ export function Format({go,online}:{go:(action:string,data?:Record<string,unknow
   <h2>How many teams?</h2>
   <div className="counter"><button type="button" aria-label="Fewer teams" disabled={count===2} onClick={()=>setCount(count-1)}>−</button>
   <output aria-label="Number of teams">{count}</output><button type="button" aria-label="More teams" disabled={count===defaults.length} onClick={()=>setCount(count+1)}>+</button></div>
-  <div className="teamFields">{selected.map((_,i)=><label key={i}>Team {i+1}
+  <div className="teamFields">{selected.map((_,i)=><label key={i} style={{background:teamHues[i%teamHues.length]}}><span><i aria-hidden="true">{mascot(names[i],i)}</i>Team {i+1}</span>
   <input required maxLength={22} value={names[i]} onFocus={e=>e.target.select()} onChange={e=>setNames(names.map((n,j)=>i===j?e.target.value:n))}/></label>)}</div>
+  <button type="button" onClick={surprise}><Shuffle/>Surprise us with silly names</button>
   {!valid&&<span role="alert">Give each team a different name.</span>}
   <button className="yellow" disabled={!online||!valid}>Open waiting room <ArrowRight/></button>
   <button type="button" className="flat" onClick={()=>setCount(0)}>Back</button>
@@ -27,8 +39,10 @@ export function Format({go,online}:{go:(action:string,data?:Record<string,unknow
 }
 export function Teams({g,hide,self}:{g:Game,hide?:string,self?:string}){
  if(!g.names?.length)return null
- return <div className="teams">{g.names.map((name,i)=><div key={i}>
- <b>{name}</b>{self&&g.teams[i].includes(self)&&<strong> · You</strong>}<br/>
- {g.teams[i].filter(id=>id!==hide).map(id=>g.players.find(p=>p.id===id)?.name).join(', ')||'—'}
- </div>)}</div>
+ return <div className="teams squads">{g.names.map((name,i)=>{
+ const members=g.teams[i].filter(id=>id!==hide).map(id=>g.players.find(p=>p.id===id)).filter(p=>!!p)
+ return <div key={i} style={{background:teamHues[i%teamHues.length]}}>
+ <b><i aria-hidden="true">{mascot(name,i)}</i>{name}</b>{self&&g.teams[i].includes(self)&&<strong> · You</strong>}
+ <p>{members.length?members.map(p=><span key={p.id}><Face n={p.face}/>{p.name}</span>):<span>Waiting for the wheel…</span>}</p>
+ </div>})}</div>
 }

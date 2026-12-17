@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react'
 import {Face} from './art'
 import {Game,Player} from './game'
-export const icons=['👏','🔥','❤️','😂']
+export const icons=['👏','🔥','❤️','😂','🎉','😱','🙈','👑']
 const bulbs=['#ff5269','#ffdc55','#59f4cd','#70bdff','#ff8dd4']
 export function Night(){
  return <div className="night" aria-hidden>

@@ -8,11 +8,12 @@ export function Recap({g,host,seconds,next}:{g:Game,host:boolean,seconds:number,
  const list=useRef<HTMLDivElement>(null)
  const match=g.history.at(-1)!
  const rows=g.players.map(p=>{
- const result=match.results[p.id],gain=result==='W'?3:result==='D'?1:0
+ const result=match.results[p.id],gain=(result==='W'?3:result==='D'?1:0)*(match.double?2:1)
  return {...p,gain,before:p.score-gain}
  })
  const old=[...rows].sort((a,b)=>b.before-a.before)
  const latest=[...rows].sort((a,b)=>b.score-a.score)
+ const climber=latest.map(p=>({name:p.name,up:old.findIndex(x=>x.before===p.before)-latest.findIndex(x=>x.score===p.score)})).sort((a,b)=>b.up-a.up).find(x=>x.up>0)
  useLayoutEffect(()=>{
  if(!moved){const timer=setTimeout(()=>set(true),850);return()=>clearTimeout(timer)}
  const el=list.current
@@ -30,7 +31,7 @@ export function Recap({g,host,seconds,next}:{g:Game,host:boolean,seconds:number,
  },[moved])
  return <section className="recap" role="dialog" aria-label="Updated league table">
  <Confetti/>
- <header><b>ROUND {match.round} · LEAGUE TABLE</b><h2>{g.award?.label}</h2></header>
+ <header><b>ROUND {match.round} · LEAGUE TABLE{match.double?' · ⚡ DOUBLE POINTS':''}</b><h2>{g.award?.label}</h2>{moved&&climber&&<p className="climber">🚀 Biggest climber · {climber.name} ▲ {climber.up}</p>}</header>
  <div className="race" ref={list} style={{gridTemplateRows:'repeat('+Math.ceil(rows.length/(rows.length>16?3:rows.length>7?2:1))+',1fr)'}}>
  {(moved?latest:old).map(p=>{
  const was=old.findIndex(x=>x.before===p.before)+1,rank=latest.findIndex(x=>x.score===p.score)+1
