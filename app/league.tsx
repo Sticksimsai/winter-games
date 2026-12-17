@@ -2,6 +2,7 @@ import {useState,useEffect} from 'react'
 import {recordStats,priorRounds,Game,Outcome,Player} from './game'
 import {Face} from './art'
 import {Crown,Smartphone,Check} from 'lucide-react'
+import {streak} from './finale'
 export function EarlierResults({player,save}:{player:Player,save:(act:string,data:Record<string,unknown>)=>void}){
  const [w,setW]=useState(player.prior?.wins.toString()??'')
  const [l,setL]=useState(player.prior?.losses.toString()??'')
@@ -26,7 +27,7 @@ export function League({players,admin,edit,tv}:{tv:boolean,players:Player[],admi
  const stats=recordStats(p)
  const rank=players.findIndex(x=>x.score===p.score)+1
  return <tr key={p.id} data-player={p.id} className={p.score?'place'+rank:''}>
- <td><b>{p.form.length||p.score?rank:"–"}</b></td><td><button disabled={!admin} onClick={()=>edit(p)} className="athlete"><Face n={p.face}/><span>{p.name}</span>{p.key&&<Smartphone/>}{rank===1&&p.score>0&&<Crown fill="#ffd038"/>}</button></td>
+ <td><b>{p.form.length||p.score?rank:"–"}</b></td><td><button disabled={!admin} onClick={()=>edit(p)} className="athlete"><Face n={p.face}/><span>{p.name}</span>{p.key&&<Smartphone/>}{rank===1&&p.score>0&&<Crown fill="#ffd038"/>}{streak(p)>=3&&<em className="hot" title={streak(p)+' wins in a row'}>🔥{streak(p)}</em>}</button></td>
  <td>{stats.played}</td><td>{stats.wins}</td><td>{stats.draws}</td><td>{stats.losses}</td>
  <td className="form"><div>{Array.from({length:5},(_,i)=>{const x=p.form.slice(-5)[i];return <i key={i} className={x||'blank'}>{x||'·'}</i>})}</div></td><td><strong key={p.score}>{p.score}</strong></td></tr>})}</tbody></table>
  {!players.length&&<div className="empty">Scan the QR code to join the league.</div>}
@@ -54,7 +55,7 @@ export function LiveTally({players,round}:{players:Player[],round:number}){
  <ol aria-live="polite">{players.slice(0,limit).map(p=>{
  const rank=players.findIndex(x=>x.score===p.score)+1
  return <li key={p.id} data-player={p.id} className={rank===1&&p.score>0?'leading':''}>
- <b>{p.form.length||p.score?rank:'–'}</b><Face n={p.face}/><strong>{p.name}<small>{recordStats(p).played} played · {recordStats(p).wins} wins</small></strong><span key={p.score}>{p.score}</span>
+ <b>{p.form.length||p.score?rank:'–'}</b><Face n={p.face}/><strong>{p.name}{streak(p)>=3&&<em className="hot" title={streak(p)+' wins in a row'}>🔥{streak(p)}</em>}<small>{recordStats(p).played} played · {recordStats(p).wins} wins</small></strong><span key={p.score}>{p.score}</span>
  </li>
  })}</ol>
  {!players.length&&<p>Waiting for players</p>}

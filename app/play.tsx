@@ -18,6 +18,7 @@ import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Ga
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
+import {LobbyBuzz,MyStanding} from './lobby'
 type Props={audioToggle?:()=>void,audible?:boolean,tone?:(n:number)=>void,listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
 const kinds=[['kart',partyNames.kart,Car],['buzz','Buzzer',BellRing],['who','Who’s Who',VenetianMask],['rebus','Say What You See',Eye],['memory','Memory Tray',Brain],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['snap',partyNames.snap,Fish],['vault',partyNames.vault,Gift],['hunt',partyNames.hunt,MapPinned],['dots',arcade.dots,Waypoints],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Cable],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
@@ -82,7 +83,7 @@ export function Play(props:Props){
  <div className="emblem">{self?<Face n={self.face}/>:<Hourglass size={52}/>}</div>
  <h2>{self?'You’re in, '+self.name+'!':'Waiting room'}</h2>
  <p>{!online?'Reconnecting…':s?'You’re sitting out this game. Wait for the next one.':'Waiting for the host to start the game…'}</p>
- {self?<b>{team&&team+' · '}{playing.length} players</b>:<><Teams g={g}/><People players={playing} g={g} host={false}/></>}
+ {self?<><b>{team&&team+' · '}{playing.length} players</b>{!s&&<MyStanding players={g.players} self={self}/>}</>:<>{!s&&<LobbyBuzz players={g.players}/>}<Teams g={g}/><People players={playing} g={g} host={false}/></>}
  {self&&<PlayerButton/>}
  </section>
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)

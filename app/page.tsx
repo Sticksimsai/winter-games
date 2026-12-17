@@ -7,6 +7,7 @@ import {initial,Player,Game} from './game'
 import {Night,Meter,Confetti,Reactions,icons as emojis} from './festive'
 import {EarlierResults,League,Results,LiveTally} from './league'
 import {Recap} from './recap'
+import {Finale} from './finale'
 import {useShowAudio} from './sound'
 import {Teams} from './teams'
 import {playerKey,timedRequest} from './connection'
@@ -58,6 +59,8 @@ export default function Page(){
  if(phone&&previousPhone.current&&!me){window.scrollTo(0,0);rename('');notify('Choose a player to join')}
  previousPhone.current=me
  },[phone,me])
+ const briefed=phone&&!!self&&g.session?.startAt===0&&g.session.ids.includes(self.id)
+ useEffect(()=>{if(briefed){try{navigator.vibrate?.([70,50,70])}catch{}}},[briefed,g.epoch])
  const streaming=useRef(false)
  streaming.current=g.open&&!!g.session&&['circuit','kart'].includes(g.session.kind)
  const fast=useRef(false)
@@ -196,7 +199,7 @@ export default function Page(){
  {waiting&&!phone&&!recap&&g.mode===2&&<LobbyShow players={ps}/>}
  {g.session?.startAt!==undefined&&!recap&&(!phone||self)&&(role!=='admin'||host)&&<Intro notice={notice} key={g.epoch} g={g} host={host} self={phone?self:undefined} online={online} go={go} offset={offset}/>}
  {g.award&&clock+offset<g.award.until&&(phone?<div className="awardBanner" role="status"><Confetti/><Trophy fill="#ffcd33"/>{g.award.label}</div>:<Recap key={g.epoch} g={g} host={host} seconds={Math.ceil((g.award.until-clock-offset)/1000)} next={()=>go('continue')}/>)}
- {g.finale&&!!g.finalUntil&&clock+offset<g.finalUntil&&(role!=='admin'||host)&&(!phone||self)&&<div className="finale"><Confetti/><div className="returnBar">{host&&<button className="yellow" onClick={()=>go('resume')}>Back to league</button>}Returning in {Math.ceil((g.finalUntil-clock-offset)/1000)}s</div><Trophy size={80} fill="#ffcd33"/><h1>{ranked.length>1&&ranked[0].score===ranked[1].score?'Joint winners!':'We have a winner!'}</h1><div className="podium">{ranked.filter(p=>p.score===ranked[0].score).map(p=><div key={p.id}><Face n={p.face}/><h2>{p.name}</h2><strong>{p.score} pts</strong></div>)}</div>{cheers}</div>}
+ {g.finale&&!!g.finalUntil&&clock+offset<g.finalUntil&&(role!=='admin'||host)&&(!phone||self)&&<Finale key={g.finalUntil} ranked={ranked} host={host} seconds={Math.ceil((g.finalUntil-clock-offset)/1000)} resume={()=>go('resume')}><Confetti/>{cheers}</Finale>}
  {modal&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)show('')}}><section role="dialog" aria-label={modal} className="panel dialog"><button className="x" aria-label="Close" onClick={()=>show('')}><X/></button><h2>{modal}</h2>
  {modal==='Record results'&&<Results game={g} save={go}/>}
  {modal==='Undo last result?'&&<><p>This removes the latest round for all players.</p><button className="red" onClick={()=>go('undo',{match:pid})}>Undo round</button></>}
