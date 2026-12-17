@@ -2272,3 +2272,31 @@ footer .flat:disabled{opacity:.55}
 @media(min-width:1180px){
  div:not(.tv)>main .lobbyGrid .liveTally,div:not(.tv)>main .lobbyGrid aside{align-self:start;position:sticky;top:12px}
 }
+
+/* Admin: format switch, which games fit, saved teams and taking a player out */
+.formatBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(100%,440px);padding:6px;border-radius:18px;background:#dfe7fb}
+.setup .formatBar button{width:100%;height:46px;border-radius:13px;background:none;box-shadow:none;border:0;color:#43527a;justify-content:center}
+.setup .formatBar button[aria-pressed=true]{background:var(--deep);color:#fff;box-shadow:0 3px 0 #05081f}
+.setup .formatBar button[aria-pressed=true] svg{color:var(--gold)}
+.formatNote{display:block;width:100%;font:800 14px/1.35 Nun;color:#4a5a80;text-align:center;margin:0}
+.setup button.sameTeams{width:100%;height:auto;min-height:46px;white-space:normal;background:#fff3c4;border:2px solid #f2c443;box-shadow:0 4px 0 #e0b02e;color:var(--deep);justify-content:center}
+.formatChoices button.sameTeams{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:6px 12px;min-height:74px}
+.formatChoices button.sameTeams small{width:100%}
+.setup .kind button[data-game]{flex-direction:column;gap:2px;height:auto;min-height:74px;padding:8px 6px 7px}
+.setup .kind button small{font:800 11px/1 Nun;padding:3px 8px;border-radius:99px;background:#ffffffb8;color:#33466f}
+.setup .kind button small.needTeams{background:#ffd24a;color:#4a3300}
+.setup .kind button small.needSolo{background:#bfe0ff;color:#0f376b}
+.setup .kind button[aria-pressed=true] small{background:#ffffff2e;color:#fff}
+.setup .kind button.off:not([aria-pressed=true]){filter:saturate(.35);opacity:.72}
+.otherFormat{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:100%;padding:12px;border-radius:18px;border:2px dashed #b8c5e6;background:#eef2fb}
+.otherFormat>b{text-align:left;font:17px Fred;color:var(--deep)}
+.setup .otherFormat>button{width:auto;height:38px;font-size:14px;background:var(--deep);color:#fff;box-shadow:0 3px 0 #05081f}
+.otherFormat .kind{grid-column:1/-1}
+.teams.squads button.member,.wheelPool button.member{display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;min-height:32px;padding:3px 9px 3px 4px;margin:2px;border-radius:99px;border:2px solid #0000001f;background:#fff;box-shadow:none;font:800 14px Nun;color:var(--ink);cursor:pointer}
+.teams.squads button.member .face,.wheelPool .face{width:24px;height:24px}
+.teams.squads button.member svg,.wheelPool button.member svg{color:#b3263a;flex:none}
+.teams.squads button.member:hover,.wheelPool button.member:hover{border-color:#e0465b;background:#fff0f2}
+.wheelPool{display:grid;gap:6px;justify-items:center;width:100%;padding:10px;border-radius:16px;background:#ffffffd9;color:var(--ink)}
+.wheelPool b{font:800 14px Nun}
+.lobbyGrid .board:has(>.wheelbox){background:linear-gradient(#f4f8ff,#fffdf6);border:4px solid #fff;border-radius:26px;box-shadow:0 9px 0 var(--edge);color:var(--ink);padding:18px clamp(12px,2vw,26px) 22px}
+.wheelPool{background:#eef2fb;border:2px dashed #b8c5e6}

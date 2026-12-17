@@ -15,7 +15,7 @@ import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
 import {Format,Teams,mascot} from './teams'
 import {useState,useEffect} from 'react'
-import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck} from 'lucide-react'
+import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck,UserRound,UsersRound,History} from 'lucide-react'
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz} from './game'
 import {Confetti} from './festive'
@@ -33,6 +33,18 @@ function Setup({g,go,online}:Props){
  const visual=kind==='memory'||kind==='rebus',party=kind in partyNames,wrongSides=['who','bash','vault'].includes(kind)&&g.names?.length!==2,invalid=visual&&!!g.names?.length||wrongSides||mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
  const hints={kart:'MIKS Indoor · Three laps. Hold Gas, steer on your phone and hit the flame pads.',hunt:'5+ players · Light eight lanterns before two secret Shadows take over.',snap:'Turn over two sea friends. Find a pair to play again!',vault:'Two teams · Keep a mystery case, open the rest, then answer the Banker: bank or no bank?',bash:'Two teams · Tap to pull the ribbon past your line. Pull strength is averaged per player.',circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'First to 100 taps wins. Watch the streaks on TV!',golf:'1+ players · Take turns on the TV. Five strokes each, fewest strokes wins.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
+ // Which games need two teams, which only work solo, and which fit the format in play.
+ const teamOnly=['who','bash','vault'],soloOnly=['rebus','memory','mafia','imposter','hunt'],teamsOn=!!g.names?.length
+ const fits=(id:string)=>teamOnly.includes(id)?g.names?.length===2:soloOnly.includes(id)?!teamsOn:true
+ const defaults:Record<string,string>={who:'300',kart:'180',hunt:'300',vault:'300',snap:'180',golf:'25',bash:'30',mafia:'240',circuit:'90',imposter:'120',draw:'120'}
+ function choose(id:PlayKind){
+ pick(id)
+ if(id!==kind&&(defaults[id]||defaults[kind]))time(defaults[id]||'60')
+ }
+ const lose=()=>g.teamKeep||!g.teams.flat().length||window.confirm('Switch format? This clears the current teams.')
+ const sitOut=(id:string,name:string)=>{if(window.confirm('Take '+name+' out of the teams? Their phone goes back to the join screen, their points stay saved, and you return to the wheel.'))go('kick',{pid:id})}
+ const tile=([id,label,Icon]:typeof kinds[number])=><button type="button" key={id} data-game={id} className={fits(id)?'':'off'} aria-pressed={kind===id} onClick={()=>choose(id)}><Icon/>{label}<small className={teamOnly.includes(id)?'needTeams':soloOnly.includes(id)?'needSolo':'either'}>{teamOnly.includes(id)?'2 teams':soloOnly.includes(id)?'Solo only':'Solo or teams'}</small></button>
+ const other=kinds.filter(([id])=>!fits(id))
  return <form className="setup"  onSubmit={e=>{
  e.preventDefault()
  const fields=new FormData(e.currentTarget)
@@ -40,13 +52,18 @@ function Setup({g,go,online}:Props){
  begin(true)
  go('start',{double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),rounds:kind==='rebus'&&!g.soundOnly?1:Number(fields.get('rounds')),ai:fields.has('ai'),ids,kind,duration:kind==='memory'?90:Number(duration),question:fields.get('question')||'',options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
- <h2>{g.names?.length?'Team game':'Individual waiting room'}</h2>
- <div className="actions"><button type="button" onClick={()=>go('mode',{mode:2})}>Change format</button>
- {!!g.names?.length&&<button type="button" onClick={()=>go('draft')}>Back to wheel</button>}</div>
- <Teams g={g}/>
+ <h2>{teamsOn?'Team game':'Individual game'}</h2>
+ <div className="formatBar" role="group" aria-label="Format"><button type="button" aria-pressed={!teamsOn} onClick={()=>{if(teamsOn&&lose())go('configure',{names:[]})}}><UserRound/>Individual</button><button type="button" aria-pressed={teamsOn} onClick={()=>{if(!teamsOn)go('mode',{mode:2})}}><UsersRound/>Teams</button></div>
+ {!teamsOn&&g.teamKeep&&g.saved&&<button type="button" className="sameTeams" onClick={()=>go('configure',{restore:true})}><History/>Bring back the same teams · {g.saved.names.join(' v ')}</button>}
+ {teamsOn&&<div className="actions"><button type="button" onClick={()=>go('draft')}>Back to wheel</button><button type="button" onClick={()=>{if(lose())go('mode',{mode:2})}}>New teams</button></div>}
+ {teamsOn&&<small className="formatNote">{g.teamKeep?'Teams stay the same every round until you change them, and are saved if you switch to an individual game.':'Teams stay the same every round until you change format.'} Tap a player to take them out.</small>}
+ <Teams g={g} remove={sitOut}/>
  {!!g.names?.length&&paired.length>ids.length&&<p>More players joined. Return to the wheel to include them.</p>}
  <h3 className="step"><b>1</b>Pick a game</h3>
- <div className="kind">{kinds.map(([id,label,Icon])=><button type="button" key={id} data-game={id} aria-pressed={kind===id} onClick={()=>{pick(id);if(id!==kind&&(['kart','hunt','snap','vault'].includes(id)||['kart','snap','vault'].includes(kind)||id==='who'||kind==='who'||id==='bash'||kind==='bash'||id==='golf'||kind==='golf'||hidden||kind==='draw'||id==='draw'||kind==='circuit'||id==='circuit'||id==='mafia'||id==='imposter'))time(id==='who'?'300':id==='kart'?'180':id==='hunt'||id==='vault'?'300':id==='snap'?'180':id==='golf'?'25':id==='bash'?'30':id==='mafia'?'240':id==='circuit'?'90':id==='imposter'||id==='draw'?'120':'60')}}><Icon/>{label}</button>)}</div>
+ <div className="kind">{kinds.filter(([id])=>fits(id)).map(tile)}</div>
+ {!!other.length&&<div className="otherFormat"><b>{!teamsOn?'Team games · need two teams':g.names?.length===2?'Solo-only games':'Not available with '+g.names?.length+' teams'}</b>
+ <button type="button" onClick={()=>{if(!teamsOn)go('mode',{mode:2});else if(g.names?.length===2){if(lose())go('configure',{names:[]})}else if(lose())go('mode',{mode:2})}}>{!teamsOn?'Set up teams':g.names?.length===2?'Play individually':'Change format'}</button>
+ <div className="kind">{other.map(tile)}</div></div>}
  <h3 className="step"><b>2</b>Set it up</h3>
  {kind==='who'?<div className="partyHint">{wrongSides?'Choose two teams and finish the wheel first.':'Pick a secret face, ask yes or no questions and cross out suspects.'}{g.castReady&&<label><input name="fresh" type="checkbox"/> Fresh Higgsfield cast each round · uses API credit</label>}</div>:visual?<div className="partyHint">{g.names?.length?'Choose individual play to score each phone separately.':kind==='memory'?'24 objects · 30 seconds to study the photos, 60 seconds to list them.':'Two or three photos make one word. Buzz in and say it aloud.'}</div>:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
@@ -81,7 +98,7 @@ export function Play(props:Props){
  },[s?.ends,s?.stopped])
  const joined=g.players.filter(p=>p.key)
  if(s?.startAt!==undefined)return null
- if(!s&&host)return g.names?<Setup {...props}/>:<Format go={go} online={online}/>
+ if(!s&&host)return g.names?<Setup {...props}/>:<Format go={go} online={online} g={g}/>
  const team=self?g.names?.[g.teams.findIndex(t=>t.includes(self.id))]:undefined
  const playing=s?g.players.filter(p=>s.ids.includes(p.id)):joined
  if(!s||self&&!s.ids.includes(self.id))return <section className="play lobby">

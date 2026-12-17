@@ -94,6 +94,10 @@ export async function POST(req:Request){
  const named=!!g.names?.length
  const drafted=g.teams.flat()
  function clear(){g.teams=g.names?.length?g.names.map(()=>[]):[[],[]];g.pick='';g.spin=0}
+ // Remember the last full set of teams so the host can bring them back after a solo game.
+ function keep(){if(g.names?.length&&g.teams.every(t=>t.length))g.saved={names:[...g.names],teams:g.teams.map(t=>[...t])}}
+ // Take one player out of the draft and leave everyone else where they are.
+ function undraft(id:string){g.teams=g.teams.map(t=>t.filter(x=>x!==id));if(g.pick===id)g.pick='';g.mode=1;reset()}
  function mystery(fresh=false,leg=1){
  const s=g.session!
  if(s.kind!=='who')return
@@ -289,8 +293,8 @@ export async function POST(req:Request){
  break
  }
  case 'edit':if(p&&name){if(ps.some(x=>x!==p&&x.name.toLowerCase()===name.toLowerCase()))return err('Choose another name');p.name=name;p.face=face}break
- case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid)){clear();g.mode=1;reset()}break
- case 'release':if(p)delete p.key;if(named&&drafted.includes(pid)){clear();g.mode=1;reset()}break
+ case 'remove':g.players=ps.filter(x=>x!==p);if(g.winner===pid)reset();if(!named)clear();else if(drafted.includes(pid))undraft(pid);break
+ case 'release':if(p)delete p.key;if(named&&drafted.includes(pid))undraft(pid);break
  case 'reveal':{
  const s=g.session
  if(!s?.party?.lead||b.epoch!==g.epoch)return err('No clue available')
@@ -349,7 +353,7 @@ export async function POST(req:Request){
  const label=act==='pictureScore'?ps.filter(x=>b.results[x.id]!=='L').map(x=>x.name).join(', '):pid==='draw'?'Draw':named?g.names?.[g.teams.findIndex(t=>t.includes(pid))]:p?.name
  g.award={label:(act==='pictureScore'&&Object.values(b.results).includes('D')?'Joint leaders · '+label:act==='record'?'Results in!':pid==='draw'?'Round drawn!':label+' wins!')+(solution?' · '+solution:''),until:Date.now()+11000}
  g.mode=2
- }else{delete g.buzzNumber;delete g.names;clear();g.mode=0}
+ }else{keep();delete g.buzzNumber;delete g.names;clear();g.mode=0}
  break
  }
  case 'undo':{
@@ -359,17 +363,24 @@ export async function POST(req:Request){
  }
  case 'finale':
  if(g.session||!g.history.length&&!ps.some(x=>x.openingPoints))return err('Finish and score a round first')
- delete g.buzzNumber;delete g.names;clear();g.mode=0;reset();g.finale=true;g.finalUntil=Date.now()+15000;break
+ keep();delete g.buzzNumber;delete g.names;clear();g.mode=0;reset();g.finale=true;g.finalUntil=Date.now()+15000;break
  case 'resume':g.finale=false;break
  case 'mode':
  if(![0,2].includes(b.mode)||b.epoch!==g.epoch)return err('Game changed')
- delete g.buzzNumber;delete g.names;clear();reset();g.mode=b.mode;break
+ keep();delete g.buzzNumber;delete g.names;clear();reset();g.mode=b.mode;break
  case 'configure':{
  if(g.session||b.epoch!==g.epoch||(g.mode!==2&&!(g.mode===1&&!named)))return err('Reopen Games')
+ if(b.restore===true){
+ const last=g.saved
+ if(!last)return err('No saved teams')
+ keep();delete g.buzzNumber;g.names=[...last.names];clear()
+ g.teams=last.teams.map(t=>t.filter(id=>ps.some(x=>x.id===id&&x.key)))
+ reset();g.mode=g.teams.every(t=>t.length)&&!ps.some(x=>x.key&&!g.teams.flat().includes(x.id))?2:1;break
+ }
  if(!Array.isArray(b.names)||b.names.length===1||b.names.length>12||b.names.some(n=>typeof n!=='string'||!n.trim()||n.length>22))return err('Check the team names')
  const names=b.names.map(n=>n.trim())
  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return err('Use different team names')
- delete g.buzzNumber;g.names=names;clear();reset();g.mode=names.length?1:2;break
+ keep();delete g.buzzNumber;g.names=names;clear();reset();g.mode=names.length?1:2;break
  }
  case 'ready':
  if(!named||g.mode!==1||b.epoch!==g.epoch||g.teams.some(t=>!t.length)||ps.some(p=>p.key&&!drafted.includes(p.id)))return err('Finish picking teams first')
@@ -427,7 +438,7 @@ export async function POST(req:Request){
  break
  }
  case 'close':if(b.epoch===g.epoch)reset();break
- case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>{x.score=0;delete x.openingPoints;delete x.prior});g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;g.mode=0;clear();reset();break
+ case 'restart':case 'empty':if(act==='empty')g.players=[];ps.forEach(x=>{x.score=0;delete x.openingPoints;delete x.prior});g.finale=false;g.history=[];g.round=1;delete g.buzzNumber;delete g.names;delete g.saved;g.mode=0;clear();reset();break
  case 'clear':case 'spin':{
  if(!named||g.mode!==1||g.session||g.spin!==b.spin||g.epoch!==b.epoch)return err('Draw already updated')
  if(act==='clear'){clear();reset();break}
@@ -456,7 +467,7 @@ export async function POST(req:Request){
  }:{report:undefined}
  if(photos.report&&!(host&&b.adminView))for(const score of photos.report.scores)if(score.id!==paired?.id)score.review=[]
  const party=session&&!briefing?visibleParty(session,vault,b.phoneView&&!b.adminView?paired?.id||'':'',!!session.stopped||now>=session.ends):undefined
- return Response.json({now,sessionProof,g:{...publicGame,hangPlus:true,bonusReady:true,soundOnly:true,cheerSet:8,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,who:session.who?{...session.who,secrets:session.who.secrets.map((n,i)=>session.stopped||paired&&b.phoneView&&!b.adminView&&g.teams[i].includes(paired.id)?n:n<0?-1:-2)}:undefined,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(visual(session.kind)?photos:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
+ return Response.json({now,sessionProof,g:{...publicGame,hangPlus:true,bonusReady:true,soundOnly:true,teamKeep:true,cheerSet:8,aiReady:!!(config.ANTHROPIC_API_KEY&&config.ANTHROPIC_MODEL),open:!!session&&g.open&&now<session.ends,session:session?{...session,who:session.who?{...session.who,secrets:session.who.secrets.map((n,i)=>session.stopped||paired&&b.phoneView&&!b.adminView&&g.teams[i].includes(paired.id)?n:n<0?-1:-2)}:undefined,answers,party,...(briefing&&!(host&&b.adminView)?{question:'',options:[]}:{}),...(visual(session.kind)?photos:{}),...(briefing?{stopped:false}:{})}:undefined,players:g.players.map(x=>({...x,key:x.key?'paired':''}))},rev:r.rev+Number(changed),host,me:g.players.find(x=>x.key===key)?.id||''},{headers})
  }
  return err('Busy, try again')
 }
