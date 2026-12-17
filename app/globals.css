@@ -2223,7 +2223,7 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
  div:not(.tv)>main .grid.lobbyGrid{grid-template-columns:minmax(0,1fr) minmax(330px,28%) minmax(252px,22%)}
  div:not(.tv)>main .lobbyGrid .board{justify-content:flex-start;min-height:0}
  div:not(.tv)>main .lobbyGrid .board>.play.lobby{margin-top:0;margin-bottom:auto}
- div:not(.tv)>main .lobbyGrid .liveTally ol{max-height:max(250px,calc(100vh - 365px));overflow-y:auto;padding:4px 6px 8px;margin:0 -6px;scrollbar-width:thin}
+ div:not(.tv)>main .lobbyGrid .liveTally ol{max-height:max(250px,calc(100vh - 335px));overflow-y:auto;padding:4px 6px 8px;margin:0 -6px;scrollbar-width:thin}
 }
 .tv .liveTally li strong small{white-space:normal}
 
@@ -2254,3 +2254,21 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .kartRemote .turbo.gas{background:radial-gradient(circle at 40% 22%,#8dffb0,#1fcf63 58%,#0d8b3e);color:#06331a;border:4px solid #fff;box-shadow:0 8px 0 #06592b;touch-action:none;user-select:none;-webkit-user-select:none}
 .kartRemote .turbo.gas.held{translate:0 6px;box-shadow:0 2px 0 #06592b,0 0 28px #6dffa3;background:radial-gradient(circle at 40% 22%,#fff9a8,#ffd21c 58%,#f29a05)}
 @media(prefers-reduced-motion:reduce){.gridCard,.gridCard li,.startLights b{animation:none}}
+
+/* Admin: the setup form sits on its own card again, side cards stay put while it scrolls */
+.night{position:fixed;inset:0}
+.lobbyGrid .board:has(>.setup){background:linear-gradient(#f4f8ff,#fffdf6);border:4px solid #fff;border-radius:26px;box-shadow:0 9px 0 var(--edge);color:var(--ink);overflow:hidden}
+.lobbyGrid .board:has(>.setup) .setup{padding:22px clamp(14px,2vw,28px) 18px;gap:14px;max-width:none;width:100%}
+.setup h2{color:var(--deep);margin:0}
+.setup .step{display:flex;align-items:center;gap:.5em;width:100%;margin:6px 0 -4px;font:20px Fred;color:var(--deep);text-align:left}
+.setup .step b{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--gold);box-shadow:0 3px 0 #c98a00;font-size:.85em}
+.setup .kind{width:100%}
+.setup>label,.setup .roundSettings label{color:var(--ink)}
+.setup .roundSettings{width:100%;margin:0}
+.setup>button.yellow{position:sticky;bottom:10px;z-index:2;width:100%;box-shadow:0 5px 0 #c98a00,0 0 0 6px #fbfcffee}
+.setup [role=alert]{width:100%;padding:8px 12px;border-radius:12px;background:#ffe3e6;color:#9b1226}
+footer .flat{background:#0c1440b8;border-radius:999px;padding-inline:14px}
+footer .flat:disabled{opacity:.55}
+@media(min-width:1180px){
+ div:not(.tv)>main .lobbyGrid .liveTally,div:not(.tv)>main .lobbyGrid aside{align-self:start;position:sticky;top:12px}
+}
