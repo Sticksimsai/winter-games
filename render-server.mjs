@@ -45,7 +45,7 @@ function castFor(data,payload){
 }
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
 const photos=JSON.parse(await readFile('render-dist/photos.json','utf8').catch(()=>'{}'))
-const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain',mp3:'audio/mpeg'}
+const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain',mp3:'audio/mpeg',mp4:'video/mp4'}
 const server=createServer(async(req,res)=>{
  try{
  const path=req.url.split('?')[0]
@@ -79,10 +79,16 @@ const server=createServer(async(req,res)=>{
  return
  }
  const file=path==='/'?'index.html':path.slice(1)
- if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg|mp3)$/.test(file))return res.writeHead(404).end()
+ if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg|mp3|mp4)$/.test(file))return res.writeHead(404).end()
  const data=await readFile('render-dist/'+file)
  if(file.startsWith('photo-'))res.setHeader('Cache-Control','public,max-age=31536000,immutable')
- res.writeHead(200,{'Content-Type':types[file.split('.').pop()]}).end(data)
+ const type=types[file.split('.').pop()],range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'')
+ if(range&&(range[1]||range[2])){
+ const from=range[1]?+range[1]:Math.max(0,data.length-+range[2]),to=range[1]&&range[2]?Math.min(+range[2],data.length-1):data.length-1
+ if(from>to||from>=data.length)return res.writeHead(416,{'Content-Range':'bytes */'+data.length}).end()
+ return res.writeHead(206,{'Content-Type':type,'Accept-Ranges':'bytes','Content-Range':'bytes '+from+'-'+to+'/'+data.length,'Content-Length':to-from+1}).end(data.subarray(from,to+1))
+ }
+ res.writeHead(200,{'Content-Type':type,'Accept-Ranges':'bytes'}).end(data)
  }catch(e){res.writeHead(e.code==='ENOENT'?404:502).end()}
 })
 attachControls(server,course)

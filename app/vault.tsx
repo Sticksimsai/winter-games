@@ -9,21 +9,22 @@ const big=(n:number)=>n>=2500
 type Line=[file:string,seconds:number,words:string]
 const voice:Record<string,Line[]>={
  call:[['call1',6.8,'Hello? It’s the Banker. I’ve been watching very closely. And I have an offer for you.'],['call2',4.8,'The Banker here. Don’t get too comfortable. Take a look at my offer.'],['call3',5.3,'Ring ring! It’s your favourite Banker. I think you’ll want to see this number.']],
- low:[['low1',5,'It’s not much, I know. But then again, neither is your luck tonight.'],['low2',5.9,'A small offer, for a small chance. Deal, or no deal?']],
- high:[['high1',4.4,'I’m feeling generous tonight. Don’t make me regret it.'],['high2',5.3,'That is a lot of money. Take it, and walk away while you still can.']],
- deal:[['deal1',3.5,'Deal! A pleasure doing business with you.'],['deal2',3.6,'Sold! The Banker sleeps very well tonight.']],
- nodeal:[['nodeal1',3.8,'No deal? Bold. Very bold.'],['nodeal2',5.1,'You will regret that. Go on then. Open another case.']],
+ low:[['low1',5,'It’s not much, I know. But then again, neither is your luck tonight.'],['low2',5.3,'A small offer, for a small chance. Bank, or no bank?'],['ask',5.2,'So. What will it be? Bank, or no bank?']],
+ high:[['high1',4.4,'I’m feeling generous tonight. Don’t make me regret it.'],['high2',5.3,'That is a lot of money. Take it, and walk away while you still can.'],['ask',5.2,'So. What will it be? Bank, or no bank?']],
+ deal:[['deal1',2.9,'Banked! A pleasure doing business with you.'],['deal2',3.6,'Sold! The Banker sleeps very well tonight.']],
+ nodeal:[['nodeal1',3.7,'No bank? Bold. Very bold.'],['nodeal2',5.1,'You will regret that. Go on then. Open another case.']],
  ouch:[['ouch',3.8,'Ooh. That one hurt. The big money is gone.']],
  lucky:[['lucky',3.3,'Lucky. Very lucky. For now.']],
  final:[['final',3.4,'Now. Let’s see what was really in your case.']]
 }
 type Scene={type:'reveal',box:number}|{type:'ring'}|{type:'talk',line:Line}|{type:'offer',line?:Line}|{type:'deal'|'nodeal',side:number,amount:number,line:Line}
+const OPEN=2300,SHOWN=4500
 type Was={moves:number,offer?:number,bank:(number|null)[],last?:number,ended:boolean}
 
 export function Vault(props:Props&{audible?:boolean,tone?:(n:number)=>void}){
  const {g,self,go,ended}=props,c=g.session!.party!.cases!,names=g.names!
  const [busy,wait]=useState(false),[scene,show]=useState<Scene>()
- const was=useRef<Was>(undefined),sound=useRef(props),player=useRef<HTMLAudioElement>(undefined)
+ const was=useRef<Was>(undefined),sound=useRef(props),player=useRef<HTMLAudioElement>(undefined),film=useRef<HTMLVideoElement>(null)
  sound.current=props
  const say=(line:Line)=>{
  if(self||!sound.current.audible)return
@@ -44,14 +45,15 @@ export function Vault(props:Props&{audible?:boolean,tone?:(n:number)=>void}){
  at(450,()=>say(line));at(3000,()=>show(undefined))
  }else if(c.last!==undefined&&c.last!==old.last){
  const value=c.opened[c.last]
- show({type:'reveal',box:c.last});at(650,()=>beep(big(value)?196:880))
+ show({type:'reveal',box:c.last});try{const v=film.current;if(v){v.currentTime=0;v.play().catch(()=>{})}}catch{}
+ at(OPEN,()=>beep(big(value)?196:880))
  if(c.offer===undefined){
- if(value>=250000)at(900,()=>say(pick('ouch')));else if(value<=5)at(900,()=>say(pick('lucky')))
- at(2400,()=>show(undefined))
+ if(value>=250000)at(OPEN+400,()=>say(pick('ouch')));else if(value<=5)at(OPEN+400,()=>say(pick('lucky')))
+ at(SHOWN,()=>show(undefined))
  }else{
- const call=pick('call'),after=pick(c.offer>=40000?'high':'low'),talk=4500,offer=talk+call[1]*1000+300
- at(2400,()=>show({type:'ring'}))
- for(const burst of [2500,3300])for(let k=0;k<5;k++)at(burst+k*90,()=>beep(k%2?450:400))
+ const call=pick('call'),after=pick(c.offer>=40000?'high':'low'),talk=SHOWN+2100,offer=talk+call[1]*1000+300
+ at(SHOWN,()=>show({type:'ring'}))
+ for(const burst of [SHOWN+100,SHOWN+900])for(let k=0;k<5;k++)at(burst+k*90,()=>beep(k%2?450:400))
  at(talk,()=>{show({type:'talk',line:call});say(call)})
  at(offer,()=>{show({type:'offer',line:after});[392,523,784].forEach((n,i)=>window.setTimeout(()=>beep(n),i*110))})
  at(offer+900,()=>say(after))
@@ -66,7 +68,7 @@ export function Vault(props:Props&{audible?:boolean,tone?:(n:number)=>void}){
  try{await go('box',{index,moves:c.moves})}finally{wait(false)}
  }
  const out=Object.keys(c.opened).map(Number).filter(i=>ended||!c.kept.includes(i)),count=out.filter(i=>!c.kept.includes(i)).length
- const gone=new Set(out.filter(i=>!c.kept.includes(i)).map(i=>c.opened[i])),fresh=!ended&&c.last!==undefined?c.opened[c.last]:undefined
+ const gone=new Set(out.filter(i=>!c.kept.includes(i)).map(i=>c.opened[i])),fresh=!ended&&scene?.type==='reveal'?c.opened[scene.box]:undefined
  const untilCall=count>=15?0:3-count%3,quiet=!!scene&&scene.type!=='offer'
  const turn=mine?'Your team':names[c.side]
  const plate=(v:number)=><li key={v} className={(gone.has(v)?'gone':'')+(v===fresh?' fresh':'')}>{money(v)}</li>
@@ -74,7 +76,7 @@ export function Vault(props:Props&{audible?:boolean,tone?:(n:number)=>void}){
  return <div className={'arena vault'+(self?' vHand':' vBig')+(ended?' over':'')}>
  <Results {...props}/>
  {!ended&&<div className="vTop">
- <strong key={c.moves+String(mine)}>{deciding?turn+' · deal or no deal?':c.offer!==undefined?'The Banker is on the line…':picking?turn+' · choose a case to keep':turn+' · '+(mine?'tap a case to open':'open a case')}</strong>
+ <strong key={c.moves+String(mine)}>{deciding?turn+' · bank or no bank?':c.offer!==undefined?'The Banker is on the line…':picking?turn+' · choose a case to keep':turn+' · '+(mine?'tap a case to open':'open a case')}</strong>
  {!picking&&c.offer===undefined&&<span className="vMeter" aria-label={untilCall?'The Banker calls in '+untilCall+' cases':'Last three cases'}><PhoneCall/>{untilCall?<>{[0,1,2].map(i=><i key={i} className={i<3-untilCall?'on':''}/>)}<small>Banker calls in {untilCall}</small></>:<small>Last three cases</small>}</span>}
  </div>}
  <ol className="vLadder low" aria-label="Small prizes">{prizes.slice(0,10).map(plate)}</ol>
@@ -82,16 +84,16 @@ export function Vault(props:Props&{audible?:boolean,tone?:(n:number)=>void}){
  <div className="vBoxes" aria-hidden={deciding}>{prizes.map((_,i)=>{
  const held=c.kept.indexOf(i),open=out.includes(i)&&held===-1,can=!ended&&!busy&&!scene&&c.offer===undefined&&mine&&!open&&held===-1
  return <button key={i} className={'vBox'+(open?' open':held!==-1?' kept':'')+(can?' can':'')} disabled={!can} aria-label={'Case '+(i+1)+(open?', '+money(c.opened[i]):held!==-1?', kept by '+names[held]:'')} onClick={()=>pick(i)}>
- {open?<em className={big(c.opened[i])?'hi':'lo'}>{money(c.opened[i])}</em>:<b>{ended&&c.opened[i]!==undefined?money(c.opened[i]):i+1}</b>}{held!==-1&&<small>{mascot(names[held],held)}</small>}</button>
+ {open?<em className={big(c.opened[i])?'hi':'lo'}>{money(c.opened[i])}</em>:<><img src={held!==-1?'/box-kept.webp':'/box.webp'} alt="" draggable={false}/><b>{ended&&c.opened[i]!==undefined?money(c.opened[i]):i+1}</b></>}{held!==-1&&<small>{mascot(names[held],held)}</small>}</button>
  })}</div>
- {scene?.type==='reveal'&&<div className="vShow reveal" key={'r'+scene.box}><span>Case {scene.box+1}</span><strong className={big(c.opened[scene.box])?'hi':'lo'}>{money(c.opened[scene.box])}</strong><small>{big(c.opened[scene.box])?'Ouch. That’s off the board.':'Phew! A small one goes.'}</small></div>}
+ <div className={'vShow reveal'+(scene?.type==='reveal'?'':' off')} aria-hidden={scene?.type!=='reveal'}><div className="vFilm"><video ref={film} src="/box-open.mp4" muted playsInline preload="auto"/>{scene?.type==='reveal'&&<><span key={'n'+scene.box}>{scene.box+1}</span><strong key={'v'+scene.box} className={big(c.opened[scene.box])?'hi':'lo'}>{money(c.opened[scene.box])}</strong></>}</div>{scene?.type==='reveal'&&<small key={'s'+scene.box}>Case {scene.box+1} · {big(c.opened[scene.box])?'ouch, that’s off the board':'phew, a small one goes'}</small>}</div>
  {(scene?.type==='ring'||scene?.type==='talk')&&<div className={'vShow call is-'+scene.type} key="call"><img src="/banker.jpg" alt=""/><div><span><PhoneCall/>The Banker is calling…</span>{scene.type==='talk'&&<p>“{scene.line[2]}”</p>}</div></div>}
  {deciding&&<div className="vShow offer" key="offer"><img src="/banker.jpg" alt=""/><div>
  <span>The Banker’s offer to {mine?'your team':names[c.side]}</span><strong>{money(c.offer!)}</strong>
- {mine?<div className="vDeal"><button className="deal" disabled={busy} onClick={()=>pick(-1)}>Deal<small>Bank {money(c.offer!)}</small></button><button className="nodeal" disabled={busy} onClick={()=>pick(-2)}>No deal<small>Keep playing</small></button></div>
- :<p>{scene.line&&!self?'“'+scene.line[2]+'”':self?names[c.side]+' are deciding…':'Deal, or no deal?'}</p>}
+ {mine?<div className="vDeal"><button className="deal" disabled={busy} onClick={()=>pick(-1)}>Bank<small>Take {money(c.offer!)}</small></button><button className="nodeal" disabled={busy} onClick={()=>pick(-2)}>No bank<small>Keep playing</small></button></div>
+ :<p>{scene.line&&!self?'“'+scene.line[2]+'”':self?names[c.side]+' are deciding…':'Bank, or no bank?'}</p>}
  </div></div>}
- {(scene?.type==='deal'||scene?.type==='nodeal')&&<div className={'vShow verdict is-'+scene.type} key="verdict"><strong>{scene.type==='deal'?'Deal!':'No deal!'}</strong><span>{scene.type==='deal'?names[scene.side]+' bank '+money(scene.amount):names[scene.side]+' turn down '+money(scene.amount)}</span>{!self&&<p>“{scene.line[2]}”</p>}</div>}
+ {(scene?.type==='deal'||scene?.type==='nodeal')&&<div className={'vShow verdict is-'+scene.type} key="verdict"><strong>{scene.type==='deal'?'Banked!':'No bank!'}</strong><span>{scene.type==='deal'?names[scene.side]+' bank '+money(scene.amount):names[scene.side]+' turn down '+money(scene.amount)}</span>{!self&&<p>“{scene.line[2]}”</p>}</div>}
  </div>
  <ol className="vLadder top" aria-label="Big prizes">{prizes.slice(10).map(plate)}</ol>
  <div className="vTeams">{g.teams.map((team,i)=>{

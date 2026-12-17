@@ -2116,7 +2116,7 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 @keyframes plateOut{0%{opacity:1;filter:none;scale:1.12;box-shadow:0 0 0 .2em #fff}60%{opacity:1;filter:none;scale:1.12}}
 .vStage{grid-area:stage;position:relative;display:grid;min-width:0}
 .vBoxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2.3vh 1.1vw;align-content:center;transition:opacity .3s,filter .3s}
-.vStage:has(.vShow) .vBoxes{opacity:.16;filter:blur(2px)}
+.vStage:has(.vShow:not(.off)) .vBoxes{opacity:.16;filter:blur(2px)}
 .arena.vault .vBox{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:9.6vh;padding:0;margin:0;border:.14em solid #ffd6dc;border-radius:.5em;background:linear-gradient(#ff6c66 0 26%,#7c0c26 26% 30%,#e3223f 30% 70%,#b61233);box-shadow:0 .28em 0 #5c0a1e,0 .5em .7em #0006,inset 0 .14em #ffffff59;color:#231a3b;font:inherit;opacity:1;transition:translate .15s,scale .15s}
 .vBox:before{content:'';position:absolute;left:50%;top:28%;translate:-50% -50%;width:18%;height:16%;border-radius:.16em;background:linear-gradient(#ffe9a6,#e2a315);box-shadow:0 .1em #0005}
 .vBox b{margin-top:22%;min-width:1.9em;padding:.06em .3em;border-radius:.3em;background:#fff7e3;box-shadow:inset 0 -.12em #d9c9a3;font-size:1.25em;line-height:1.1}
@@ -2178,7 +2178,7 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 .vault.vHand .vTeams{gap:8px}
 .vault.vHand .vTeams>div{grid-template-areas:"i n" "s s" "w w";grid-template-columns:auto 1fr;padding:8px 10px;gap:2px 6px;border-width:2px}
 .vault.vHand .vTeams i{font-size:1.2em}
-.vault.vHand .vStage:has(.vShow){min-height:250px}
+.vault.vHand .vStage:has(.vShow:not(.off)){min-height:250px}
 .vault.vHand .vShow.call,.vault.vHand .vShow.offer{grid-template-columns:1fr;justify-items:center;text-align:center;gap:8px;padding:0}
 .vault.vHand .vShow>div{justify-items:center;width:100%}
 .vault.vHand .vShow img{width:84px;border-width:3px}
@@ -2189,3 +2189,28 @@ dialog.briefing{background:#0c1440 url(/bg-stage.jpg) center/cover}
 @media(prefers-reduced-motion:reduce){.vBox.can,.vShow.is-ring img,.vShow.call svg,.vShow,.vShow strong,.vLadder li.fresh{animation:none!important}}
 .vault.over .vBox.kept b{font-size:.8em;margin-top:24%}
 .vault.vHand .vTeams b{white-space:normal;overflow-wrap:anywhere;font-size:.92em}
+
+/* Bank or No Bank: rendered cases and the opening film */
+.play .arena.vault .vBox{height:11.6vh;width:auto;aspect-ratio:1.087;justify-self:center;border:0;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 .3em .35em #0009)}
+.vBox:before{display:none}
+.vBox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.play .arena.vault .vBox b{position:absolute;left:50.5%;top:70%;translate:-50% -50%;margin:0;min-width:0;padding:0;background:none;box-shadow:none;font-size:1.3em;line-height:1;color:#2a1b12}
+.play .arena.vault .vBox.kept{background:none;box-shadow:none;filter:drop-shadow(0 0 .7em #ffc93ccc)}
+.play .arena.vault .vBox.open{height:11.6vh;aspect-ratio:1.087;filter:none;border:.12em dashed #ffffff40;border-radius:.5em;background:#080b24cc}
+.vBox small{right:-.1em;top:.5em}
+.vBoxes{gap:1.5vh 1.1vw}
+.vault.over .vBox.kept b{font-size:.62em;margin:0}
+.play .arena.vault.vHand .vBox,.play .arena.vault.vHand .vBox.open{height:auto;width:100%;aspect-ratio:1.087}
+.vault.vHand .vBox b{font-size:1.05em}
+.vault.vHand .vBoxes{gap:8px 6px}
+.vShow.reveal{gap:0;align-content:center}
+.vShow.reveal.off{display:none}
+.vFilm{position:relative;width:min(50vh,100%);aspect-ratio:1}
+.vFilm video{width:100%;height:100%;object-fit:cover;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent 100%);mask:radial-gradient(closest-side,#000 70%,transparent 100%)}
+.vShow.reveal .vFilm span{position:absolute;left:50%;top:65.5%;translate:-50% -50%;padding:0;background:none;color:#2a1b12;font-size:2.1em;line-height:1}
+.vShow.reveal .vFilm strong{position:absolute;left:50%;top:24%;translate:-50% -50%;min-width:0;white-space:nowrap;font-size:2.2em;animation:plateFlip .7s 2.3s both}
+.vShow.reveal small{margin-top:-1.2em;padding:.25em .9em;border-radius:99px;background:#0a0d2be6;font:800 .7em Nun;animation:stagePop .4s 2.9s both;z-index:1}
+.vault.vHand .vFilm{width:min(250px,100%)}
+.vault.vHand .vShow.reveal .vFilm strong{font-size:1.7em}
+.vault.vHand .vShow.reveal .vFilm span{font-size:1.5em}
+.vault.vHand .vShow.reveal small{margin-top:-2.2em}

@@ -390,7 +390,7 @@ export async function POST(req:Request){
  if(typeof b.question!=='string'||b.question.length>200)return err('Question too long')
  const options=b.kind==='choice'?b.options:[]
  if(!Array.isArray(options)||(b.kind==='choice'&&options.length!==4)||options.some(v=>typeof v!=='string'||v.length>60))return err('Check the choices')
- if(b.kind==='vault'&&(!named||g.teams.length!==2))return err('Choose two teams for Vault Rivals')
+ if(b.kind==='vault'&&(!named||g.teams.length!==2))return err('Choose two teams for Bank or No Bank')
  if(b.kind==='bash'&&(!named||g.teams.length!==2))return err('Choose two teams for Tug of War')
  const sides=named?g.teams:b.ids.map(id=>[id])
  const minimum=b.kind==='hunt'?5:b.kind==='mafia'?4:b.kind==='imposter'?3:['race','kart','circuit'].includes(b.kind)?2:1
