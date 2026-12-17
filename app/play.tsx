@@ -8,6 +8,7 @@ import {Drawing} from './drawing'
 import {Race} from './tap-race'
 import {Golf} from './golf'
 import {Modes} from './modes'
+import {Vault} from './vault'
 import {Hidden} from './arena-ui'
 import {Clue,Hangman,TwentyOne} from './party'
 import {Arcade} from './boards'
@@ -106,7 +107,7 @@ export function Play(props:Props){
  lock(true)
  try{await go(value===undefined?'buzz':'answer',{answer:value})}finally{lock(false)}
  }
- return <section className={s.party?.lead?'play liveBuzz creative':buzz?'play liveBuzz':s.board||s.party?'play gaming':'play'}>
+ return <section className={s.party?.lead?'play liveBuzz creative':buzz?'play liveBuzz':s.party?.cases?'play gaming studio':s.board||s.party?'play gaming':'play'}>
  {self&&!s.board&&s.kind!=='cards'&&<div className="identity"><Face n={self.face}/>{self.name}</div>}
  {s.rounds&&s.rounds>1&&<b>Round {s.leg} of {s.rounds}</b>}
  <div className={'countdown'+(seconds<=5&&!ended?' urgent':'')} role="timer"><Timer/>{ended&&buzz&&g.winner?'Judging':ended?(seconds===0&&!s.stopped?'Time’s up!':'Round closed'):Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</div>
@@ -114,7 +115,7 @@ export function Play(props:Props){
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
- :['hunt','snap','vault'].includes(s.kind)?<Modes key={g.epoch} {...partyProps}/>:['race','bash'].includes(s.kind)?<Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
+ :s.party?.cases?<Vault key={g.epoch} {...partyProps} audible={props.audible} tone={props.tone}/>:['hunt','snap','vault'].includes(s.kind)?<Modes key={g.epoch} {...partyProps}/>:['race','bash'].includes(s.kind)?<Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
  {s.party&&<Clue {...partyProps}/>}
  <div className="guessPanel">
  {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>

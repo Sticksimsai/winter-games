@@ -45,7 +45,7 @@ function castFor(data,payload){
 }
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
 const photos=JSON.parse(await readFile('render-dist/photos.json','utf8').catch(()=>'{}'))
-const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain'}
+const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain',mp3:'audio/mpeg'}
 const server=createServer(async(req,res)=>{
  try{
  const path=req.url.split('?')[0]
@@ -79,7 +79,7 @@ const server=createServer(async(req,res)=>{
  return
  }
  const file=path==='/'?'index.html':path.slice(1)
- if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg)$/.test(file))return res.writeHead(404).end()
+ if(!/^[a-zA-Z0-9_-]+\.(html|js|css|woff2|svg|txt|webp|jpg|mp3)$/.test(file))return res.writeHead(404).end()
  const data=await readFile('render-dist/'+file)
  if(file.startsWith('photo-'))res.setHeader('Cache-Control','public,max-age=31536000,immutable')
  res.writeHead(200,{'Content-Type':types[file.split('.').pop()]}).end(data)

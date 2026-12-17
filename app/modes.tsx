@@ -1,21 +1,13 @@
 import {useEffect,useState} from 'react'
 import {Face} from './art'
 import {Results,type Props} from './arena-ui'
-import {lights,stones,distance,prizes} from './arena'
+import {lights,stones,distance} from './arena'
 
 const fish=['🐙','🐡','🐳','🦀','🐢','🐠']
-const money=(n:number)=>'£'+n.toLocaleString('en-GB')
 export function Modes(props:Props){
- const {g,self,go,ended,offset}=props,s=g.session!,p=s.party!,a=p.snap,c=p.cases
+ const {g,self,go,ended,offset}=props,s=g.session!,p=s.party!,a=p.snap
  const players=s.ids.map(id=>g.players.find(x=>x.id===id)!)
  const [busy,wait]=useState(false)
- const [reveal,flash]=useState<number>()
- useEffect(()=>{
- if(!c||c.last===undefined||self||ended)return
- flash(c.last)
- const t=setTimeout(()=>flash(undefined),1550)
- return ()=>clearTimeout(t)
- },[c?.last,!!self,ended])
  async function choose(act:string,index:number,moves:number,pid?:string){
  if(busy||ended)return
  wait(true)
@@ -31,27 +23,6 @@ export function Modes(props:Props){
  return <button key={i} disabled={!mine||seen||cool||busy||ended} className={matched?'matched':seen?'seen':''} aria-label={'Card '+(i+1)+(seen?' '+fish[value]:'')} onClick={()=>choose('flip',i,a.moves)}><span key={value??'back'}>{seen?fish[value]:'?'}</span></button>
  })}</div>
  <div className="fishPoints">{players.map((x,i)=>(!self||x.id===self.id)&&<b key={x.id} className={i===a.turn&&!ended?'activeSeat':''}><Face n={x.face}/>{x.name} · {a.score[i]}</b>)}</div>
- </div>
- }
- if(c){
- const mine=g.teams[c.side].includes(self?.id||''),decision=c.offer!==undefined
- const pick=(n:number)=>choose('box',n,c.moves)
- return <div className="arena bank">
- <Results {...props}/>
-  {reveal!==undefined&&<div className="caseShow" key={reveal}>Case {reveal+1}<strong>{money(c.opened[reveal])}</strong></div>}
- <div className="bankScores">{g.teams.map((team,i)=>{
- const box=c.kept[i],value=c.bank[i]??(ended?c.opened[box]:undefined)
- return <div key={i} className={i===c.side&&!ended?'activeSeat':''}>{g.names![i]}{team.includes(self?.id||'')?' · You':''}<small>{box===undefined?'Choose a case':'#'+(box+1)+(value===undefined?' • Reserved':' • '+money(value))}</small></div>
- })}</div>
- {!ended&&<strong className="phaseHead" key={c.moves}>{mine?'Your team':g.names![c.side]} · {decision?'Offer '+money(c.offer!):c.kept.length<2?'Reserve a case':'Open a case'}</strong>}
- {decision&&mine&&!ended&&<div className="tableActions"><button className="yellow" disabled={busy} onClick={()=>pick(-1)}>Bank {money(c.offer!)}</button><button disabled={busy} onClick={()=>pick(-2)}>Keep playing</button></div>}
- <div className="strongroom">{prizes.map((_,i)=>{
- const open=i in c.opened,held=c.kept.indexOf(i)
- return <button key={i} className={open?'opened':held!==-1?'reserved':''} disabled={ended||busy||decision||!mine||open||held!==-1} onClick={()=>pick(i)}>
- <span key={String(open)}>{open?money(c.opened[i]):i+1}</span>{held!==-1&&<small>{g.names![held]}</small>}</button>
- })}</div>
- {c.last!==undefined&&!ended&&<b className="phaseNews" key={c.last}>Case {c.last+1} · {money(c.opened[c.last])} gone</b>}
- {!ended&&<div className="prizeStrip">{prizes.map(n=><span key={n} className={Object.values(c.opened).includes(n)?'gone':''}>{money(n)}</span>)}</div>}
  </div>
  }
  return <Valley {...props} choose={choose} busy={busy}/>
