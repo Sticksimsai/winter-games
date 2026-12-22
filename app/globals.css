@@ -2535,3 +2535,27 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .bkTitle{top:43%}
 .bk.bkHand{padding:12px;border-radius:18px;background:linear-gradient(#18206a,#0a0d2b)}
 .play:has(>.bk.bkHand){padding:6px}
+
+/* Say What You See */
+.triSelect{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:8px auto;font-size:18px}
+.triSelect select{font:inherit;color:#172851;border:2px solid #183063;border-radius:12px;background:white;padding:9px 16px;max-width:100%;width:auto}
+.pxPuzzle{min-width:0}
+.triBoard{width:100%;margin:auto;color:#15284d;background:white;border-radius:24px;padding:clamp(10px,1.6vw,26px);box-shadow:0 5px 0 #0d193854}
+.triHeader,.triAnswer{display:flex;align-items:center;gap:.6em;font-size:clamp(16px,1.8vw,32px)}
+.triHeader b{border-radius:2em;padding:.2em .7em;background:#d7fae1;color:#0c6848;font-size:.88em}
+.triHeader b[data-level="3"]{background:#ffeac9;color:#96450b}
+.triHeader b:is([data-level="4"],[data-level="5"]){background:#ffe2e5;color:#b71b3c}
+.triHeader small{margin-left:auto;color:#506383;white-space:nowrap}
+.triPhotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1vw,18px);margin:clamp(10px,1.25vw,22px) 0}
+.triPhotos figure{margin:0;min-width:0;animation:triIn .35s backwards}
+.pxShow .triPhotos button{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;max-height:34vh;background:white;padding:5%;border:2px solid #e7ebf2;border-radius:clamp(10px,1.6vw,24px);box-shadow:none;cursor:zoom-in;grid-template: minmax(0,1fr)/minmax(0,1fr)}
+.pxShow .triPhotos button svg{max-width:30vh}
+.pxShow .triPhotos button:hover{border-color:#7e9cf4}
+.pxShow .triPhotos button svg,.pxShow .pxZoom span svg{display:block;position:static;width:100%;height:auto;aspect-ratio:1;max-height:100%;background:white;border-radius:0;overflow:hidden}
+.pxShow .pxZoom span{width:min(85vw,78dvh);aspect-ratio:1;background:white;padding:3%;border-radius:22px}
+.triAnswer{justify-content:center;gap:.2em;min-height:1.6em}
+.triAnswer i{border-bottom:3px solid #425989;width:min(.72em,4vw)}
+.triAnswer small{margin-left:.45em;color:#52637e;font-size:.72em;white-space:nowrap}
+.triAnswer strong{font-size:1.3em;color:#097557;animation:triIn .32s}
+@keyframes triIn{from{opacity:0;transform:translateY(8px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.triPhotos figure,.triAnswer strong{animation:none}}

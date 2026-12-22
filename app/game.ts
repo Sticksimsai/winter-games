@@ -3,7 +3,9 @@ export type Player={id:string,name:string,face:number,score:number,openingPoints
 export const initial={players:['Mum','Dad','Sophie','Jack','Grandma','Max'].map((name,i):Player=>({name,id:String(i),face:i,score:0,form:[]})),round:1,mode:0,open:false,winner:'',epoch:0,teams:[[],[]] as string[][],spin:0,pick:'',finale:false,cheers:[] as {id:string,face:number,name:string,icon:number,at:number}[],history:[] as {id:string,round:number,double?:boolean,results:Record<string,Outcome>}[]}
 export type PlayKind='who'|'memory'|'rebus'|'kart'|'hunt'|'snap'|'vault'|'bash'|'circuit'|'buzz'|'text'|'choice'|'grid'|'dots'|'charades'|'draw'|'hang'|'cards'|'race'|'golf'|'imposter'|'mafia'
 export type Mystery={secrets:number[],out:number[][],turn:number,moves:number,winner:number,order:number[],fresh:boolean,cast?:string,preview?:string,status?:string}
+export const pictureCategories=["Animals", "Education", "History", "Seasons", "Food & Drink", "Geography", "Sports", "Entertainment"]
 export type Session={
+ category?:string,played?:number[],
  who?:Mystery,notes?:Record<string,string>,level?:number,takes?:number[],labels?:string[],
  letters?:number,initial?:string,hint?:boolean,
  solution?:string,corrections?:Record<string,number[]>,pictureIds?:number[],edits?:Record<string,number>,

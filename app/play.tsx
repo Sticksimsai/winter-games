@@ -1,3 +1,4 @@
+import {pictureCategories} from './game'
 import {MysteryBoard} from './mystery'
 import {PictureGame} from './picture-game'
 import {PlayerButton} from './player-menu'
@@ -26,7 +27,7 @@ const kinds=[['smart','Smarter Than a 12 Year Old?',GraduationCap],['kart',party
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [easy,simple]=useState(true)
- const [kind,pick]=useState<PlayKind>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
+ const [kind,pick]=useState<PlayKind|'smart'>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
  const paired=g.players.filter(p=>p.key)
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
  const mini=kind in arcade,count=g.names?.length||ids.length
@@ -38,7 +39,7 @@ function Setup({g,go,online}:Props){
  const teamOnly=['who','bash','smart'],soloOnly=['rebus','memory','mafia','imposter','hunt'],teamsOn=!!g.names?.length
  const fits=(id:string)=>id==='smart'?(g.names?.length||0)>=2:teamOnly.includes(id)?g.names?.length===2:soloOnly.includes(id)?!teamsOn:true
  const defaults:Record<string,string>={who:'300',kart:'180',hunt:'300',vault:'300',snap:'180',golf:'25',bash:'30',mafia:'240',circuit:'90',imposter:'120',draw:'120'}
- function choose(id:PlayKind){
+ function choose(id:PlayKind|'smart'){
  pick(id)
  if(id!==kind&&(defaults[id]||defaults[kind]))time(defaults[id]||'60')
  }
@@ -51,7 +52,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),rounds:kind==='rebus'&&!g.soundOnly?1:Number(fields.get('rounds')),ai:fields.has('ai'),ids,...(kind==='smart'?{kind:'text',duration:300,rounds:1,question:smartTag+':'+(fields.get('count')||12)}:kind==='vault'?{kind:'text',duration:300,rounds:1,question:bankTag+':'+(fields.get('seat')||'')}:{kind,duration:kind==='memory'?90:Number(duration),question:fields.get('question')||''}),options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{category:fields.get('category')||undefined,double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),ai:fields.has('ai'),ids,...(kind==='smart'?{kind:'text',duration:300,rounds:1,question:smartTag+':'+(fields.get('count')||12)}:kind==='vault'?{kind:'text',duration:300,rounds:1,question:bankTag+':'+(fields.get('seat')||'')}:{kind,rounds:Number(fields.get('rounds')),duration:kind==='memory'?90:Number(duration),question:fields.get('question')||''}),options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{teamsOn?'Team game':'Individual game'}</h2>
  <div className="formatBar" role="group" aria-label="Format"><button type="button" aria-pressed={!teamsOn} onClick={()=>{if(teamsOn&&lose())go('configure',{names:[]})}}><UserRound/>Individual</button><button type="button" aria-pressed={teamsOn} onClick={()=>{if(!teamsOn)go('mode',{mode:2})}}><UsersRound/>Teams</button></div>
@@ -66,11 +67,12 @@ function Setup({g,go,online}:Props){
  <button type="button" onClick={()=>{if(!teamsOn)go('mode',{mode:2});else if(g.names?.length===2){if(lose())go('configure',{names:[]})}else if(lose())go('mode',{mode:2})}}>{!teamsOn?'Set up teams':g.names?.length===2?'Play individually':'Change format'}</button>
  <div className="kind">{other.map(tile)}</div></div>}
  <h3 className="step"><b>2</b>Set it up</h3>
- {kind==='smart'?<div className="partyHint">Teams · Each team’s leader holds the buzzer. First to buzz answers; a wrong answer locks the team out. Questions are read aloud on the TV.<label className="countPick">Questions<select name="count" defaultValue="12"><option>10</option><option>12</option><option>15</option></select></label></div>:kind==='vault'?<div className="partyHint">One {teamsOn?'team':'player'} sits in the hot seat against the Banker and opens the cases{teamsOn?' through their leader’s phone':''}. Everyone else votes on their phone when the Banker calls. The cutscenes and the Banker’s voice play on the TV.<label className="countPick">In the hot seat<select name="seat" key={teamsOn?'t':'p'}>{teamsOn?g.names!.map((n,i)=><option key={i} value={'t'+i}>{n}</option>):ids.map(id=><option key={id} value={'p'+id}>{g.players.find(p=>p.id===id)?.name}</option>)}</select></label></div>:kind==='who'?<div className="partyHint">{wrongSides?'Choose two teams and finish the wheel first.':'Pick a secret face, ask yes or no questions and cross out suspects.'}{g.castReady&&<label><input name="fresh" type="checkbox"/> Fresh Higgsfield cast each round · uses API credit</label>}</div>:visual?<div className="partyHint">{g.names?.length?'Choose individual play to score each phone separately.':kind==='memory'?'24 objects · 30 seconds to study the photos, 60 seconds to list them.':'Two or three photos make one word. Buzz in and say it aloud.'}</div>:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
+ {kind==='smart'?<div className="partyHint">Teams · Each team’s leader holds the buzzer. First to buzz answers; a wrong answer locks the team out. Questions are read aloud on the TV.<label className="countPick">Questions<select name="count" defaultValue="12"><option>10</option><option>12</option><option>15</option></select></label></div>:kind==='vault'?<div className="partyHint">One {teamsOn?'team':'player'} sits in the hot seat against the Banker and opens the cases{teamsOn?' through their leader’s phone':''}. Everyone else votes on their phone when the Banker calls. The cutscenes and the Banker’s voice play on the TV.<label className="countPick">In the hot seat<select name="seat" key={teamsOn?'t':'p'}>{teamsOn?g.names!.map((n,i)=><option key={i} value={'t'+i}>{n}</option>):ids.map(id=><option key={id} value={'p'+id}>{g.players.find(p=>p.id===id)?.name}</option>)}</select></label></div>:kind==='who'?<div className="partyHint">{wrongSides?'Choose two teams and finish the wheel first.':'Pick a secret face, ask yes or no questions and cross out suspects.'}{g.castReady&&<label><input name="fresh" type="checkbox"/> Fresh Higgsfield cast each round · uses API credit</label>}</div>:visual?<div className="partyHint">{g.names?.length?'Choose individual play to score each phone separately.':kind==='memory'?'24 objects · 30 seconds to study the photos, 60 seconds to list them.':'Three pictures, one word. Connect the sounds or ideas and buzz in.'}</div>:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
- {kind!=='smart'&&kind!=='vault'&&<div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max={kind==="rebus"&&!g.soundOnly?1:10} required defaultValue={kind==="rebus"&&g.soundOnly?5:1}/></label>
+ {kind==='rebus'&&<label className="triSelect">Category<select name="category">{pictureCategories.map(c=><option key={c}>{c}</option>)}</select></label>}
+ {kind!=='smart'&&kind!=='vault'&&<div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue={kind==="rebus"?5:1}/></label>
  {kind==='memory'?<strong>30s study + 60s recall</strong>:<label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?120:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label>}</div>}
  {g.bonusReady&&<label className="bonusToggle"><input type="checkbox" name="double"/> ⚡ Double points round<small>Wins are worth 6 and draws 2</small></label>}
  <h3 className="step"><b>3</b>Who’s playing · {ids.length} selected</h3>

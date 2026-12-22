@@ -1,3 +1,4 @@
+import {pictureCategories} from '../../game'
 import {visual,dealPictures,pictureView} from './picture'
 import {finish,resolve,passGolf} from './arena'
 import {Room,prepare,playParty,visibleParty,freshPrompt} from './party'
@@ -8,7 +9,7 @@ import {env} from 'cloudflare:workers'
 import {priorRounds,removalPlan,newBoard,current,move,initial,usesBuzz,standings,Outcome,PlayKind} from '../../game'
 const err=(error:string)=>Response.json({error},{status:400})
 export async function POST(req:Request){
- const b=await req.json() as {fresh?:boolean,note?:string,cast?:string,prior?:{wins:number,draws:number,losses:number},easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
+ const b=await req.json() as {category?:string,fresh?:boolean,note?:string,cast?:string,prior?:{wins:number,draws:number,losses:number},easy?:boolean,paper?:number,rounds?:number,phoneView?:boolean,ai?:boolean,letter?:string,ink?:import('../../game').Stroke[],index:number,moves:number,names:string[],key:string,act:string,pid:string,epoch:number,spin:number,mode:number,name:string,face:number,code:string,results:Record<string,Outcome>,round:number,match:string,kind:PlayKind,question:string,options:string[],ids:string[],duration:number,answer:string,adminView:boolean,sessionProof?:string,returnProof?:boolean}
  const {key,act,pid}=b,id='aminleague01'
  if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key))return err('Invalid player')
  const secret=(env as unknown as {AMIN_ADMIN?:string}).AMIN_ADMIN
@@ -116,7 +117,10 @@ export async function POST(req:Request){
  const next=g.session={...s,question:'',options:s.kind==='choice'?['','','','']:[],party:undefined,passed:0,board:s.board?newBoard(s.board.sides):undefined,stopped:false,answers:{},submitted:[]}
  if(s.party?.ai)suggestion??=freshPrompt(s.kind,config)
  prepare(g,next,await suggestion)
- if(visual(next.kind))dealPictures(next,g.vault??={},s.leg+1)
+ if(visual(next.kind)&&!dealPictures(next,g.vault??={},s.leg+1)){
+ delete g.session
+ return
+ }
  mystery(s.who?.fresh,s.leg+1)
  brief(next,s.leg+1,s.rounds)
  if(s.kind==='buzz')g.buzzNumber=(g.buzzNumber||0)+1
@@ -261,7 +265,11 @@ export async function POST(req:Request){
  case 'newPhotos':{
  const s=g.session
  if(!s||s.startAt!==0||!visual(s.kind)||b.epoch!==g.epoch)return err('Game changed')
- dealPictures(s,g.vault??={})
+ if(s.kind==='rebus'&&b.category!==undefined){
+ if(!pictureCategories.includes(b.category))return err('Choose a picture category')
+ s.category=b.category
+ }
+ if(!dealPictures(s,g.vault??={}))return err('Not enough fresh puzzles for the remaining rounds. Choose another category.')
  break
  }
  case 'countdown':{
@@ -389,6 +397,7 @@ export async function POST(req:Request){
  if(!named||g.session||b.epoch!==g.epoch)return err('Game changed')
  g.mode=1;reset();break
  case 'start':{
+ if(b.kind==='rebus'&&b.category!==undefined&&!pictureCategories.includes(b.category))return err('Choose a picture category')
  if(b.epoch!==g.epoch||g.finale||g.session)return err('Game changed. Try again.')
  if(b.rounds!==undefined&&(!Number.isInteger(b.rounds)||b.rounds<1||b.rounds>10))return err('Choose 1–10 rounds')
  if(visual(b.kind)&&named)return err('Choose individual play for this game')
@@ -418,7 +427,8 @@ export async function POST(req:Request){
  const useAI=!g.session.easy&&b.ai===true&&['charades','draw','hang'].includes(b.kind)
  if(useAI)suggestion??=freshPrompt(b.kind,config)
  prepare(g,g.session,await suggestion)
- if(visual(g.session.kind))dealPictures(g.session,g.vault??={})
+ if(g.session.kind==='rebus')g.session.category=b.category
+ if(visual(g.session.kind)&&!dealPictures(g.session,g.vault??={}))return err('Choose a picture category')
  g.session.ends=Date.now()+1000*b.duration
  mystery(b.fresh===true)
  if(b.rounds)brief(g.session,1,b.rounds)
@@ -431,7 +441,7 @@ export async function POST(req:Request){
  reset();g.open=true;g.session={...session,party:undefined,passed:0,board:session.board?newBoard(session.board.sides):undefined,stopped:false,ends:Date.now()+1000*session.duration,answers:{},submitted:[]}
  if(session.party?.ai)suggestion??=freshPrompt(session.kind,config)
  prepare(g,g.session,await suggestion)
- if(visual(g.session.kind))dealPictures(g.session,g.vault??={})
+ if(visual(g.session.kind)&&!dealPictures(g.session,g.vault??={}))return err('No spare puzzles. Continue to the next round.')
  g.session.ends=Date.now()+1000*session.duration
  mystery(session.who?.fresh,session.leg)
  if(session.rounds)brief(g.session,session.leg||1,session.rounds)
@@ -462,7 +472,7 @@ export async function POST(req:Request){
  const briefing=session?.startAt!==undefined
  const photos=session&&visual(session.kind)?{
  notes:host&&b.adminView&&session.stopped?session.notes:paired?{[paired.id]:session.notes?.[paired.id]||''}:undefined,
- pictureIds:undefined,corrections:undefined,edits:paired?{[paired.id]:session.edits?.[paired.id]||0}:undefined,
+ played:undefined,pictureIds:undefined,corrections:undefined,edits:paired?{[paired.id]:session.edits?.[paired.id]||0}:undefined,
  ...(!briefing||host&&b.adminView?pictureView(session,now,!!(host&&b.adminView)):{})
  }:{report:undefined}
  if(photos.report&&!(host&&b.adminView))for(const score of photos.report.scores)if(score.id!==paired?.id)score.review=[]

@@ -28,10 +28,11 @@ for(const n of [3,10,12,16,24]){
  Object.assign(g.session,{kind:'rebus',options:['a','b','c']})
  assert(draw(players[0]).includes('BUZZ!')&&!draw(players[0]).includes('textarea'))
  assert.equal((draw(undefined,true).match(/<figure/g)||[]).length,3)
- Object.assign(g.session,{letters:7,solution:'Rainbow',options:['a','b'],submitted:ids,stopped:true})
+ Object.assign(g.session,{letters:7,solution:'Rainbow',options:['/clue-a.webp#0','/clue-b.webp#12','/clue-d.webp#15'],category:'Animals',submitted:ids,stopped:true})
  const judged=draw(undefined,true)
  assert(judged.includes('Show answer here')&&judged.includes('Correct +3')&&!judged.includes('Rainbow'))
- assert.equal((judged.match(/<figure/g)||[]).length,2)
+ assert.equal((judged.match(/<figure/g)||[]).length,3)
+ assert(judged.includes('Animals')&&!judged.includes('pxOp')&&!judged.includes('figcaption'))
  Object.assign(g.session,{kind:'memory',solution:undefined,report:{scores:ids.map((id,i)=>({id,hits:i<2?[0]:[],review:[]})),labels:['apple','fork'],leaders:ids.slice(0,2)}})
  for(const html of [draw(players[0]),draw(undefined,true)]){assert(html.includes('apple, 2 of '+n+' remembered'));assert(html.includes('fork, 0 of '+n+' remembered'))}
  delete g.session.report

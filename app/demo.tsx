@@ -1,3 +1,4 @@
+import {Clue} from './clue'
 import {useEffect,useState} from 'react'
 import type {ReactNode} from 'react'
 import type {PlayKind} from './game'
@@ -589,12 +590,17 @@ const kart:Scene[]=[false,true].map(power=>u=><>
 </>)
 
 function pictureDemo(memory:boolean):Scene[]{
- const paths=memory?['groceries/strawberry','kitchen-accessories/spoon','groceries/lemon','groceries/apple']:['kitchen-accessories/black-aluminium-cup','groceries/ice-cream']
+ if(!memory)return [false,true].map(reveal=>u=><g textAnchor="middle" fill="white">
+ <text x="160" y="28" fontSize="17">Three pictures · One word</text>
+ {['a#24','a#25','d#34'].map((id,i)=><g key={id} transform={'translate('+(23+i*94)+' '+(44-4*Math.sin(6*u+i))+')'}>
+ <rect width="86" height="80" rx="12"/><svg x="9" y="6" width="68" height="68"><Clue src={'/clue-'+id[0]+'.webp'+id.slice(1)}/></svg></g>)}
+ <text x="160" y="148" fill="#ffda57" fontSize="17">{reveal?'Buttercup!':'Buzz when you know'}</text></g>)
+ const paths=['groceries/strawberry','kitchen-accessories/spoon','groceries/lemon','groceries/apple']
  return [false,true].map(reveal=>u=><g textAnchor="middle" fill="white">
- <text x={160} y={30} fontSize={17}>{memory?reveal?'List what you remember':'Look closely':reveal?'Buzz and say it aloud':'Two photos · One word'}</text>
+ <text x={160} y={30} fontSize={17}>{reveal?'List what you remember':'Look closely'}</text>
  <rect x="8" y="42" width="304" height="78" rx="14"/>
- {memory&&reveal?<text x="160" y="90" fontSize="20" fill="#152156">Spoon, apple, lemon…</text>:paths.map((path,i)=><image key={path} x={130+(i-(memory?1.5:.5))*72} y={50-4*Math.sin(6*u+i)} width="60" height="60" href={!memory&&i===1?'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Cake0.jpg/960px-Cake0.jpg':'https://cdn.dummyjson.com/product-images/'+path+'/1.webp'}/>)}
- <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?(memory?'60 seconds':'Cupcake!'):memory?'30 seconds':'Buzz when you know'}</text></g>)
+ {reveal?<text x="160" y="90" fontSize="20" fill="#152156">Spoon, apple, lemon…</text>:paths.map((path,i)=><image key={path} x={130+(i-1.5)*72} y={50-4*Math.sin(6*u+i)} width="60" height="60" href={'https://cdn.dummyjson.com/product-images/'+path+'/1.webp'}/>)}
+ <text x={160} y={146} fill="#ffda57" fontSize={18}>{reveal?'60 seconds':'30 seconds'}</text></g>)
 }
 export const scenes:Record<PlayKind,Scene[]>={who:[0,1].map(step=>u=><>{['👩🏾‍🦱','👨🏻‍🦰','👵🏼','🧔🏽'].map((face,i)=><g key={i} transform={'translate('+(12+75*i)+' 34)'}><rect width="68" height="78" rx="9" fill={i===2&&u>.3?gold:cream}/><text x="34" y="53" fontSize="42">{face}</text>{!!step&&i!==2&&u>.2*i&&<path d="M6 6L62 72M62 6L6 72" stroke="#ff276d" strokeWidth="8"/>}</g>)}<text x="160" y="142" fontSize="17">{step?'Cross out the others':'Pick a secret face'}</text></>),memory:pictureDemo(true),rebus:pictureDemo(false),kart,hunt,vault,snap,circuit,bash,race,golf,imposter,mafia,buzz,text,choice,grid,dots,charades,draw,hang,cards}
 

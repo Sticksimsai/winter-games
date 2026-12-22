@@ -168,19 +168,40 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  const note='A00aAbCd.0_2a'
  assert.equal((await call('remember',a,{epoch,index:1,answer:'',note})).g.session.notes['1'],note)
  assert(!(await call('read',b)).g.session.notes['1'])
- const history={}
- for(let leg=1;leg<=5;leg++){
- const seen=new Set()
- for(let i=0;i<25;i++){
- const q={kind:'rebus'}
- pic.dealPictures(q,history,leg)
- const result=pic.pictureView(q,time,true)
- assert.equal(result.level,1)
- assert(!result.takes)
- assert(!seen.has(result.solution))
- seen.add(result.solution)
- assert(result.options.length===2||result.options.length===3)
+ const bank=JSON.parse(fs.readFileSync('app/api/game/picture.ts','utf8').split('const clues=')[1].split('export function visual')[0])
+ const categories=load('app/game.ts').pictureCategories
+ assert.equal(categories.length,8)
+ assert.equal(new Set(bank.map(q=>q.answer.toLowerCase())).size,bank.length)
+ assert.equal(new Set(bank.map(q=>q.photos.slice().sort().join())).size,bank.length)
+ for(const q of bank){
+ assert.match(q.answer,/^[a-z]+$/i)
+ assert.equal(q.photos.length,3)
+ assert.equal(new Set(q.photos).size,3)
+ for(const url of q.photos){
+ assert.match(url,/^\/clue-[a-e]\.webp#([0-9]|[12][0-9]|3[0-5])$/)
+ assert(fs.existsSync('public'+url.split('#')[0]))
  }
+ }
+ const history={}
+ for(const category of categories){
+ const q={kind:'rebus',category,rounds:10},seen=new Set()
+ for(let leg=1;leg<=10;leg++){
+ assert(pic.dealPictures(q,history,leg))
+ const x=pic.pictureView(q,time,true)
+ assert.equal(x.level,1+Math.floor((leg-1)*4/9))
+ assert.equal(x.category,category)
+ assert(!seen.has(x.solution))
+ seen.add(x.solution)
+ }
+ }
+ const mixed={kind:'rebus',rounds:10},mixedSeen=new Set()
+ for(let i=0;i<10;i++){
+ mixed.category=categories[i%2]
+ assert(pic.dealPictures(mixed,history,i+1))
+ const x=pic.pictureView(mixed,time,true)
+ assert.equal(x.category,mixed.category)
+ assert(!mixedSeen.has(x.solution))
+ mixedSeen.add(x.solution)
  }
  const deck=pic.pictureView({kind:'memory',pictureIds:Array.from({length:61},(_,i)=>i),stopped:true,ids:[]},time).report.labels
  const ids=['apple','strawberry','milk','sofa','cucumber','spoon','coffee','phone case','knife','potato'].map(x=>deck.indexOf(x))
@@ -215,28 +236,26 @@ const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(a
  assert.equal(result.session.report,undefined)
  assert.ok((await call('pictureScore',host,data)).error)
  row=structuredClone(snapshot)
- const rebus=(await start('rebus')).g
+ const rebus=(await call('start',host,{...settings,epoch:JSON.parse(row.data).epoch,kind:'rebus',rounds:2,category:'History',adminView:true})).g
+ assert.equal(rebus.session.category,'History')
+ assert(!rebus.session.played)
+ assert((await call('newPhotos',host,{epoch:rebus.epoch,category:'Unknown'})).error)
+ const change=category=>call('newPhotos',host,{epoch:rebus.epoch,category,adminView:true})
+ assert.equal((await change('Animals')).g.session.category,'Animals')
+ const back=(await change('History')).g.session
+ assert.notDeepEqual(back.options,rebus.session.options)
  const c=(await call('countdown',host,{epoch:rebus.epoch})).g.session
  time=c.startAt
  const puzzle=(await call('read',a)).g.session
- assert([2,3].includes(puzzle.options.length))
- const bank=JSON.parse(fs.readFileSync('app/api/game/picture.ts','utf8').split('const clues=')[1].split('export function visual')[0])
- assert(bank.length>=40)
- for(const q of bank){
- assert.match(q.answer,/^[a-z]+$/i)
- assert([2,3].includes(q.photos.length))
- assert(q.photos.every(url=>url.includes('960px-')||url.endsWith('/1.webp')))
- }
+ assert.equal(puzzle.options.length,3)
+ assert.equal(puzzle.category,'History')
+ assert(!puzzle.solution&&!puzzle.played&&!puzzle.labels)
  const admin=await call('read',host,{adminView:true})
- assert.equal(puzzle.letters,undefined)
- assert(admin.g.session.solution.length>2)
+ assert.equal(admin.g.session.solution.length,puzzle.letters)
  assert(!(await call('read',a,{adminView:true})).g.session.solution)
  assert((await call('letterHint',a,{epoch:rebus.epoch})).error)
  const hint=await call('letterHint',host,{epoch:rebus.epoch})
- assert.equal(hint.g.session.initial,undefined)
- assert.equal(hint.g.session.labels.length,hint.g.session.options.length)
- assert.ok(puzzle.options.every(url=>url.startsWith('https://')))
- assert(!puzzle.solution)
+ assert.equal(hint.g.session.initial,admin.g.session.solution[0])
  const payload={epoch:rebus.epoch,round:rebus.round}
  assert.ok((await call('answer',a,{...payload,answer:'guess'})).error)
  await call('buzz',a,payload)

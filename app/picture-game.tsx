@@ -1,5 +1,6 @@
+import {Clue} from './clue'
 import {photoURL,retryPhoto} from './photo-source'
-import {Fragment,useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {CSSProperties,ReactNode} from 'react'
 import type {Game,Player} from './game'
 import {Face} from './art'
@@ -47,24 +48,18 @@ function PhotoBuzz(props:Props){
  try{await go(action,{pid,round:g.round})}finally{lock(false)}
  }
  const word=s.solution||''
- const half=Math.ceil(s.duration/2),hintIn=Math.max(0,seconds-half),asked=useRef(false)
- // The host screen asks for the hint once, at half time, so nobody has to remember to.
- useEffect(()=>{
- if(!host||ended||s.hint||!online||seconds<=0||seconds>half||asked.current)return
- asked.current=true
- go('letterHint',{round:g.round}).catch(()=>{asked.current=false})
- },[host,ended,s.hint,online,seconds<=half])
-
+ const level=s.level||1
+ const difficulty=['Warm-up','Easy','Medium','Hard','Expert'][level-1]
  const state=place<0?ended?'Closed':'Ready':place<at?'Passed':place===at?'Your turn':place===at+1?'Up next':'Waiting'
- return <Shell game={props} phase="Sound it out" clock={<Clock n={seconds} total={s.duration}/>}>
+ return <Shell game={props} phase="One word" clock={<Clock n={seconds} total={s.duration}/>}>
  <div className="pxStage"><div className="pxPuzzle">
- <p className="pxHow">Say each picture out loud, left to right. Squash the sounds together to make one word.</p>
- <div className="pxSum">{s.options.map((src,i)=><Fragment key={src+i}>{i>0&&<i className="pxOp" aria-hidden="true">+</i>}<figure style={delay(i)}>
- <button aria-label={'Enlarge clue '+(i+1)} onClick={()=>enlarge(i)}><img src={photoURL(src)} onError={e=>retryPhoto(e.currentTarget,src)} alt={'Photo '+(i+1)}/></button>
- {s.labels?.[i]&&<b className="pxName">{s.labels[i]}</b>}</figure></Fragment>)}</div>
- {zoom>=0&&<button className="pxZoom" aria-label="Close enlarged photo" onClick={()=>enlarge(-1)}><img alt="Enlarged clue" src={photoURL(s.options[zoom])}/><X/></button>}
- <div className="pxAnswerRow"><i className="pxOp" aria-hidden="true">=</i><div className={'pxWord'+(reveal?' solved':'')} aria-live="polite" key={String(reveal)}>{reveal?word:'?'}</div></div>
- {!ended&&!reveal&&(s.hint?s.labels&&<b className="pxHint on"><Lightbulb/>Hint: read the names on the pictures</b>:<b className="pxHint"><Lightbulb/>{hintIn?'Picture names in '+hintIn+'s':'Picture names coming…'}</b>)}
+ <div className="triBoard">
+ <div className="triHeader"><b data-level={level}>{difficulty}</b>{s.category}<small>{level} / 5</small></div>
+ <div className="triPhotos">{s.options.map((src,i)=><figure key={src+i} style={delay(i)}>
+ <button aria-label={'Enlarge clue '+(i+1)} onClick={()=>enlarge(i)}><Clue src={src}/></button></figure>)}</div>
+ {zoom>=0&&<button className="pxZoom" aria-label="Close enlarged photo" onClick={()=>enlarge(-1)}><span><Clue src={s.options[zoom]}/></span><X/></button>}
+ <div className="triAnswer" aria-live="polite">{reveal?<strong>{word}</strong>:<>{s.initial&&<b>{s.initial}</b>}{Array.from({length:(s.letters||1)-(s.initial?1:0)},(_,i)=><i key={i}/>)}<small>{s.letters} letters</small></>}</div>
+ </div>
  {self?<><div className="pxIdentity"><Face n={self.face}/>{self.name}<b>{state}</b></div>
  {place<0&&!ended?<button className="pxBell" disabled={busy||!online} onClick={()=>act('buzz')}><Zap fill="currentColor"/>{busy?'Sending…':online?'BUZZ!':'Offline'}</button>:
  <div className="pxReceipt" key={state} role="status">{place>=0&&<b>#{place+1}</b>}{place<0?'Buzzers closed':place<at?'Good try!':place===at?'Say your word aloud!':place===at+1?'You’re next!':(place-at)+' ahead of you'}</div>}</>:
@@ -84,7 +79,7 @@ function PhotoBuzz(props:Props){
  })}</tbody></table></div></div>}
  </div>
  {host&&<footer className="pxActions">
- {!ended&&<button onClick={()=>act('letterHint')} disabled={busy||!!s.hint}><Lightbulb/>{s.hint?'Names shown':'Show picture names'}</button>}
+ {!ended&&<button onClick={()=>act('letterHint')} disabled={busy||!!s.hint}><Lightbulb/>{s.hint?'Hint shown':'First letter'}</button>}
  {s.solution&&(!ended||current)&&<button className="pxGold" aria-pressed={peek} onClick={()=>{show(!peek);tone?.(660)}}>{peek?<EyeOff/>:<Eye/>}{peek?'Hide answer':'Show answer here'}</button>}
  {!ended?<button onClick={()=>act('stop')}>Close buzzers</button>:<><button onClick={()=>act('skip')}>No points</button><button onClick={()=>act('replay')}><RefreshCw/>New puzzle</button></>}
  <button onClick={()=>act('close')}>Game menu</button>

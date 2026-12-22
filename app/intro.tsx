@@ -1,3 +1,4 @@
+import {pictureCategories} from './game'
 import {photoURL,retryPhoto} from './photo-source'
 import {PlayerButton} from './player-menu'
 import {Outfits,CourseGuide} from './circuit-ui'
@@ -13,7 +14,7 @@ const names={who:'Who’s Who',memory:'Memory Tray',rebus:'Say What You See',...
 const rules={
  who:['On your phone, choose one secret face together. Ask the other team a yes or no question aloud.','Tap to cross out faces, then pass. Guess correctly to win. A wrong final guess loses!'],
  memory:['Study the 24 photos for 30 seconds. Remember as many as you can!','You have 60 seconds to type or draw. The host checks handwriting. Each object counts once.'],
- rebus:['Two or three photos make one word. Say each photo out loud, left to right, then squash the sounds together. No letters to work out.','Buzz on your phone and say the word when your name appears. The picture names pop up at half time. A wrong guess passes to the next player.'],
+ rebus:['Three pictures lead to one word. Try saying them out loud or finding a connection in the category.','Buzz on your phone. When your name comes up, say the answer aloud. A wrong guess passes the turn.'],
  kart:['Race three laps indoors. Hold Gas to drive and let go to slow down. Steer left or right and pull back to brake.','Drive over the flame pads for a boost. Take the inside line to pass. Finish first or lead at the time limit.'],
  circuit:['Choose a racer on your phone. Follow the arrows up four stretches from bottom left to top left.','Jump over hurdles, drums and spinners. Tap Dash for speed every four seconds, or ride the yellow pads. First across wins.'],
 
@@ -132,6 +133,10 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  lock(true)
  try{await go('countdown',{cast:classic?undefined:s.who?.preview,question:f.get('question')||s.question,options:['A','B','C','D'].map((l,i)=>f.get(l)||s.options[i]||'')})}finally{lock(false)}
  }}>
+ {s.kind==='rebus'&&<label className="triSelect">Category<select value={s.category||'Animals'} disabled={!online||busy} onChange={async e=>{
+ lock(true)
+ try{await go('newPhotos',{category:e.target.value})}finally{lock(false)}
+ }}>{pictureCategories.map(c=><option key={c}>{c}</option>)}</select></label>}
  {quiz&&s.leg!>1&&<details><summary>Add a question or read it aloud</summary>
  <input name="question" maxLength={200} aria-label="Question" placeholder="Question"/>
  {s.kind==='choice'&&<div>{['A','B','C','D'].map(l=><input key={l} aria-label={'Choice '+l} name={l} placeholder={l} maxLength={60}/>)}</div>}</details>}
