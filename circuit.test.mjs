@@ -170,7 +170,10 @@ try{
  assert.equal(frame.players.length,12)
  assert.ok(frame.players[0].lane>kartStart(0).lane)
  assert.ok(frame.players[1].d>frame.players[2].d)
- await wait(1200)
+ const speed=frame.players[1].v
+ await wait(245)
+ assert.ok(frame.players[1].v>speed,'a short radio gap must not brake a held pedal')
+ await wait(955)
  assert.ok(frame.players.every(k=>k.v<1))
  console.log('Kart race, 24 three-lap finishes, gas, flame pads, grid hold, drafting, twelve controls and disconnect braking passed')
 }finally{kartRace.stop()}

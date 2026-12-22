@@ -164,7 +164,30 @@ export function Remote({g,self,ended,seconds,tone,kart=false,armed=true}:Props&{
  gas.current=on&&!ended;hold(gas.current);send()
  if(on){tone?.(520);try{navigator.vibrate?.(14)}catch{}}
  }
- useEffect(()=>{if(ended)throttle(false)},[ended])
+ const pedal=useRef<number|null>(null)
+ function release(id?:number){
+ if(id!==undefined&&pedal.current!==id)return
+ pedal.current=null;throttle(false)
+ }
+ useEffect(()=>{
+ if(!kart)return
+ if(ended||help)release()
+ const lift=(e:PointerEvent)=>release(e.pointerId)
+ const clear=()=>release()
+ const hide=()=>{if(document.hidden)clear()}
+ window.addEventListener('pointerup',lift,true)
+ window.addEventListener('pointercancel',lift,true)
+ window.addEventListener('blur',clear)
+ window.addEventListener('pagehide',clear)
+ document.addEventListener('visibilitychange',hide)
+ return ()=>{
+ window.removeEventListener('pointerup',lift,true)
+ window.removeEventListener('pointercancel',lift,true)
+ window.removeEventListener('blur',clear)
+ window.removeEventListener('pagehide',clear)
+ document.removeEventListener('visibilitychange',hide)
+ }
+ },[ended,help,kart,g.epoch])
  function leap(){
  if(ended||performance.now()-lastJump.current<520)return
  lastJump.current=performance.now();send(true);tone?.(742)
@@ -175,7 +198,7 @@ export function Remote({g,self,ended,seconds,tone,kart=false,armed=true}:Props&{
  {help&&<RaceHelp close={()=>guide(false)}/>}
  <div className="padsArea">
  <div className="dashStick" ref={pad} aria-label={kart?'Drag sideways to steer, down to brake':'Move in any direction'} onContextMenu={e=>e.preventDefault()}>{kart&&<b>BRAKE</b>}<i/></div>
- {kart?<button type="button" className={'turbo gas'+(down?' held':'')} aria-label="Gas. Hold to drive" aria-pressed={down} disabled={ended} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};throttle(true)}} onPointerUp={()=>throttle(false)} onPointerCancel={()=>throttle(false)} onLostPointerCapture={()=>throttle(false)} onKeyDown={e=>{if(e.key===' '||e.key==='Enter')throttle(true)}} onKeyUp={()=>throttle(false)} onBlur={()=>throttle(false)}><ChevronsUp strokeWidth={4}/>{armed?'GAS':'WAIT'}</button>:<div className="skyButtons">
+ {kart?<button type="button" className={'turbo gas'+(down?' held':'')} aria-label="Gas. Hold to drive" aria-pressed={down} disabled={ended} onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{e.preventDefault();pedal.current=e.pointerId;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};throttle(true)}} onLostPointerCapture={e=>{if(!e.buttons)release(e.pointerId)}} onKeyDown={e=>{if(e.key===' '||e.key==='Enter')throttle(true)}} onKeyUp={e=>{if(e.key===' '||e.key==='Enter')release()}} onBlur={()=>{if(pedal.current===null)release()}}><ChevronsUp strokeWidth={4}/>{armed?'GAS':'WAIT'}</button>:<div className="skyButtons">
  <button className={cool===4?'skyDash ignited':'skyDash'} disabled={ended||cool>0} onPointerDown={e=>{e.preventDefault();burst()}} onClick={e=>{if(!e.detail)burst()}}><Flame fill="currentColor"/>{cool?cool+'s':'Dash'}</button>
  <button disabled={ended} className="leap" onPointerDown={e=>{e.preventDefault();leap()}} onClick={e=>{if(!e.detail)leap()}}><ChevronsUp strokeWidth={4}/>Jump</button></div>}
  </div>

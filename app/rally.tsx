@@ -33,7 +33,7 @@ export function Rally(props:Props){
  if(tick>Math.floor(f.current.t)&&tick>=lineup&&tick<=grid)sound.current?.(tick===grid?990:495)
  if(next.winner>=0&&!f.current.done)sound.current?.(1000)
  f.current=next
- if(next.done||performance.now()-last>68){paint(next);last=performance.now();link(true)}
+ if(next.done||performance.now()-last>(skins.length>=8?105:68)){paint(next);last=performance.now();link(true)}
  }
  feed.onerror=()=>link(false)
  return()=>feed.close()

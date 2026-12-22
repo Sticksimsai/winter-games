@@ -1,5 +1,5 @@
 import {architecture,barriers,template,faces,tyres,extra} from './miks.js'
-import {road,lap,pads,lineup,type RaceFrame} from './kart'
+import {road,lap,pads,lineup,finishLine,type RaceFrame} from './kart'
 import {garageModel,loadPaint,paintSlot} from './garage'
 
 type V=[number,number,number]
@@ -132,7 +132,7 @@ function prop(kind:string){
 }
 
 export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
- const gl=canvas.getContext('webgl',{alpha:true,antialias:true})
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:skins.length<=6})
  if(!gl)return
  const program=gl.createProgram()!
  function shader(type:number,source:string){
@@ -193,35 +193,60 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  gl.enableVertexAttribArray(a);gl.enableVertexAttribArray(b)
  const tags=Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>('.kartLabel')||[])
  const buffers:WebGLBuffer[]=[]
- function upload(m:{data:number[]}){
+ function upload(m:{data:number[],indices?:Uint16Array}){
  const buffer=gl!.createBuffer()!
  buffers.push(buffer)
  gl!.bindBuffer(gl!.ARRAY_BUFFER,buffer)
  gl!.bufferData(gl!.ARRAY_BUFFER,new Float32Array(m.data),gl!.STATIC_DRAW)
  const count=m.data.length/6
+ const indexBuffer=m.indices?gl!.createBuffer():null
+ if(indexBuffer){
+ buffers.push(indexBuffer)
+ gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER,indexBuffer)
+ gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER,m.indices!,gl!.STATIC_DRAW)
+ }
  return (x=0,y=0,z=0,yaw=0,pitch=0)=>{
  gl!.bindBuffer(gl!.ARRAY_BUFFER,buffer)
  gl!.vertexAttribPointer(a,3,gl!.FLOAT,false,24,0);gl!.vertexAttribPointer(b,3,gl!.FLOAT,false,24,12)
  gl!.uniform3f(origin,x,y,z)
  gl!.uniform2f(turn,Math.cos(yaw),Math.sin(yaw))
  gl!.uniform2f(slope,Math.cos(pitch),Math.sin(pitch))
- gl!.drawArrays(gl!.TRIANGLES,0,count)
+ if(indexBuffer){
+ gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER,indexBuffer)
+ gl!.drawElements(gl!.TRIANGLES,m.indices!.length,gl!.UNSIGNED_SHORT,0)
+ }else gl!.drawArrays(gl!.TRIANGLES,0,count)
  }
  }
  const release=loadPaint(gl),tile=loc('tile')
- const land=upload(indoor()),car=upload(garageModel())
+ const land=upload(indoor()),car=upload(garageModel(true))
  const jet=upload(prop('jet')),shadow=upload(prop('shadow'))
- let last=performance.now(),focus=-1
+ let last=performance.now(),focus=-1,scale=1,average=17,samples=0,arrived=0,previous:RaceFrame|undefined
  const smooth=skins.map(()=>({d:0,lane:0}))
  function draw(f:RaceFrame,index:number,reverse:boolean,stamp:number){
- const ratio=Math.min(devicePixelRatio,1.6,1550/Math.max(canvas.clientWidth,canvas.clientHeight))
- const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio)
+ const interval=stamp-last
+ if(interval>0&&interval<160){
+ average+=.08*(interval-average)
+ if(++samples>=60){
+ // Only change the drawing buffer after sustained frame pressure.
+ if(average>25)scale=Math.max(.65,scale-.12)
+ else if(average<19)scale=Math.min(1,scale+.06)
+ samples=0
+ }
+ }
+ const width=canvas.clientWidth,height=canvas.clientHeight
+ const ratio=scale*Math.min(devicePixelRatio,1.6,1550/Math.max(width,height))
+ const w=Math.round(width*ratio),h=Math.round(height*ratio)
  if(!w||!h)return
  if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;gl!.viewport(0,0,w,h)}
  const amount=focus!==index||f.done?1:1-Math.exp(-Math.max(1,stamp-last)/43)
  focus=index;last=stamp
+ if(previous!==f){previous=f;arrived=stamp}
+ // Bridge the gaps between network updates, never predict a finish or a long outage.
+ const ahead=f.done?0:Math.min(.065,(stamp-arrived)/1000)
  f.players.forEach((k,i)=>{
- smooth[i].d+=(k.d-smooth[i].d)*amount;smooth[i].lane+=(k.lane-smooth[i].lane)*amount
+ const projected=Math.min(finishLine,k.d+k.v*ahead)
+ smooth[i].d+=(projected-smooth[i].d)*amount
+ smooth[i].lane+=(Math.max(-7.2,Math.min(7.2,k.lane+k.slide*ahead))-smooth[i].lane)*amount
  })
  const k=smooth[index],boosted=f.players[index].boost>f.t
  const here=road(k.d,k.lane),sign=reverse?-1:1
@@ -245,15 +270,16 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  land()
  const nearby=(d:number)=>Math.abs(((d-k.d+lap*4.5)%lap)-lap/2)<60
  const labels:number[][]=[]
- const width=canvas.clientWidth,height=canvas.clientHeight
  const labelWidth=Math.min(176,Math.max(88,height*.15))
  smooth.forEach(({d,lane},i)=>{
  const tag=tags[i]
  if(tag)tag.hidden=true
  if(!nearby(d))return
  const q=road(d,lane),r=f.players[i],angle=q.yaw+r.slide*.021
- const tilt=Math.atan((road(d+1).y-road(d-1).y)*.5)
+ const tilt=0 // The indoor circuit is level.
  if(cine?(q.x-x)*c+(q.z-z)*s<1:i!==index&&((q.x-x)*c+(q.z-z)*s<6||Math.hypot(here.x-q.x,here.z-q.z)<1.8))return
+ const depthAlong=(q.x-x)*c+(q.z-z)*s
+ if(!cine&&i!==index&&Math.abs((q.z-z)*c-(q.x-x)*s)>4+(depthAlong*v-y*u)*w/(zoom*h))return
  if(tag){
  const dx=q.x-x,dz=q.z-z,dy=q.y+3.6-y,along=dx*c+dz*s,depth=along*v+dy*u
  if(depth>(cine?2:i===index?4:9)&&depth<(cine?70:42)){
@@ -263,7 +289,7 @@ export function createTrack(canvas:HTMLCanvasElement,skins:number[]){
  !labels.some(([x,y])=>Math.abs(x-left)<labelWidth&&Math.abs(y-top)<Math.max(26,height*.04))){
  labels.push([left,top])
  tag.hidden=false
- tag.style.left=left+'px';tag.style.top=top+'px'
+ tag.style.transform='translate3d('+left+'px,'+top+'px,0)'
  }
  }
  }

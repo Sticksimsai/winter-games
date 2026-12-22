@@ -1339,7 +1339,7 @@ body:has(.rally){overflow:hidden}
 .kartTip{position:absolute;top:17%;left:50%;translate:-50%;padding:.35em .8em;background:#13163cd9;border-radius:1em;white-space:nowrap;font:900 clamp(12px,2vh,19px) Nun}
 .rally .dashResult{font-size:clamp(18px,3vh,38px)}
 @media(orientation:portrait){.kartTip{top:16%;left:35%;font-size:3.3vw}}
-.kartLabel{position:absolute;translate:-50% -100%;font:clamp(11px,1.8vh,22px) Fred;padding:.08em .45em;border:2px solid;border-radius:1em;background:#14142ad9;pointer-events:none;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kartLabel{position:absolute;left:0;top:0;translate:-50% -100%;font:clamp(11px,1.8vh,22px) Fred;padding:.08em .45em;border:2px solid;border-radius:1em;background:#14142ad9;pointer-events:none;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Give each player a bounded cell. Keep shared information on the big screen. */
 .play .arena:not(.buzzStage){grid-template-columns:minmax(0,1fr)}

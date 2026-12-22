@@ -11,8 +11,12 @@ export function relay(){
  if(!res.waitingFrame){res.waitingFrame=true;res.once('drain',()=>{res.waitingFrame=false;if(viewers.has(res))send(res)})}
  return
  }
+ // All TVs and phones see the same snapshot. Encode it only once per tick.
+ if(!race.packet){
  const {players,t,winner,done}=race
- res.write('data: '+JSON.stringify({players,t,winner,done},(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)+'\n\n')
+ race.packet='data: '+JSON.stringify({players,t,winner,done},(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)+'\n\n'
+ }
+ res.write(race.packet)
  }
  function stop(){
  if(race)clearInterval(race.timer)
@@ -28,8 +32,11 @@ export function relay(){
  r.t+=dt
  if(r.kart)slipstream(r.players)
  r.players.forEach((b,i)=>{
- const c=r.controls[i],active=now-c.at<420&&(!r.kart||r.t>=grid)
- if((r.kart?drive(b,active?c.x:0,active?c.y:0,active&&!!c.gas,r.t,dt,active):step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash,r.track))&&!r.done){
+ const c=r.controls[i],age=now-c.at,active=age<420&&(!r.kart||r.t>=grid)
+ // Centre stale steering first. A held pedal can survive a missed heartbeat,
+ // but never override an explicit brake, release or sustained disconnect.
+ const grace=r.kart&&r.t>=grid&&age<680&&!!c.gas&&c.y<=.55
+ if((r.kart?drive(b,active?c.x:0,active?c.y:0,(active||grace)&&!!c.gas,r.t,dt,active||grace):step(b,active?c.x:0,active?c.y:0,active&&c.jump,r.t,dt,active&&c.dash,r.track))&&!r.done){
  r.winner=i;r.done=true
  }
  c.jump=false;c.dash=false
@@ -37,7 +44,7 @@ export function relay(){
  }
  if(target>=r.duration)r.done=true
  if(r.done)clearInterval(r.timer)
- if(r.done||now-(r.sent||0)>=30){r.sent=now;viewers.forEach(send)}
+ if(r.done||now-(r.sent||0)>=30){r.sent=now;r.packet=null;viewers.forEach(send)}
  }
  function observe(data,key){
  const g=data.g,s=g?.session
@@ -58,7 +65,7 @@ export function relay(){
  else c.key=key
  }
  })
- if(s.stopped&&!race.done){tick();race.done=true;clearInterval(race.timer);viewers.forEach(send)}
+ if(s.stopped&&!race.done){tick();race.done=true;race.packet=null;clearInterval(race.timer);viewers.forEach(send)}
  }
  function stream(req,res){
  if(!race||req.url!=='/circuit?epoch='+race.epoch)return res.writeHead(409).end()

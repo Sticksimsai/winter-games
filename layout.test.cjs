@@ -11,6 +11,10 @@ import assert from 'node:assert/strict'
 assert.equal(new Set(kartCards).size,6)
 const model=garageModel().data
 assert(model.length>18000&&model.length%18===0&&model.every(Number.isFinite))
+const indexed=garageModel(true)
+assert(indexed.data.length<model.length*.5)
+assert.equal(indexed.indices.length*6,model.length)
+for(let i=0;i<model.length;i++)assert.equal(indexed.data[6*indexed.indices[Math.floor(i/6)]+i%6],model[i])
 for(let i=0;i<8;i++){
  const garage=render(<Outfits kart chosen={i} choose={async()=>{}}/>)
  assert.equal((garage.match(/aria-pressed="true"/g)||[]).length,1)
