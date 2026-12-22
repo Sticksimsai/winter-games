@@ -165,7 +165,7 @@ const bash:Scene[]=[u=><>
   <Tap x={174} y={150} p={u<.78?u*9%1:0}/>
  </>]
 
-// Tap Race
+// Shape Rush
 function Lanes({v,streak=0,win=0}:{v:number[],streak?:number,win?:number}){
  return <>{v.map((n,i)=>{const y=38+i*40,c=[gold,sky,pink][i];return <g key={i}>
    <Head x={150} y={y} c={c} s={.85}/>
@@ -178,13 +178,13 @@ function Lanes({v,streak=0,win=0}:{v:number[],streak?:number,win?:number}){
  </>
 }
 function Tapper({u,n,rate}:{u:number,n:number,rate:number}){
- const p=u*rate%1,d=Math.sin(Math.PI*p)
+ const p=u*rate*.4%1,k=Math.floor(u*rate*.4)%4
  return <><Phone x={28} y={16} w={84} h={138}>
-   <T x={38} y={26} s={20} f={ink}>{Math.floor(n)}</T>
-   <circle cx="38" cy="78" r="29" fill="#9e1b38" stroke={ink} strokeWidth="1.8"/>
-   <circle cx="38" cy={73+4*d} r="29" fill={red} stroke={ink} strokeWidth="1.8"/>
-   <T x={38} y={78+4*d} s={12}>TAP!</T>
-  </Phone><Tap x={76} y={106} p={p}/></>
+ <T x={38} y={30} s={21} f={ink}>{['★','♥','◆','⚡'][k]}</T>
+ {['★','♥','◆','⚡'].map((v,i)=><g key={i} transform={at(20+i%2*36,55+Math.floor(i/2)*36)}>
+ <rect x="-16" y="-16" width="32" height="32" rx="7" fill={[gold,red,sky,pink][i]}/><T y={6} x={0} s={17}>{v}</T></g>)}
+ <T x={38} y={121} s={12} f={ink}>{Math.floor(n)}</T>
+ </Phone><Tap x={52+k%2*36} y={75+Math.floor(k/2)*36} p={p}/></>
 }
 const race:Scene[]=[u=><>
   <Tapper u={u} n={u*46} rate={10}/><Lanes v={[u*46,u*38,u*31]}/>
@@ -614,7 +614,7 @@ export function Stage({kind,t}:{kind:PlayKind,t:number}){
  </svg>
 }
 
-export function Demo({kind,lines}:{kind:PlayKind,lines:string[]}){
+export function Demo({kind,lines,price}:{kind:PlayKind,lines:string[],price?:boolean}){
  const [t,set]=useState(0),[still,rest]=useState(false)
  useEffect(()=>{
   const calm=matchMedia('(prefers-reduced-motion:reduce)')
@@ -630,7 +630,7 @@ export function Demo({kind,lines}:{kind:PlayKind,lines:string[]}){
  },[kind])
  const step=t<LEN?0:1
  return <>
-  <div className="demo"><Stage kind={kind} t={t}/></div>
+  <div className="demo">{price?<svg className="demoStage" viewBox="0 0 320 170"><rect width="320" height="170" fill="#271453"/>{['a','d'].map((sheet,i)=><g key={sheet} transform={'translate('+(32+i*142)+' 15)'}><rect width="112" height="110" rx="18" fill="white"/><svg x="10" y="8" width="90" height="90"><Clue src={'/clue-'+sheet+'.webp#'+(i?12:21)}/></svg><text x="56" y="139" textAnchor="middle" fontSize="23" fill="#ffe055">{i?step?'£280 ↑':'£ ?':'£20'}</text></g>)}</svg>:<Stage kind={kind} t={t}/>}</div>
   {lines.map((line,i)=><div key={i} className={still||i===step?'on':undefined}><b>{i+1}</b><span>{line}</span></div>)}
  </>
 }

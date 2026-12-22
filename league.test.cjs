@@ -124,6 +124,23 @@ assert.equal((await call('undo',host,{match:g.history[0].id})).g.players[0].scor
 await call('claim',a,{pid:'1'});await call('claim',b,{pid:'2'})
 const settings={kind:'buzz',duration:60,question:'Ready?',ids:['1','2'],epoch:(await call('read')).g.epoch}
 {
+ const backup=structuredClone(row),clock=Date.now
+ try{
+ const start=await call('start',host,{...settings,kind:'text',duration:180,question:'#price',rounds:1,adminView:true})
+ assert.equal(start.g.session.question,'#price')
+ const {epoch,round}=start.g
+ const ready=await call('countdown',host,{epoch,question:'#price'})
+ Date.now=()=>ready.g.session.startAt+100
+ assert.equal((await call('read',a)).g.session.question,'#price')
+ const score={round,epoch,results:{'1':'W','2':'L'}}
+ assert((await call('record',a,score)).error)
+ const end=await call('record',host,score)
+ assert.equal(end.g.players[1].score,3)
+ assert.equal(end.g.players[2].score,0)
+ assert((await call('record',host,score)).error)
+ }finally{row=backup;Date.now=clock}
+}
+{
  const snapshot=structuredClone(row),state=JSON.parse(row.data)
  state.names=['Coral','Jade'];state.mode=2;state.teams=[['1'],['2']]
  row.data=JSON.stringify(state)
@@ -924,10 +941,10 @@ async function sessionRegression(){
  return new Response(await upstream.text(),{status:upstream.status})
  }
  const AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor
- await new AsyncFunction('createServer','fetch','relay','attachControls','readFile','quizShow','bankShow',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{},async()=>'{}',(await import('./quiz.mjs')).quizShow,(await import('./bank.mjs')).bankShow)
- async function request(body,session=''){
+ await new AsyncFunction('createServer','fetch','relay','attachControls','readFile','quizShow','bankShow','studio',source)(fn=>{handle=fn;return {listen(){}}},transport,(await import('./circuit.mjs')).relay,()=>{},async()=>'{}',(await import('./quiz.mjs')).quizShow,(await import('./bank.mjs')).bankShow,(await import('./studio.mjs')).studio)
+ async function request(body,session='',url='/api/game'){
  const req=Readable.from([JSON.stringify({key:host,adminView:true,...body})])
- Object.assign(req,{url:'/api/game',method:'POST',headers:{cookie:session,'content-type':'application/json'}})
+ Object.assign(req,{url,method:'POST',headers:{cookie:session,'content-type':'application/json'}})
  let set='',result
  await handle(req,{setHeader(k,v){if(k==='Set-Cookie')set=v},writeHead(){return this},end(v){result=JSON.parse(v)}})
  return {set,result}
@@ -936,6 +953,30 @@ async function sessionRegression(){
  assert.ok(login.set.includes('HttpOnly')&&login.set.includes('Secure'))
  assert.ok(!login.result.sessionProof)
  const jar=login.set.split(';')[0]
+ {
+ const snapshot=structuredClone(row)
+ try{
+ await request({key:a,act:'claim',pid:'1',adminView:false})
+ await request({key:b,act:'claim',pid:'2',adminView:false})
+ const start=await request({act:'start',kind:'text',duration:180,rounds:1,ids:['1','2'],question:'#price',epoch:login.result.g.epoch},jar)
+ const epoch=start.result.g.epoch
+ assert.equal((await request({key:a,act:'read',adminView:false})).result.g.session.question,'#price')
+ const launched=await request({act:'countdown',epoch,question:'#price'},jar)
+ const early=await request({key:a,epoch,vote:1,round:0},'','/studio')
+ assert(!early.result.runs[0].locked)
+ assert(launched.result.g.session.startAt>0)
+ const during=await request({key:b,act:'read',adminView:false})
+ assert.equal(during.result.g.session.question,'#price')
+ const state=await request({key:b,epoch},'','/studio')
+ assert.equal(state.result.until-state.result.start,11000)
+ await new Promise(resolve=>setTimeout(resolve,3350))
+ await request({key:b,act:'read',adminView:false})
+ const votes=await Promise.all([a,b].map((key,vote)=>request({key,vote,epoch,round:0},'','/studio')))
+ assert(votes[1].result.runs.every(r=>r.locked&&r.vote===undefined))
+ await request({act:'close',epoch},jar)
+ console.log('Render gateway verified the Price Panic briefing, countdown gate and simultaneous phone votes')
+ }finally{row=snapshot}
+ }
  for(let i=0;i<15;i++)assert.ok((await request({act:'read'},'other=x; '+jar)).result.host)
  assert.ok(!(await request({act:'read'})).result.host)
  assert.ok((await request({act:'logout'},jar)).set.includes('Max-Age=0'))

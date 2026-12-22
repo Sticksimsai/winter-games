@@ -1,10 +1,12 @@
+import {studio} from './studio.mjs'
+
 import {attachControls} from './controls.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {relay} from './circuit.mjs'
 import {quizShow} from './quiz.mjs'
 import {bankShow} from './bank.mjs'
-const course=relay(),quiz=quizShow(),bank=bankShow()
+const live=studio(),course=relay(),quiz=quizShow(),bank=bankShow()
 const jobs=new Map()
 async function makeCast(job){
  const headers={Authorization:'Key '+process.env.HF_CREDENTIALS,'Content-Type':'application/json'}
@@ -54,13 +56,15 @@ const server=createServer(async(req,res)=>{
  if(path==='/healthz')return res.end('ok')
  if(path==='/circuit'&&req.method==='GET')return course.stream(req,res)
  if(path==='/quiz'&&req.method==='GET')return quiz.stream(req,res)
+ if(path==='/studio'&&req.method==='GET')return live.stream(req,res)
  if(path==='/bank'&&req.method==='GET')return bank.stream(req,res)
- if((path==='/api/game'||path==='/controls'||path==='/quiz'||path==='/bank')&&req.method==='POST'){
+ if((path==='/api/game'||path==='/controls'||path==='/quiz'||path==='/bank'||path==='/studio')&&req.method==='POST'){
  if(!req.headers['content-type']?.startsWith('application/json'))return res.writeHead(415).end()
  let body=''
  req.setEncoding('utf8')
  for await(const piece of req){body+=piece;if(body.length>16384)return res.writeHead(413).end()}
  const payload=JSON.parse(body)
+ if(path==='/studio'){const ok=payload.read===true||live.act(payload);res.writeHead(ok?200:409,{'Content-Type':'application/json'});return res.end(JSON.stringify(live.peek()||null))}
  if(path==='/controls')return res.writeHead(course.input(payload)?204:409).end()
  if(path==='/quiz')return res.writeHead(quiz.act(payload)?204:409).end()
  if(path==='/bank')return res.writeHead(bank.act(payload)?204:409).end()
@@ -73,7 +77,7 @@ const server=createServer(async(req,res)=>{
  if(r.ok)castFor(data,payload)
  const game=data.g?.session
  if(['memory','rebus'].includes(game?.kind))game.options=game.options.map(url=>photos[url]||url)
- if(r.ok){course.observe(data,payload.key);quiz.observe(data,payload.key);bank.observe(data,payload.key)}
+ if(r.ok){live.observe(data,payload.key);course.observe(data,payload.key);quiz.observe(data,payload.key);bank.observe(data,payload.key)}
  if(!memoryOnly){
    if(r.ok && payload.act==='login' && data.host && /^\d{13}\.[a-f0-9]{64}$/.test(data.sessionProof)){
      res.setHeader('Set-Cookie','amin_session='+data.sessionProof+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=43200')

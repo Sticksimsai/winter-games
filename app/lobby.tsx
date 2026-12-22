@@ -4,7 +4,7 @@ import {streak} from './finale'
 
 const warmups=[
  'Who is most likely to buzz before the question is finished?',
- 'Stretch those thumbs. Tap Race could be next!',
+ 'Stretch those thumbs. Shape Rush could be next!',
  'Whisper your prediction: who wins this round?',
  'Who here has the best poker face for Imposter?',
  'Phones charged? Volume up? Snacks within reach?',

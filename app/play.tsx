@@ -6,7 +6,7 @@ import {kartCards,paintSlot} from './garage'
 import {Rally} from './rally'
 import {Circuit} from './circuit-ui'
 import {Drawing} from './drawing'
-import {Race} from './tap-race'
+import {Studio} from './studio'
 import {Golf} from './golf'
 import {Modes} from './modes'
 import {BankShow} from './vault'
@@ -16,30 +16,30 @@ import {Arcade} from './boards'
 import {BuzzQueue,RoundPicker} from './arcade'
 import {Format,Teams,mascot} from './teams'
 import {useState,useEffect} from 'react'
-import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck,UserRound,UsersRound,History,GraduationCap} from 'lucide-react'
+import {Eye,Brain,Car,Cable,Fingerprint,Flag,VenetianMask,Moon,BellRing,Check,Gamepad2,Hourglass,Keyboard,LayoutGrid,Timer,Zap,Fish,Gift,MapPinned,Waypoints,Drama,Brush,Spade,SpellCheck,UserRound,UsersRound,History,GraduationCap,Tags} from 'lucide-react'
 import {Face} from './art'
 import {Game,Player,PlayKind,arcade,partyNames,usesBuzz,isSmart,smartTag,isBank,bankTag} from './game'
 import {SmartShow} from './smart'
 import {Confetti} from './festive'
 import {LobbyBuzz,MyStanding} from './lobby'
 type Props={audioToggle?:()=>void,audible?:boolean,tone?:(n:number)=>void,listen?:(slot:number)=>void,g:Game,self?:Player,host:boolean,online:boolean,offset:number,go:(action:string,data?:Record<string,unknown>)=>Promise<void>}
-const kinds=[['smart','Smarter Than a 12 Year Old?',GraduationCap],['kart',partyNames.kart,Car],['buzz','Buzzer',BellRing],['who','Who’s Who',VenetianMask],['rebus','Say What You See',Eye],['memory','Memory Tray',Brain],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['snap',partyNames.snap,Fish],['vault',partyNames.vault,Gift],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Cable],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
+const kinds=[['price','Price Panic',Tags],['smart','Smarter Than a 12 Year Old?',GraduationCap],['kart',partyNames.kart,Car],['buzz','Buzzer',BellRing],['who','Who’s Who',VenetianMask],['rebus','Say What You See',Eye],['memory','Memory Tray',Brain],['text','Type answer',Keyboard],['choice','A B C D',LayoutGrid],['snap',partyNames.snap,Fish],['vault',partyNames.vault,Gift],['charades',partyNames.charades,Drama],['draw',partyNames.draw,Brush],['hang',partyNames.hang,SpellCheck],['cards',partyNames.cards,Spade],['circuit',partyNames.circuit,Gamepad2],['bash',partyNames.bash,Cable],['race',partyNames.race,Fingerprint],['golf',partyNames.golf,Flag],['imposter',partyNames.imposter,VenetianMask],['mafia',partyNames.mafia,Moon]] as const
 const letters=['A','B','C','D']
 function Setup({g,go,online}:Props){
  const [easy,simple]=useState(true)
- const [kind,pick]=useState<PlayKind|'smart'>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
+ const [kind,pick]=useState<PlayKind|'smart'|'price'>('buzz'),[duration,time]=useState('60'),[excluded,skip]=useState<string[]>([])
  const paired=g.players.filter(p=>p.key)
  const ids=g.names?.length?g.teams.flat():paired.filter(p=>!excluded.includes(p.id)).map(p=>p.id)
  const mini=kind in arcade,count=g.names?.length||ids.length
  const hidden=kind==='hunt'||kind==='mafia'||kind==='imposter',minimum=kind==='hunt'?5:kind==='golf'||kind==='snap'?1:kind==='mafia'?4:kind==='imposter'?3:2
  const visual=kind==='memory'||kind==='rebus',party=kind in partyNames,wrongSides=['who','bash'].includes(kind)&&g.names?.length!==2||kind==='smart'&&(g.names?.length||0)<2,invalid=visual&&!!g.names?.length||wrongSides||mini&&count!==2||party&&kind!=='hang'&&ids.length<minimum||hidden&&!!g.names?.length
- const hints={kart:'MIKS Indoor · Three laps. Hold Gas, steer on your phone and hit the flame pads.',hunt:'5+ players · Light eight lanterns before two secret Shadows take over.',snap:'Turn over two sea friends. Find a pair to play again!',bash:'Two teams · Tap to pull the ribbon past your line. Pull strength is averaged per player.',circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'First to 100 taps wins. Watch the streaks on TV!',golf:'1+ players · Take turns on the TV. Five strokes each, fewest strokes wins.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
+ const hints={kart:'MIKS Indoor · Three laps. Hold Gas, steer on your phone and hit the flame pads.',hunt:'5+ players · Light eight lanterns before two secret Shadows take over.',snap:'Turn over two sea friends. Find a pair to play again!',bash:'Two teams · One pull per sweep. Time it for gold. Lead by 45 power per player or be ahead at the bell.',circuit:'One TV course for everyone. Choose your racer on your phone, steer and jump to the finish.',race:'Match shapes for 2 points. Every fifth hit in a streak earns 5. Wrong shapes cost 3. First to 100 or highest average wins.',golf:'1+ players · Take turns on the TV. Five strokes each, fewest strokes wins.',imposter:'3+ players · Give a clue each, then vote for the player without the word.',mafia:'4+ players · One Mafia, one Doctor and the villagers. Take turns at night and vote by day.',charades:'One player acts out a secret clue. Everyone else buzzes in.',draw:'Draw a secret clue on your phone while everyone else buzzes in.',hang:'Take turns picking letters. Solve the word before six misses.',cards:'Everyone gets a private hand. Closest to 21 without going over wins.'}
  const [starting,begin]=useState(false)
  // Which games need two teams, which only work solo, and which fit the format in play.
  const teamOnly=['who','bash','smart'],soloOnly=['rebus','memory','mafia','imposter','hunt'],teamsOn=!!g.names?.length
  const fits=(id:string)=>id==='smart'?(g.names?.length||0)>=2:teamOnly.includes(id)?g.names?.length===2:soloOnly.includes(id)?!teamsOn:true
- const defaults:Record<string,string>={who:'300',kart:'180',hunt:'300',vault:'300',snap:'180',golf:'25',bash:'30',mafia:'240',circuit:'90',imposter:'120',draw:'120'}
- function choose(id:PlayKind|'smart'){
+ const defaults:Record<string,string>={who:'300',kart:'180',hunt:'300',vault:'300',snap:'180',golf:'25',bash:'45',race:'45',mafia:'240',circuit:'90',imposter:'120',draw:'120'}
+ function choose(id:PlayKind|'smart'|'price'){
  pick(id)
  if(id!==kind&&(defaults[id]||defaults[kind]))time(defaults[id]||'60')
  }
@@ -52,7 +52,7 @@ function Setup({g,go,online}:Props){
  const fields=new FormData(e.currentTarget)
  if(starting)return
  begin(true)
- go('start',{category:fields.get('category')||undefined,double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),ai:fields.has('ai'),ids,...(kind==='smart'?{kind:'text',duration:300,rounds:1,question:smartTag+':'+(fields.get('count')||12)}:kind==='vault'?{kind:'text',duration:300,rounds:1,question:bankTag+':'+(fields.get('seat')||'')}:{kind,rounds:Number(fields.get('rounds')),duration:kind==='memory'?90:Number(duration),question:fields.get('question')||''}),options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
+ go('start',{category:fields.get('category')||undefined,double:fields.has('double')||undefined,easy,fresh:fields.has('fresh'),ai:fields.has('ai'),ids,...(kind==='price'?{kind:'text',duration:180,rounds:1,question:'#price'}:kind==='smart'?{kind:'text',duration:300,rounds:1,question:smartTag+':'+(fields.get('count')||12)}:kind==='vault'?{kind:'text',duration:300,rounds:1,question:bankTag+':'+(fields.get('seat')||'')}:{kind,rounds:Number(fields.get('rounds')),duration:kind==='memory'?90:Number(duration),question:fields.get('question')||''}),options:letters.map(l=>fields.get(l)||'')}).finally(()=>begin(false))
  }}>
  <h2>{teamsOn?'Team game':'Individual game'}</h2>
  <div className="formatBar" role="group" aria-label="Format"><button type="button" aria-pressed={!teamsOn} onClick={()=>{if(teamsOn&&lose())go('configure',{names:[]})}}><UserRound/>Individual</button><button type="button" aria-pressed={teamsOn} onClick={()=>{if(!teamsOn)go('mode',{mode:2})}}><UsersRound/>Teams</button></div>
@@ -67,12 +67,12 @@ function Setup({g,go,online}:Props){
  <button type="button" onClick={()=>{if(!teamsOn)go('mode',{mode:2});else if(g.names?.length===2){if(lose())go('configure',{names:[]})}else if(lose())go('mode',{mode:2})}}>{!teamsOn?'Set up teams':g.names?.length===2?'Play individually':'Change format'}</button>
  <div className="kind">{other.map(tile)}</div></div>}
  <h3 className="step"><b>2</b>Set it up</h3>
- {kind==='smart'?<div className="partyHint">Teams · Each team’s leader holds the buzzer. First to buzz answers; a wrong answer locks the team out. Questions are read aloud on the TV.<label className="countPick">Questions<select name="count" defaultValue="12"><option>10</option><option>12</option><option>15</option></select></label></div>:kind==='vault'?<div className="partyHint">One {teamsOn?'team':'player'} sits in the hot seat against the Banker and opens the cases{teamsOn?' through their leader’s phone':''}. Everyone else votes on their phone when the Banker calls. The cutscenes and the Banker’s voice play on the TV.<label className="countPick">In the hot seat<select name="seat" key={teamsOn?'t':'p'}>{teamsOn?g.names!.map((n,i)=><option key={i} value={'t'+i}>{n}</option>):ids.map(id=><option key={id} value={'p'+id}>{g.players.find(p=>p.id===id)?.name}</option>)}</select></label></div>:kind==='who'?<div className="partyHint">{wrongSides?'Choose two teams and finish the wheel first.':'Pick a secret face, ask yes or no questions and cross out suspects.'}{g.castReady&&<label><input name="fresh" type="checkbox"/> Fresh Higgsfield cast each round · uses API credit</label>}</div>:visual?<div className="partyHint">{g.names?.length?'Choose individual play to score each phone separately.':kind==='memory'?'24 objects · 30 seconds to study the photos, 60 seconds to list them.':'Three pictures, one word. Connect the sounds or ideas and buzz in.'}</div>:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
+ {kind==='price'?<div className="partyHint">Everyone plays · Eight higher or lower picks, then a closest-price final. We use made-up shop prices. {teamsOn?'Team scores are averaged.':'Most stars wins.'}</div>:kind==='smart'?<div className="partyHint">Teams · Each team’s leader holds the buzzer. First to buzz answers; a wrong answer locks the team out. Questions are read aloud on the TV.<label className="countPick">Questions<select name="count" defaultValue="12"><option>10</option><option>12</option><option>15</option></select></label></div>:kind==='vault'?<div className="partyHint">One {teamsOn?'team':'player'} sits in the hot seat against the Banker and opens the cases{teamsOn?' through their leader’s phone':''}. Everyone else votes on their phone when the Banker calls. The cutscenes and the Banker’s voice play on the TV.<label className="countPick">In the hot seat<select name="seat" key={teamsOn?'t':'p'}>{teamsOn?g.names!.map((n,i)=><option key={i} value={'t'+i}>{n}</option>):ids.map(id=><option key={id} value={'p'+id}>{g.players.find(p=>p.id===id)?.name}</option>)}</select></label></div>:kind==='who'?<div className="partyHint">{wrongSides?'Choose two teams and finish the wheel first.':'Pick a secret face, ask yes or no questions and cross out suspects.'}{g.castReady&&<label><input name="fresh" type="checkbox"/> Fresh Higgsfield cast each round · uses API credit</label>}</div>:visual?<div className="partyHint">{g.names?.length?'Choose individual play to score each phone separately.':kind==='memory'?'24 objects · 30 seconds to study the photos, 60 seconds to list them.':'Three pictures, one word. Connect the sounds or ideas and buzz in.'}</div>:party?<div className="partyHint">{hints[kind as keyof typeof hints]}
  {kind==='draw'&&<div className="drawChoices"><button type="button" aria-pressed={easy} onClick={()=>simple(true)}>☀️ Easy pictures</button><button type="button" aria-pressed={!easy} onClick={()=>simple(false)}>Challenge</button></div>}
  {['charades','draw','hang'].includes(kind)&&(kind!=='draw'||!easy)&&g.aiReady&&<label><input type="checkbox" name="ai"/> Generate a fresh clue with Claude</label>}</div>:mini?<strong>2 {g.names?.length?'teams':'players'} · {kind==='grid'?'Get three in a row':'Complete the most boxes'}</strong>:<label>Question or instruction<input name="question" maxLength={200} placeholder="Optional if you’re reading it aloud"/></label>}
  {kind==='choice'&&<div className="opt">{letters.map(l=><input key={l} name={l} maxLength={60} aria-label={'Option '+l} placeholder={l+' · Optional answer'}/>)}</div>}
  {kind==='rebus'&&<label className="triSelect">Category<select name="category">{pictureCategories.map(c=><option key={c}>{c}</option>)}</select></label>}
- {kind!=='smart'&&kind!=='vault'&&<div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue={kind==="rebus"?5:1}/></label>
+ {kind!=='price'&&kind!=='smart'&&kind!=='vault'&&<div className="roundSettings"><label>Rounds per game<input key={kind} name="rounds" type="number" inputMode="numeric" min="1" max="10" required defaultValue={kind==="rebus"?5:1}/></label>
  {kind==='memory'?<strong>30s study + 60s recall</strong>:<label>{kind==='golf'?'Seconds per turn':'Seconds per round'}<input aria-label="Round time in seconds" type="number" inputMode="numeric" min={kind==='kart'?120:5} max={kind==='draw'?120:300} required value={duration} onChange={e=>time(e.target.value)}/></label>}</div>}
  {g.bonusReady&&<label className="bonusToggle"><input type="checkbox" name="double"/> ⚡ Double points round<small>Wins are worth 6 and draws 2</small></label>}
  <h3 className="step"><b>3</b>Who’s playing · {ids.length} selected</h3>
@@ -111,6 +111,7 @@ export function Play(props:Props){
  {self?<><b>{team&&mascot(team,g.names!.indexOf(team))+' '+team+' · '}{playing.length} players</b>{!s&&<MyStanding players={g.players} self={self}/>}</>:<>{!s&&<LobbyBuzz players={g.players}/>}<Teams g={g}/>{(!g.names?.length||playing.some(p=>!g.teams.flat().includes(p.id)))&&<People players={playing} g={g} host={false}/>}</>}
  {self&&<PlayerButton/>}
  </section>
+ if(s.kind==='race'||s.kind==='bash'||s.kind==='text'&&s.question==='#price')return <Studio key={g.epoch} {...props}/>
  if(isBank(s))return <BankShow key={g.epoch} g={g} self={self} host={host} online={online} go={go} tone={props.tone} audible={props.audible} audioToggle={props.audioToggle}/>
  if(isSmart(s))return <SmartShow key={g.epoch} g={g} self={self} host={host} online={online} go={go} tone={props.tone} audible={props.audible} audioToggle={props.audioToggle}/>
  const ms=Math.max(0,s.ends-(now+offset)),seconds=Math.ceil(ms/1000)
@@ -123,7 +124,7 @@ export function Play(props:Props){
  if(s.kind==='kart')return <Rally key={g.epoch} {...partyProps} seconds={seconds} tone={props.tone} audioToggle={props.audioToggle} audible={props.audible}/>
  if(s.kind==='circuit')return <Circuit {...partyProps} audioToggle={props.audioToggle} audible={props.audible} seconds={seconds} tone={props.tone}/>
  if(s.kind==='draw')return <Drawing {...partyProps} online={online} seconds={seconds} listen={props.listen}/>
- if(self&&['race','bash'].includes(s.kind))return <Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>
+
  const place=self?s.submitted.indexOf(self.id)+1:0
  const answer=self?s.answers[self.id]:undefined
  const disabled=ended||!online||busy||!!answer
@@ -140,7 +141,7 @@ export function Play(props:Props){
  <h2>{s.kind==='buzz'?'Question '+(g.buzzNumber||1)+(s.question?' · '+s.question:''):s.question||({...arcade,...partyNames,text:'Type your answer',choice:'Choose your answer'})[s.kind]}</h2>
  {!online&&<p role="alert">Reconnecting…</p>}
  {s.board?<Arcade g={g} self={self} ended={ended||!online} go={go}/>
- :['hunt','snap'].includes(s.kind)?<Modes key={g.epoch} {...partyProps}/>:['race','bash'].includes(s.kind)?<Race key={g.epoch} {...partyProps} online={online} tone={props.tone}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
+ :['hunt','snap'].includes(s.kind)?<Modes key={g.epoch} {...partyProps}/>:s.party?.stage?<Hidden {...partyProps}/>:s.kind==='cards'?<TwentyOne {...partyProps}/>:s.kind==='hang'?<Hangman {...partyProps}/>:buzz?<div className={s.party?'creativeBody':'buzzerBody'}>
  {s.party&&<Clue {...partyProps}/>}
  <div className="guessPanel">
  {self&&place>0?<div className="buzzReceipt" role="status"><Check/>Buzzed in · #{place}</div>

@@ -21,8 +21,8 @@ const rules={
  snap:['Take turns flipping two cards on your phone. Look for matching sea friends.','Keep every pair and go again. A miss passes the turn. Most pairs wins!'],
  vault:['One team sits in the hot seat and keeps one case. Their leader opens the other cases on a phone, a few at a time.','Then the Banker rings with an offer. Everyone else votes on their phone, and the leader decides: bank it, or no bank and play on. Beat the Banker to win.'],
  hunt:['Tap nearby paths to move. Keepers light all eight lanterns. Two secret Shadows can tag nearby Keepers out.','Report a fallen friend nearby to replay movements and vote. Catch both Shadows before time runs out or they outnumber the Keepers.'],
- bash:['Face the other team and tap PULL on your phone to tug the rope.','Get the ribbon to your line with a 25-tap lead per player. If time runs out, the side ahead wins.'],
- race:['Tap the big button on your phone as fast as you can. First to 100 wins.','Keep a steady rhythm to build a streak. If time runs out, the most taps wins.'],
+ bash:['Pull once each sweep. Hit green for 2 power or gold for 5. Miss and you must wait for the next sweep.','The target moves and the sweep speeds up. Lead by 45 power per player or be ahead at the bell.'],
+ race:['Tap the matching shape. More shapes appear and the buttons swap places. First to 100 or highest score at the bell wins.','Score 2 per match, 5 on every fifth in a row. A miss costs 3. Teams race on average score.'],
  golf:['One shot per turn. Tap the map to aim. Set power, check the dotted path and tap Putt.','Five strokes each. Fewest to sink wins, otherwise closest wins. A missed turn costs a stroke.'],
  imposter:['Check your phone privately. Everyone gets the same word except one Imposter.','Give one related clue each. Vote for the Imposter. If the vote ties, the Imposter escapes.'],
  mafia:['At night the Mafia picks a victim, the Doctor protects someone and villagers make cover picks.','By day, vote someone out. Catch the Mafia before only two remain. A tie eliminates nobody.'],
@@ -64,7 +64,7 @@ type Props={notice?:string,g:Game,host:boolean,self?:Player,online:boolean,offse
 export function Intro({g,host,self,online,offset,go,notice}:Props){
  const s=g.session!,at=s.startAt!,teams=!!g.names?.length
  const [now,tick]=useState(Date.now),[busy,lock]=useState(false)
- const smart=isSmart(s),bank=isBank(s),quiz=!smart&&!bank&&['buzz','text','choice'].includes(s.kind)
+ const price=s.kind==='text'&&s.question==='#price',smart=isSmart(s),bank=isBank(s),quiz=!price&&!smart&&!bank&&['buzz','text','choice'].includes(s.kind)
  const [classic,chooseClassic]=useState(false)
  const photos=host&&(s.kind==='memory'||s.kind==='rebus')
  const [loaded,ready]=useState(0)
@@ -95,24 +95,24 @@ export function Intro({g,host,self,online,offset,go,notice}:Props){
  return()=>clearInterval(id)
  },[at])
  const count=Math.min(3,Math.max(0,Math.ceil((at-now-offset)/1000)))
- const title=smart?smartName:bank?names.vault:s.kind==='kart'?names.kart+' · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
+ const title=price?'Price Panic':smart?smartName:bank?names.vault:s.kind==='kart'?names.kart+' · MIKS Indoor':s.kind==='circuit'?names.circuit+' · '+tracks[s.track??0].name:names[s.kind],ids=s.ids
  const people=ids.map(id=>g.players.find(p=>p.id===id)!)
- const [one,two]=s.kind==='hang'&&g.hangPlus?['Take turns choosing a letter on your phone. The first letter is free, and a hit lets you go again.','A miss adds to the hangman and passes the turn. Uncover the word before six misses.']:smart?['Each team has a leader who holds the buzzer. The question is read out on the TV, then the buzzers open.','First leader to buzz answers for the team. Get it right for a point. Get it wrong and your team is locked out of that question.']:rules[bank?'vault':s.kind]
+ const [one,two]=price?['Look at the first price. On your phone, guess if the second item costs more or less in our imaginary shop.','Eight picks, double stars from pick five. Then type the closest price for four stars. '+(teams?'Highest team average wins.':'Most stars wins.')]:s.kind==='hang'&&g.hangPlus?['Take turns choosing a letter on your phone. The first letter is free, and a hit lets you go again.','A miss adds to the hangman and passes the turn. Uncover the word before six misses.']:smart?['Each team has a leader who holds the buzzer. The question is read out on the TV, then the buzzers open.','First leader to buzz answers for the team. Get it right for a point. Get it wrong and your team is locked out of that question.']:rules[bank?'vault':s.kind]
  return <dialog ref={dialog} onCancel={e=>e.preventDefault()} className={'briefing '+(self?'handheld':'')} aria-label={title+' instructions'}>
  <div className="rays" aria-hidden="true"/>
  {at?<div className={s.kind==='kart'?'launchPad prixStart':'launchPad'}>
  
- <b>{smart||bank?title:title+' · Round '+s.leg}</b>
+ <b>{price||smart||bank?title:title+' · Round '+s.leg}</b>
  <strong key={count} role="status">{count||'GO!'}</strong>
  <span>{online?'Get ready!':'Reconnecting…'}</span>
  </div>:<div className="introScene">
  <Kick/>
  <PlayerButton/><div className="stageRibbon"><Star fill="currentColor"/>THE AMIN GAMES<Star fill="currentColor"/></div>
  <h1>{title}</h1>
- <div className="bill">{bank?<><b><Flag/>20 cases · up to £1,000,000</b><b><Timer/>6 calls from the Banker</b></>:smart?<><b><Flag/>{parseInt(s.question.split(':')[1])||12} questions</b><b><Timer/>Science · Maths · Geography · History · English</b></>:<><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b></>}<b><Users/>{ids.length} {ids.length===1?'player':'players'}</b>{s.double&&<b className="doubleTag">⚡ Double points</b>}</div>
+ <div className="bill">{price?<><b><Flag/>8 picks · 1 final bid</b><b><Timer/>11s per pick · 18s final</b></>:bank?<><b><Flag/>20 cases · up to £1,000,000</b><b><Timer/>6 calls from the Banker</b></>:smart?<><b><Flag/>{parseInt(s.question.split(':')[1])||12} questions</b><b><Timer/>Science · Maths · Geography · History · English</b></>:<><b><Flag/>Round {s.leg} of {s.rounds}</b><b><Timer/>{s.duration}s per {s.kind==='golf'?'turn':'round'}</b></>}<b><Users/>{ids.length} {ids.length===1?'player':'players'}</b>{s.double&&<b className="doubleTag">⚡ Double points</b>}</div>
  {['kart','circuit'].includes(s.kind)&&self&&ids.includes(self.id)?<Outfits kart={s.kind==='kart'} chosen={s.skins?.[self.id]??(s.kind==='kart'?paintSlot(ids.indexOf(self.id)):ids.indexOf(self.id)%8)} choose={index=>go('costume',{index})}/>:<div className="stageCards">
  <section className="instructions"><h2>How to play</h2>
- <Demo kind={smart?'buzz':bank?'vault':s.kind} lines={[one,two]}/></section>
+ <Demo price={price} kind={smart?'buzz':bank?'vault':s.kind} lines={[one,two]}/></section>
  <section className="lineup"><h2>{self?'Your player':teams?'Teams':'Playing this round'}</h2>
  <div className={'cast'+(ids.length>12?' many':'')}>
  {people.map((p,i)=>{
