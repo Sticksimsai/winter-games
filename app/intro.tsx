@@ -21,7 +21,7 @@ const rules={
  snap:['Take turns flipping two cards on your phone. Look for matching sea friends.','Keep every pair and go again. A miss passes the turn. Most pairs wins!'],
  vault:['One team sits in the hot seat and keeps one case. Their leader opens the other cases on a phone, a few at a time.','Then the Banker rings with an offer. Everyone else votes on their phone, and the leader decides: bank it, or no bank and play on. Beat the Banker to win.'],
  hunt:['Tap nearby paths to move. Keepers light all eight lanterns. Two secret Shadows can tag nearby Keepers out.','Report a fallen friend nearby to replay movements and vote. Catch both Shadows before time runs out or they outnumber the Keepers.'],
- bash:['Pull once each sweep. Hit green for 2 power or gold for 5. Miss and you must wait for the next sweep.','The target moves and the sweep speeds up. Lead by 45 power per player or be ahead at the bell.'],
+ bash:['Face the other team and tap PULL on your phone to tug the rope.','Get the ribbon to your line with a 75-tap lead per player. If time runs out, the side ahead wins.'],
  race:['Tap the big circle on your phone as fast as you can. Each tap counts once.','First to 100 wins! If time runs out, most taps wins. Teams race on average taps.'],
  golf:['One shot per turn. Tap the map to aim. Set power, check the dotted path and tap Putt.','Five strokes each. Fewest to sink wins, otherwise closest wins. A missed turn costs a stroke.'],
  imposter:['Check your phone privately. Everyone gets the same word except one Imposter.','Give one related clue each. Vote for the Imposter. If the vote ties, the Imposter escapes.'],

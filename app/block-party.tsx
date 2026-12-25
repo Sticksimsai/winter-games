@@ -1,6 +1,6 @@
-import {pullGoal as tugGoal} from './pulse'
+import {PlayerButton} from './player-menu'
 import {useEffect,useRef,type CSSProperties} from 'react'
-import {battle} from './arena'
+import {battle,tugGoal} from './arena'
 import {Confetti} from './festive'
 import type {Game,Player} from './game'
 
@@ -41,18 +41,29 @@ function Puller({slot,number,reverse=false}:{slot:number,number:number,reverse?:
  </g>
  </svg>
 }
+export function ToyPad({g,self,n,tap,ended,online,seconds}:{seconds:number,g:Game,self:Player,n:number,tap:()=>void,ended:boolean,online:boolean}){
+ const side=g.teams.findIndex(t=>t.includes(self.id))
+ return <div className={'toyPad teamHue'+side}>
+ <div><Puller slot={g.teams[side].indexOf(self.id)+side*3} number={g.session!.ids.indexOf(self.id)+1}/>{self.name} · {g.names![side]}<PlayerButton compact/></div>
+ <strong>{ended?g.session!.party?.summary||'Time’s up!':!online?'Reconnecting…':'Tap to pull!'}</strong>
+ <button aria-label="Pull rope" disabled={ended||!online} onPointerDown={e=>{if(e.button===0){e.preventDefault();tap()}}} onClick={e=>{if(!e.detail)tap()}}>
+ PULL{n>0&&<i key={n}>+1</i>}</button>
+ <b>{n} pulls</b><small>{ended?'Round over':seconds+'s left'}</small>
+ </div>
+}
 export function ToyTV({g,ended,tone}:{g:Game,ended:boolean,tone?:(n:number)=>void}){
  const p=g.session!.party!,runs=p.runs!
- const {totals,a,b,winner}=battle(g.teams,runs)
+ const teams=g.teams.map(t=>t.filter(id=>runs.some(r=>r.id===id)))
+ const {totals,a,b,winner}=battle(teams,runs)
  const beat=Math.floor((totals[0]+totals[1])/12),last=useRef(beat)
  useEffect(()=>{if(last.current!==beat){last.current=beat;tone?.(winner===0?236:315)}},[beat,tone])
  const shift=Math.max(-12,Math.min(12,(b-a)*12/tugGoal))
- const crowded=g.teams.some(team=>team.length>4||team.some(id=>(g.players.find(x=>x.id===id)?.name.length||0)>9))
- const size=Math.min(11,30/Math.max(...g.teams.map(t=>t.length)))
+ const crowded=teams.some(team=>team.length>4||team.some(id=>(g.players.find(x=>x.id===id)?.name.length||0)>9))
+ const size=Math.min(11,30/Math.max(...teams.map(t=>t.length)))
  const player=(id:string)=>g.players.find(x=>x.id===id)!
  return <div className="tugMatch">
- <div className="pullScore">{g.teams.map((team,i)=><div key={i} className={'teamHue'+i}><b>{g.names![i]}</b> {totals[i]} power</div>)}</div>
- <strong role="status">{ended?p.summary||'Time’s up!':winner<0?'In balance!':g.names![winner]+' leads by '+Number(Math.abs(a-b).toFixed(1))+' per player'}</strong>
+ <div className="pullScore">{teams.map((team,i)=><div key={i} className={'teamHue'+i}><b>{g.names![i]}</b> {totals[i]} pulls</div>)}</div>
+ <strong role="status">{ended?p.summary||'Time’s up!':winner<0?'PULL!':g.names![winner]+' leads by '+Number(Math.abs(a-b).toFixed(1))+' per player'}</strong>
  <div className="ropeGauge"><i style={{left:50+shift*3.9+'%'}}/></div>
  <div className="tugGround">
  <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><circle cx="590" cy="80" r="62" fill="#fff7bc"/>
@@ -61,7 +72,7 @@ export function ToyTV({g,ended,tone}:{g:Game,ended:boolean,tone?:(n:number)=>voi
  <path fill="#98d153" d="M0 173Q670 155 1200 173V300H0Z"/>
  <path fill="#e8ad65" d="M0 208H1200V254H0Z"/></svg>
  <div className="tugLine"/><div className="ropeGroup" style={{transform:'translateX('+shift+'%)','--figure':size+'cqw'} as CSSProperties}>
- {g.teams.map((team,i)=>team.map((id,j)=>{
+ {teams.map((team,i)=>team.map((id,j)=>{
  const r=runs.find(x=>x.id===id)!
  return <div className={'puller teamHue'+i} key={id} style={{left:(50+(i?1:-1)*(6+(j+.5)*30/team.length))+'%'}}>
  <div className="pullBody" key={r.n} data-pulled={r.n>0}><Puller reverse={i===1} slot={j+i*3} number={g.session!.ids.indexOf(id)+1}/></div>
@@ -70,8 +81,8 @@ export function ToyTV({g,ended,tone}:{g:Game,ended:boolean,tone?:(n:number)=>voi
  }))}
  <div className="hemp"/><div className="ribbon"/>
  </div></div>
- {crowded&&<div className="pullRoster">{g.teams.map((team,i)=><div key={i} className={'teamHue'+i}>{team.map(id=><span key={id}>#{g.session!.ids.indexOf(id)+1} {player(id).name} · {runs.find(r=>r.id===id)!.n}</span>)}</div>)}</div>}
- <small>Pull the ribbon to your line · 45 power ahead per player</small>
+ {crowded&&<div className="pullRoster">{teams.map((team,i)=><div key={i} className={'teamHue'+i}>{team.map(id=><span key={id}>#{g.session!.ids.indexOf(id)+1} {player(id).name} · {runs.find(r=>r.id===id)!.n}</span>)}</div>)}</div>}
+ <small>Pull the ribbon to your line · {tugGoal} pulls ahead per player</small>
  {ended&&winner>=0&&<Confetti/>}
  </div>
 }

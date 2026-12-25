@@ -1,3 +1,4 @@
+import {ToyPad} from './block-party'
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {PlayerButton} from './player-menu'
 import {Confetti} from './festive'
@@ -26,7 +27,7 @@ function Clock({g,now}:{g:Game,now:()=>number}){
 function Sparks(){
  return <span aria-hidden="true" className="tapSparks">{palette.map((c,i)=><i key={i} style={{backgroundColor:c,'--angle':i*45+'deg'} as CSSProperties}/>)}</span>
 }
-export function TapPad({g,self,now,send,ended,won,tied,online}:{g:Game,self:Player,now:()=>number,send:(total:number,chain:number)=>Promise<unknown>,ended:boolean,won:boolean,tied:boolean,online:boolean}){
+export function TapPad({tug,g,self,now,send,ended,won,tied,online}:{tug:boolean,g:Game,self:Player,now:()=>number,send:(total:number,chain:number)=>Promise<unknown>,ended:boolean,won:boolean,tied:boolean,online:boolean}){
  const s=g.session!,p=s.party!,mine=p.runs!.find(r=>r.id===self.id)!
  const total=useRef(mine.n),last=useRef(-500),chain=useRef(mine.chain),sending=useRef(false)
  const taps=useRef<number[]>([]),[pace,speed]=useState(0)
@@ -54,7 +55,7 @@ export function TapPad({g,self,now,send,ended,won,tied,online}:{g:Game,self:Play
  function tap(){
  if(ended||!online||now()>=s.ends)return
  total.current=Math.max(total.current,mine.n)
- if(total.current>=goal)return
+ if(!tug&&total.current>=goal)return
  const at=performance.now()
  chain.current=at-last.current<475?chain.current+1:1
  last.current=at;taps.current.push(at)
@@ -62,6 +63,7 @@ export function TapPad({g,self,now,send,ended,won,tied,online}:{g:Game,self:Play
  if(total.current===goal||total.current===1)void flush()
  if(total.current%10===0){try{navigator.vibrate?.(22)}catch{}}
  }
+ if(tug)return <ToyPad seconds={Math.max(0,Math.ceil((s.ends-now())/1000))} {...{g,self,n,tap,ended,online}}/>
  const message=!online?'Reconnecting…':ended?won?tied?'Tied!':'You won!':'Race over':n===goal?g.names?.length?'Team racing…':'Finishing…':badge(n)
  return <div className="racePad" style={{'--heat':Math.min(1,rate/12)} as CSSProperties}>
  <div className="tapPlayer"><Face n={self.face}/>{self.name}<PlayerButton compact/></div>

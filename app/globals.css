@@ -1074,8 +1074,8 @@ body:has(.dashRemote){overflow:hidden}
 .teamHue1{--toy:#ffad78;--toyDark:#b3275d}
 .toyPad{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;min-height:80dvh;gap:10px;padding:16px;background:radial-gradient(circle,var(--toyDark,#087861),#131336);color:white;text-align:center;border-radius:24px;font:clamp(19px,3.4vh,36px) Fred,sans-serif;user-select:none}
 .toyPad>div{display:flex;align-items:center;gap:8px}
-.toyPad button{position:relative;touch-action:none;width:min(70vw,42dvh);aspect-ratio:1;height:auto;font-size:min(15vw,9vh);background:radial-gradient(circle,#fff,var(--toy));border-radius:50%;border:6px solid white;color:#172341;box-shadow:0 10px var(--toyDark),0 0 50px var(--toy);-webkit-touch-callout:none}
-.toyPad button:active{transform:translateY(6px) scale(.95)}
+.toyPad>button{position:relative;touch-action:none;width:min(70vw,42dvh);aspect-ratio:1;height:auto;font-size:min(15vw,9vh);background:radial-gradient(circle,#fff,var(--toy));border-radius:50%;border:6px solid white;color:#172341;box-shadow:0 10px var(--toyDark),0 0 50px var(--toy);-webkit-touch-callout:none}
+.toyPad>button:active{transform:translateY(6px) scale(.95)}
 .toyPad i{position:absolute;top:0;right:5%;font-size:52px;color:#ffdb48;text-shadow:0 3px #261257;animation:starRise .5s both;pointer-events:none}
 @keyframes starRise{to{opacity:0;transform:translateY(-50px) rotate(20deg)}}
 .tugMatch{width:100%;container-type:inline-size;color:white;text-align:center;font:clamp(16px,2.7vh,34px) Fred,sans-serif}
@@ -2540,26 +2540,17 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .studio.bash{background:radial-gradient(ellipse at 50% 65%,#165e87,#111b4b)}
 .studio.hand{font-size:clamp(16px,4.7vw,22px);padding:14px 10px;gap:2vh;min-height:60svh}
 .tv.showtime .board>.studio{border-radius:0;min-height:100dvh;padding-top:10vh}
-.studioHead,.studioTeams,.studioStats,.studioWinner,.studioButtons,.shopLocked{display:flex;align-items:center;justify-content:center;gap:.55em;flex-wrap:wrap}
+.studioHead,.studioTeams,.studioWinner,.studioButtons,.shopLocked{display:flex;align-items:center;justify-content:center;gap:.55em;flex-wrap:wrap}
 .studioHead{justify-content:space-between;background:#0d123697;border-radius:16px;padding:.42em .64em}
 .studioHead b:first-child{color:var(--gold);font-size:1.25em}
 .studioHead span,.studioTeams span{overflow-wrap:anywhere}
 .studioHead button.playerAccess{font:inherit;height:auto;color:white}
 .studio.hand .studioHead{font-size:.82em}
 .studioWinner,.shopPrompt{font-size:1.55em;color:var(--gold);overflow-wrap:anywhere;animation:studioPop .36s backwards}
-.studioButtons button,.studioButtons input,.studioPad button{height:auto;font:inherit;color:var(--navy);border:2px solid #100e35;border-radius:16px;background:white;padding:.6em .9em;box-shadow:0 .22em #0b0d31;touch-action:manipulation}
+.studioButtons button,.studioButtons input{height:auto;font:inherit;color:var(--navy);border:2px solid #100e35;border-radius:16px;background:white;padding:.6em .9em;box-shadow:0 .22em #0b0d31;touch-action:manipulation}
 .studioButtons button:first-of-type{background:var(--gold)}
-.studioButtons button:active,.studioPad button:active{transform:translateY(4px);box-shadow:none}
+.studioButtons button:active{transform:translateY(4px);box-shadow:none}
 .studioTeams span{border-radius:30px;padding:.3em .75em;background:#090c2e99;color:#fff}
-.studioPad{width:min(100%,460px);margin:auto;display:grid;gap:2.5vh;justify-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.studioStats{width:100%;justify-content:space-evenly;font-size:1.15em}
-.studioStats b:last-child{color:var(--gold);animation:studioPop .24s both}
-.pullBeat{position:relative;background:#42163e;border:3px solid white;border-radius:24px;width:96%;height:48px;box-shadow:inset 0 4px 6px #0005}
-.pullBeat i,.pullBeat b{position:absolute;top:0;transform:translateX(-50%);height:100%;background:#1db98a;border-radius:16px;width:42%}
-.pullBeat i:before{content:"";display:block;background:var(--gold);width:40.48%;height:100%;margin:auto;box-shadow:0 0 16px #ffd542}
-.pullBeat b{top:-10%;height:120%;width:9px;background:#fff;box-shadow:0 0 0 3px #181642}
-.studioPad .pullKey{border-radius:50%;width:min(56vw,27svh);height:min(56vw,27svh);font-size:1.85em;color:white;text-shadow:0 3px #0005;padding:0;background:radial-gradient(circle at 44% 25%,#ff9d63,#ee295e 72%);border:7px solid #ffd9ab;box-shadow:0 8px #a71142,0 14px #0b1538;touch-action:none}
-.studioPad .pullKey:disabled{filter:grayscale(.7);transform:translateY(7px)}
 .shopLayout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:1.3em;align-items:center}
 .shop{display:grid;grid-template-columns:minmax(0,1fr);gap:1.7vh;justify-items:center}
 .shopWindow{display:flex;gap:3%;width:100%;justify-content:center}
@@ -2594,11 +2585,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .studio .shopScores:has(>div:nth-child(13))>div>:first-child{width:1.65em;height:1.65em}
 .studio .shopScores span{min-width:0}
 .studio.hand .studioHead button.playerAccess{padding:.35em .6em;height:auto;min-width:max-content;background:#303866}
-@media(max-height:500px) and (orientation:landscape){
- .studio.hand .studioPad{grid-template-columns:1fr 1fr;max-width:100%;width:100%;align-items:center}
- .studio.hand .studioStats,.studio.hand .studioPad small{grid-column:1/-1}
- .studio.hand .pullKey{grid-area:2/2/4/3;width:32svh;height:32svh}
-}
+
 
 .studio .shopItem strong{padding-inline:.32em;font-size:clamp(18px,3.8vh,56px)}
 .studio.hand .shopItem strong{font-size:clamp(16px,5.6vw,28px)}

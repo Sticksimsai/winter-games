@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {studio} from './studio.mjs'
 import {readFileSync} from 'node:fs'
-import {beat} from './app/pulse.js'
+import {pullGoal} from './app/pulse.js'
 
 let now=100000,rev=0,epoch=0
 const game=studio(()=>now)
@@ -19,31 +19,29 @@ function start(kind,teams=[]){
  for(const me of ids)game.observe({rev,g,me},me)
  return g
 }
-const event=(key,seq,symbol,ms=now-game.peek().start)=>game.act({key,epoch,events:[{seq,key:symbol,ms}]})
+assert.equal(pullGoal,75)
+assert(readFileSync('app/arena.ts','utf8').includes('const tugGoal='+pullGoal))
 const teams=[ids.slice(0,5),ids.slice(5)]
 start('bash',teams)
-const base=now
-for(let index=0;index<16;index++){
- const start=index<12?index*1150:13800+(index-12)*850
- now=base+start+Math.round(beat(start).center*(index<12?1150:850))
- for(const key of ids){
- event(key,index,0)
- event(key,index,0)
- event(key,index+1,0)
- }
- assert.equal(game.peek().rank[0].n,(index+1)*5)
- assert.equal(game.peek().rank[1].n,(index+1)*5)
+now+=12000
+for(const key of ids)assert(game.act({key,epoch,total:55}))
+for(const key of ids){
+ assert(game.act({key,epoch,total:110}))
+ assert(!game.act({key,epoch,total:110}))
+ assert(!game.act({key,epoch,total:109}))
 }
-now=base+180001;game.tick()
+assert(game.peek().rank.every(t=>t.n===110))
+for(const key of teams[0])assert(game.act({key,epoch,total:184}))
+assert.equal(game.peek().phase,'play')
+for(const key of teams[0])assert(game.act({key,epoch,total:185}))
 assert.equal(game.peek().phase,'final')
+assert.equal(game.peek().rank[0].n,185)
 start('bash',teams)
-for(let i=0;i<9;i++){
- const elapsed=i*1150+Math.round(beat(i*1150).center*1150)
- now=game.peek().start+elapsed
- for(const key of teams[0])event(key,i,0)
-}
+now+=500
+assert(game.act({key:ids[11],epoch,total:5}))
+now+=180000;game.tick()
 assert.equal(game.peek().phase,'final')
-assert.equal(game.peek().rank[0].n,45)
+assert.equal(game.peek().rank[0].i,1)
 const g=start('race')
 assert(!game.act({key:'screen',epoch,total:1}))
 assert(!game.act({key:ids[0],epoch:epoch-1,total:1}))

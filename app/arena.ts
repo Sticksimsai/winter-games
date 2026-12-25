@@ -14,7 +14,7 @@ export type Arena={
  role?:string,chosen?:string,roles?:Record<string,string>,out?:string,news?:string
 }
 export const goal=100
-export const tugGoal=25
+export const tugGoal=75
 export const strokes=5
 export function battle(teams:string[][],runs:Run[]){
  const totals=teams.map(t=>runs.filter(r=>t.includes(r.id)).reduce((n,r)=>n+r.n,0))

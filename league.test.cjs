@@ -858,8 +858,10 @@ assert.equal((await admin('configure',{names:[]})).mode,2)
  assert.ok(!(await call('tap',a,{epoch,index:2})).error)
  assert.ok((await call('tap',a,{epoch,index:1})).error)
  const now=Date.now,stamp=now()
- Date.now=()=>stamp+4000
- const result=(await call('tap',a,{epoch,index:75})).g
+ Date.now=()=>stamp+12000
+ const needed=75*team.teams.find(t=>t.includes('1')).length
+ assert.ok((await call('tap',a,{epoch,index:needed-1})).g.open)
+ const result=(await call('tap',a,{epoch,index:needed})).g
  Date.now=now
  assert.ok(!result.open)
  assert.deepEqual(result.session.party.champions,team.teams.find(t=>t.includes('1')))

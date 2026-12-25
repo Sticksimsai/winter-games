@@ -75,7 +75,7 @@ for(const n of [3,5,10,12,16,24]){
  f.rank[0].n=100
  assert(studio().includes('sprintLane front'))
  }
- if(kind==='bash')assert(phone.includes('pullBeat')&&tv.includes('tugGround'))
+ if(kind==='bash')assert(phone.includes('Pull rope')&&!phone.includes('pullBeat')&&tv.includes('tugGround')&&tv.includes('75 pulls ahead'))
  f.phase='final'
  assert(studio().includes('Save league result'))
  if(kind==='race')assert(studio().includes('Race time')&&studio().includes('GuestNumber00 wins!'))

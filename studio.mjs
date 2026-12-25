@@ -1,4 +1,4 @@
-import {pull,pullGoal} from './app/pulse.js'
+import {pullGoal} from './app/pulse.js'
 
 // Fictional shelf prices in pence. Photo paths share the Memory Tray build cache.
 const shop=[
@@ -150,7 +150,7 @@ export function studio(clock=Date.now,photos={}){
   if(!['race','bash','price'].includes(kind))return
   if(!s){
    const start=q.ends-q.duration*1000
-   const runs=new Map(q.ids.map(id=>[id,{id,n:0,chain:0,best:0,at:-1000,seq:0,delta:0,beat:-1}]))
+   const runs=new Map(q.ids.map(id=>[id,{id,n:0,chain:0,best:0,at:-1000,delta:0}]))
    s={epoch:g.epoch,kind,start,runs,keys:new Map(),votes:new Map(),phase:'play',round:0,version:0,
     deck:kind==='price'?draw(photos):undefined,until:kind==='price'?start+11000:q.ends,sent:0}
   }
@@ -171,7 +171,7 @@ export function studio(clock=Date.now,photos={}){
   if(s.phase==='final'&&s.dirty)publish()
   if(q.stopped&&s.phase!=='final')finish()
  }
- function act({epoch,key,events,round,vote,total,chain}){
+ function act({epoch,key,round,vote,total,chain}){
   const now=clock()
   if(!s||s.epoch!==epoch||!s.timer||now<s.start||s.phase!=='play'||now>=s.until)return false
   const r=s.runs.get(s.keys.get(key))
@@ -183,24 +183,14 @@ export function studio(clock=Date.now,photos={}){
    if(s.votes.size===s.runs.size)s.until=Math.min(s.until,now+550)
    return true
   }
-  if(s.kind==='race'){
-   // Cumulative counts tolerate lost, repeated and out-of-order packets.
-   if(!Number.isInteger(total)||total<=r.n||total>100||total>Math.ceil((now-s.start)*.024)+3)return false
-   r.n=total;r.at=now-s.start
-   r.chain=Number.isInteger(chain)?Math.max(0,Math.min(total,chain)):0
-   r.best=Math.max(r.best,r.chain)
-   s.dirty=true
-   if(rank()[0].n>=100)finish()
-   return true
-  }
-  if(!Array.isArray(events)||events.length>24)return false
-  for(const e of events){
-   if(!e||e.seq!==r.seq||!Number.isInteger(e.key)||e.key<0||e.key>3||!Number.isFinite(e.ms)||e.ms<0||e.ms<r.at+65||e.ms>now-s.start+250||e.ms<now-s.start-2000)continue
-   pull(r,e)
-   s.dirty=true
-   const sides=rank()
-   if(sides.length===2&&sides[0].n-sides[1].n>=pullGoal){finish();break}
-  }
+  // Running totals tolerate lost, repeated and out-of-order packets.
+  if(!Number.isInteger(total)||total<=r.n||(s.kind==='race'&&total>100)||total>Math.ceil((now-s.start)*.024)+3)return false
+  r.n=total;r.at=now-s.start
+  r.chain=Number.isInteger(chain)?Math.max(0,Math.min(total,chain)):0
+  r.best=Math.max(r.best,r.chain)
+  s.dirty=true
+  const sides=rank()
+  if(s.kind==='race'?sides[0].n>=100:sides.length===2&&sides[0].n-sides[1].n>=pullGoal)finish()
   return true
  }
  function stream(req,res){
