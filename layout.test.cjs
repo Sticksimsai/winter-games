@@ -21,7 +21,7 @@ for(let i=0;i<8;i++){
  assert.equal((garage.match(/<img /g)||[]).length,6)
  assert(garage.split('aria-pressed="true"')[1].split('</button>')[0].includes(kartCards[paintSlot(i)]))
 }
-for(const n of [3,10,12,16,24]){
+for(const n of [3,5,10,12,16,24]){
  const players=Array.from({length:n},(_,i)=>({...initial.players[0],id:'p'+i,name:'GuestNumber'+String(i).padStart(2,'0'),face:i%6,key:'paired',score:0,form:[]})),ids=players.map(x=>x.id)
  const g={...initial,players,mode:2,open:true,session:{ids,duration:60,ends:Date.now()+60000,submitted:[],answers:{},options:['A','B','C','D']}}
  const draw=(self,host=false)=>render(<Play g={g} self={self} host={host} online offset={0}/>)
@@ -65,10 +65,20 @@ for(const n of [3,10,12,16,24]){
  assert(!phone.includes('GuestNumber01'))
  assert(!phone.includes('Save league result'))
  if(kind==='price')assert(phone.includes('Higher')&&phone.includes('Lower')&&tv.includes('shopScores')&&tv.includes('src="/photos/apple.webp"')&&phone.includes('src="/photos/kiwi.webp"'))
- if(kind==='race')assert(phone.includes('tapTarget')&&(tv.match(/role="progressbar"/g)||[]).length===n)
+ if(kind==='race'){
+ assert(phone.includes('tapTarget')&&!phone.includes('sprintTV'))
+ assert(tv.includes('studio stage sprintTV')&&!tv.includes('studio stage race'))
+ assert.equal((tv.match(/role="progressbar"/g)||[]).length,n)
+ assert.equal((tv.match(/class="sprintName"/g)||[]).length,n)
+ assert(tv.includes('--rows:'+Math.ceil(n/12))&&tv.includes('Time left'))
+ f.runs[0].n=100
+ f.rank[0].n=100
+ assert(studio().includes('sprintLane front'))
+ }
  if(kind==='bash')assert(phone.includes('pullBeat')&&tv.includes('tugGround'))
  f.phase='final'
  assert(studio().includes('Save league result'))
+ if(kind==='race')assert(studio().includes('Race time')&&studio().includes('GuestNumber00 wins!'))
  }
  g.session.question=''
  for(const [kind,party] of Object.entries(games)){
@@ -98,6 +108,6 @@ for(const n of [3,10,12,16,24]){
  }
  if(kind==='snap')assert(!phone.includes('GuestNumber01'))
  }}
-console.log('TV and phone rendering passed for 3, 10, 12, 16 and 24 players')
+console.log('TV and phone rendering passed for 3, 5, 10, 12, 16 and 24 players')
 `
 new Function('require',buildSync({stdin:{contents:src,loader:'tsx',resolveDir:process.cwd()},jsx:'automatic',bundle:true,platform:'node',packages:'external',write:false}).outputFiles[0].text)(require)

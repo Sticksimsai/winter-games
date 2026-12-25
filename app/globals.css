@@ -898,31 +898,12 @@ body:has(.racePad){overflow:hidden;overscroll-behavior:none}
 .showtime:has(.tapArena) main{margin-top:1vh}
 .board:has(.tapArena){background:radial-gradient(ellipse at bottom,#49287e,#151c50 80%);width:100%}
 .play.gaming:has(.tapArena){width:100%;padding:1.2vh 2vw;display:flex;flex-direction:column;align-items:center;gap:1vh}
-.tapArena{width:100%;min-width:0;display:grid;gap:1.6vh;justify-items:center;color:white}
 .raceStrip{width:100%;font:clamp(19px,3.4vh,48px) Fred;gap:.5em}
 .raceStrip strong{animation:tapBounce .32s}
 .raceStrip .raceClock{font-size:.85em;background:#0d133c;padding:.3em .58em;border-radius:.6em;color:#ffe278}
-.tapLanes{display:grid;width:min(100%,calc(var(--cols)*28vh));height:54vh;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:1.2vh .6vw;align-items:stretch}
-.tapLane{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;gap:.8vh;min-width:0;container-type:inline-size}
-.laneTop{color:var(--team);font:clamp(18px,min(30cqw,5vh),75px)/1 Fred;gap:3px}
-.laneTop b{animation:tapThump .18s}
-.laneTop svg{height:.74em;width:.74em;color:#ffd844;animation:tapBounce .4s}
-.tower{position:relative;width:min(68%,15vh);height:100%;border:2px solid #ffffff35;border-radius:min(3vh,10cqw);background:repeating-linear-gradient(to top,#ffffff18 0 2px,transparent 2px 10%),#0a1037;box-shadow:inset 0 4px 14px #05092e;isolation:isolate}
-.columnFill{position:absolute;inset:auto 0 0;background:linear-gradient(105deg,#fff4,transparent 40%,#12045235),var(--team);border-radius:inherit;transition:height .18s linear;box-shadow:0 0 24px color-mix(in srgb,var(--team) 42%,transparent)}
-.columnFill i{position:absolute;top:0;left:10%;width:80%;height:4px;background:white;box-shadow:0 0 12px white;border-radius:100%;animation:tapWake .38s both}
-@keyframes tapWake{to{opacity:0;transform:translateY(-1.4vh) scaleX(1.2)}}
-.ahead .tower{border-color:var(--team)}
-.tower em{position:absolute;top:36%;left:50%;translate:-50%;opacity:0;font:clamp(11px,min(14cqw,2.7vh),34px) Fred;color:#221343;white-space:nowrap;background:#ffdf57;border:2px solid;border-radius:3em;padding:.23em .5em;animation:tapCombo 1.1s both;z-index:2}
 @keyframes tapCombo{0%,100%{opacity:0;transform:translateY(26%) scale(.5)}16%,75%{opacity:1;transform:translateY(-25%) rotate(-7deg)}}
-.laneWho{width:100%;flex-direction:column;gap:.4vh;font:clamp(11px,min(20cqw,3.2vh),46px)/1 Fred;text-align:center;overflow-wrap:anywhere}
-.laneWho b{max-width:100%}
-.laneWho .face{width:min(62cqw,7vh);height:min(62cqw,7vh);border-radius:50%;background:var(--team);border:2px solid var(--team)}
-.tapLane small{font:900 clamp(12px,2.2vh,30px) Nun;color:#ffda8b}
-.tapLane small svg{width:1em;height:1em}
-.tapLanes:has(.tapLane:nth-child(13)) .laneWho{flex-direction:row;font-size:min(16cqw,2.4vh)}
-.tapLanes:has(.tapLane:nth-child(13)) .laneWho .face{width:3vh;height:3vh}
 @media(prefers-reduced-motion:reduce){
- .tapSparks,.tower em{display:none}
+ .tapSparks,.sprintGauge em{display:none}
  .tapArena *,.racePad *{animation:none!important;transition:none!important}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -1437,9 +1418,6 @@ body:has(.rally){overflow:hidden}
  .dashRemote .remoteHelp{display:none}
  .dashRemote .dashStick,.dashRemote .skyButtons{width:min(36vw,60dvh)}
 }
-.tapLane .tower em{max-width:132%;white-space:normal;padding:.15em;overflow-wrap:anywhere}
-.tapLane .laneTop{max-width:100%;font-size:clamp(13px,min(26cqw,4vh),64px)}
-.tapLane .laneWho b{font-size:min(17cqw,2.6vh);overflow-wrap:anywhere}
 .golfOrder span,.golfScores strong,.golfHeading span,.raceStrip strong{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:center}
 .golfTV .golfOrder{width:100%;max-height:22dvh;overflow:auto;flex-shrink:0;align-content:flex-start}
 .golfTV .linksStage{min-height:35vh}
@@ -1991,10 +1969,6 @@ dialog.briefing{background:#0c1440 url(/bg-stage.webp) center/cover}
 .judges .miss{background:linear-gradient(#ff6b81,#d3243f);color:#fff}.judges .hit{background:linear-gradient(#5ff0c0,#1fb37d)}
 .roundPicker button{border:3px solid #fff;box-shadow:0 5px 0 var(--edge)}
 /* tap race */
-.tower{border:3px solid #fff;border-radius:18px;background:#0c1440;overflow:hidden}
-.columnFill{background:linear-gradient(90deg,color-mix(in srgb,var(--team) 65%,#fff),var(--team) 45%,color-mix(in srgb,var(--team) 72%,#000));border-radius:12px 12px 0 0;box-shadow:inset 0 5px 0 #ffffff80}
-.laneWho .face{border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--team),0 0 0 6px var(--deep)}
-.laneTop b{-webkit-text-stroke:.16em var(--deep);paint-order:stroke fill}
 .raceStrip{background:linear-gradient(#ffe27a,#f5b11a);color:var(--deep);border:3px solid #fff;border-radius:18px;box-shadow:0 5px 0 var(--edge);padding:4px 18px}
 .raceStrip svg{stroke:var(--deep)}
 /* boards */
@@ -2577,7 +2551,6 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .studioButtons button:first-of-type{background:var(--gold)}
 .studioButtons button:active,.studioPad button:active{transform:translateY(4px);box-shadow:none}
 .studioTeams span{border-radius:30px;padding:.3em .75em;background:#090c2e99;color:#fff}
-.studio .tapLanes{height:48vh}
 .studioPad{width:min(100%,460px);margin:auto;display:grid;gap:2.5vh;justify-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .studioStats{width:100%;justify-content:space-evenly;font-size:1.15em}
 .studioStats b:last-child{color:var(--gold);animation:studioPop .24s both}
@@ -2612,7 +2585,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .hand .shop button{flex:1;min-width:0;padding:1em .24em;color:#081942;background:#ff91b3}
 .hand .shop button:first-of-type{background:#66f2c3}
 .studioButtons input{width:45%;min-width:0;padding:1em .4em}
-@media(max-width:750px){.shopLayout{grid-template-columns:minmax(0,1fr)}.shopScores{max-height:30vh}.studio .tapLanes{overflow-x:auto;grid-template-columns:repeat(var(--cols),minmax(62px,1fr))}}
+@media(max-width:750px){.shopLayout{grid-template-columns:minmax(0,1fr)}.shopScores{max-height:30vh}}
 @keyframes studioPop{0%{transform:scale(.84);opacity:.3}65%{transform:scale(1.045)}}
 @media(prefers-reduced-motion:reduce){.studio *{animation:none!important}}
 .board:has(>.studio){padding:0;background:transparent;border:0;box-shadow:none}
@@ -2629,3 +2602,51 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 
 .studio .shopItem strong{padding-inline:.32em;font-size:clamp(18px,3.8vh,56px)}
 .studio.hand .shopItem strong{font-size:clamp(16px,5.6vw,28px)}
+
+/* Tap Race broadcast. Keep .race reserved for the post-round standings. */
+.showtime:has(.sprintTV)>main{width:100%;max-width:none;margin:0;padding:0}
+.showtime:has(.sprintTV) .grid{display:block;margin:0}
+.showtime .board:has(>.sprintTV){display:block;width:100%;max-width:none;min-height:0;margin:0;border-radius:0}
+.studio.sprintTV{
+ --nameSize:3.6vh;
+ background:radial-gradient(ellipse at 50% 100%,#412796,transparent 75%),radial-gradient(#ffffff0c 1px,transparent 1.5px) 0 0/17px 17px,linear-gradient(#101839,#18245d);
+ height:calc(100dvh - 88px);min-height:440px;padding:2vh 3vw;border-radius:0;
+ grid-template-rows:auto minmax(0,1fr);align-content:stretch;gap:2vh
+}
+.tv.showtime .board>.studio.sprintTV{height:100dvh;padding-top:7vh}
+.sprintHud{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;gap:1vw;line-height:1;text-align:left;font-size:min(4.8vh,3.6vw)}
+.sprintHud>div{display:flex;gap:.34em;align-items:center;min-width:0}
+.sprintHud>div:last-child{justify-self:end;font-variant-numeric:tabular-nums}
+.sprintHud svg{width:1em;height:1em;flex:none;color:#ffe45b}
+.sprintHud small{display:block;color:#b6caff;font:900 .43em/1.35 Nun;letter-spacing:.09em;text-transform:uppercase}
+.sprintHud .sprintLead{justify-self:center;max-width:100%;color:#ffdf51;background:#070d30a6;border:2px solid #ffffff24;border-radius:.5em;padding:.22em .75em}
+.sprintLead>div{min-width:0}
+.sprintLead span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:studioPop .32s}
+.sprintUrgent,.sprintUrgent svg{color:#ff7186}
+.sprintTV .tapArena{display:grid;width:min(100%,calc(var(--cols)*38vh));justify-self:center;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:1vh .5vw}
+.sprintLane{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;align-items:center;container-type:inline-size;gap:1vh;min-height:0;line-height:1}
+.sprintCount{color:var(--paint);font-size:min(7vh,37cqw);text-shadow:0 .065em #090d29}
+.sprintGauge{position:relative;width:min(73%,18vh);height:100%;background:#090f32;border:.35vh solid #ffffff38;border-radius:2vh;overflow:hidden;box-shadow:inset 0 0 1.4vh #0007}
+.sprintGauge>div{position:absolute;inset:0;transform-origin:bottom;transition:transform .11s linear;background:linear-gradient(90deg,#fff4,transparent 36%,#23034730),var(--paint);box-shadow:inset 0 .8vh #ffffffa8}
+.sprintGauge:before,.sprintGauge:after{content:'';position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(to top,transparent 0 calc(10% - 2px),#ffffff38 calc(10% - 2px) 10%)}
+.sprintGauge:after{height:min(8%,2.4vh);background:conic-gradient(#fff 25%,#101532 0 50%,#fff 0 75%,#101532 0) 50% 0/min(2.4vh,5vw) 100%;opacity:.85}
+.sprintGauge em{display:flex;justify-content:center;align-items:center;position:absolute;top:35%;width:100%;z-index:2;font: min(4vh,21cqw) Fred;background:#ffe45b;color:#171939;animation:tapCombo 1s both}
+.sprintGauge em svg{width:1em;height:1em;color:#e34e24}
+.sprintBadge{position:relative;width:min(62cqw,9vh);aspect-ratio:1;background:var(--paint);border-radius:50%;border:.36vh solid var(--paint);margin-top:.55vh}
+.sprintBadge .face{display:block;width:100%;height:100%;border-radius:50%}
+.sprintBadge>svg:last-child:not(.face){position:absolute;width:55%;height:55%;right:-16%;top:-24%;rotate:24deg;color:#9b5015;animation:studioPop .3s}
+.front .sprintGauge{border-color:#ffea77;box-shadow:0 0 2.5vh #ffd84270}
+.front .sprintName{color:#ffe45b}
+.sprintName{max-width:100%;overflow-wrap:anywhere;text-shadow:0 .08em #0a103a}
+.sprintPacked{--nameSize:2.55vh}
+.sprintPacked .sprintLane{gap:.45vh}
+.sprintPacked .sprintBadge{width:4.5vh}
+.sprintPacked .sprintCount{font-size:min(4.4vh,30cqw)}
+.sprintTV .studioButtons{font-size:min(2.35vh,2vw)}
+.sprintTV .studioTeams{font-size:min(2.5vh,2vw)}
+@media(max-width:760px) and (orientation:portrait){
+ .studio.sprintTV{height:auto;min-height:85svh}
+ .sprintTV .tapArena{grid-template-columns:repeat(auto-fit,minmax(65px,1fr));grid-template-rows:none;grid-auto-rows:32vh}
+ .sprintHud{font-size:4vw}
+ .sprintTV .studioButtons,.sprintTV .studioTeams{font-size:14px}
+}

@@ -143,7 +143,10 @@ export function StudioBoard({g,self,host,go,tone,online,f,busy,lock,now,receive}
  lock(true)
  try{await go('record',{round:g.round,results:Object.fromEntries(f.runs.map(r=>[r.id,top.includes(r.id)?leaders.length===1?'W':'D':'L']))})}finally{lock(false)}
  }
- return <section className={'studio '+(self?'hand':'stage')+' '+f.kind}>
+ return <section className={'studio '+(self?'hand':'stage')+' '+(f.kind==='race'?'sprintTV':f.kind)}>
+ {f.kind==='race'?<Lanes g={copy} ended={ended} seconds={seconds}
+   leader={!f.rank[0]?.n?'Ready?':leaders.length>1?leaders.length+' tied':name(leaders[0])||''}
+   winning={top} />:<>
  <div className="studioHead"><b>{titles[f.kind]}</b>{!price&&g.session?.rounds!>1&&<span>Round {g.session!.leg} / {g.session!.rounds}</span>}{self&&<span>{self.name}</span>}{price&&<span>{f.round+1} / 9</span>}<b>{ended?'Final':seconds+'s'}</b>{self&&<PlayerButton compact/>}</div>
  {ended&&<div className="studioWinner"><Crown/>{result}{!!f.rank[0]?.n&&(!self||top.includes(self.id))&&<Confetti/>}</div>}
  {price?<div className="shopLayout">
@@ -151,8 +154,9 @@ export function StudioBoard({g,self,host,go,tone,online,f,busy,lock,now,receive}
  {!self&&<div className="shopScores">{f.runs.slice().sort((a,b)=>b.n-a.n).map(r=><div key={r.id} className={f.phase==='play'?r.locked?'voted':'':r.delta?'scored':''}><Face n={person(r.id)?.face||0}/><span>{person(r.id)?.name}</span>
  <b>{f.phase==='play'?r.locked?<Check/>:'…':r.vote===undefined?'–':f.round===8?money(r.vote):r.vote?'↑':'↓'}</b><strong>{r.n} ★</strong></div>)}</div>}
  </div>:self&&me?!ended&&<Pad f={f} me={me} now={now} tone={tone} sendEvents={async events=>{const next=await send(g.epoch,{events});receive(next);return next}}/>:
- f.kind==='bash'?<ToyTV g={copy} ended={ended} tone={tone}/>:<Lanes g={copy} ended={ended}/>}
+ <ToyTV g={copy} ended={ended} tone={tone}/>}
  {self&&me&&(price||ended)&&<strong>Your score · {me.n}{price?' ★':' · Best streak '+me.best}</strong>}
+ </>}
  {!!g.names?.length&&<div className="studioTeams">{f.rank.map(side=><span key={side.i}>{name(side)} · {Number(side.n.toFixed(2))} avg</span>)}</div>}
  {host&&<div className="studioButtons">{ended?<><button disabled={busy||!f.rank[0]?.n} onClick={record}>Save league result</button><button onClick={()=>go('replay')}>Play again</button><button onClick={()=>go('skip')}>Skip scoring</button></>:!price&&<button onClick={()=>go('stop')}>End round</button>}{exit}</div>}
  </section>

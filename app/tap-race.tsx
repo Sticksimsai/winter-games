@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {PlayerButton} from './player-menu'
 import {Confetti} from './festive'
 import type {Player} from './game'
-import {Crown,Flame} from 'lucide-react'
+import {Crown,Flame,Timer,Flag} from 'lucide-react'
 import {Face} from './art'
 import {goal} from './arena'
 import type {Game} from './game'
@@ -83,27 +83,40 @@ export function TapPad({g,self,now,send,ended,won,tied,online}:{g:Game,self:Play
  {won&&<Confetti/>}
  </div>
 }
-export function Lanes({g,ended}:{g:Game,ended:boolean}){
- const runs=g.session!.party!.runs!
- const max=Math.max(...runs.map(r=>r.n))
-
- const player=(id:string)=>g.players.find(x=>x.id===id)!
- const count=runs.length,rows=Math.ceil(count/12),columns=Math.ceil(count/rows)
- return <div className="tapArena">
- <div className="tapLanes" style={{'--cols':columns,'--rows':rows} as CSSProperties}>
- {runs.map((r,i)=>{
- const who=player(r.id),milestone=Math.floor(r.best/5),first=r.n===max&&max>0
- return <div key={r.id} className={'tapLane'+(first?' ahead':'')} style={{'--team':palette[i%palette.length]} as CSSProperties}>
- <div className="laneTop">{first&&<Crown fill="#ffd844"/>}<b key={r.n}>{r.n}</b></div>
- <div className="tower" role="progressbar" aria-label={who.name} aria-valuenow={r.n} aria-valuemax={goal} aria-valuemin={0}>
- <div className="columnFill" style={{height:r.n/goal*100+'%'}}>{r.n>0&&<i key={r.n}/>}</div>
- {milestone>0&&!ended&&<em key={milestone}>{milestone*5} streak!</em>}
+export function Lanes({g,ended,seconds,leader,winning}:{g:Game,ended:boolean,seconds:number,leader:string,winning:string[]}){
+ const session=g.session!,party=session.party!,runs=party.runs!
+ const count=runs.length,rows=Math.max(1,Math.ceil(count/12)),columns=Math.ceil(count/rows)
+ const teams=!!g.names?.length
+ const best=Math.max(0,...runs.map(r=>r.n))
+ const elapsed=Math.max(0,party.finishAt!-session.ends+session.duration*1000)
+ const title=ended?party.summary!.startsWith('Draw')?leader:party.summary:leader
+ return <>
+ <div className="sprintHud">
+  <div><Flag fill="currentColor"/><div>Tap Race<small>First to {goal}{session.rounds&&session.rounds>1?' · '+session.leg+'/'+session.rounds:''}</small></div></div>
+  <div className="sprintLead" aria-live="polite"><Crown fill="currentColor"/><div>
+   <small>{ended?'Final result':best?teams?'Team leader':'In front':'Get tapping'}</small>
+   <span key={title}>{title}</span>
+  </div></div>
+  <div className={!ended&&seconds<=10?'sprintUrgent':''}><Timer/><div><small>{ended?'Race time':'Time left'}</small>
+   {ended?(elapsed/1000).toFixed(2)+'s':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
+  </div></div>
  </div>
- <div className="laneWho"><Face n={who.face}/><b>{who.name}</b></div>
- <small><Flame fill="#ff894a"/>{r.best}</small>
+ <div className={'tapArena'+(rows>1?' sprintPacked':'')} style={{'--cols':columns,'--rows':rows} as CSSProperties}>
+ {runs.map((r,i)=>{
+ const who=g.players.find(x=>x.id===r.id)!,team=g.teams?.findIndex(t=>t.includes(r.id))??-1
+ const first=best>0&&winning.includes(r.id),milestone=Math.floor(r.best/10)
+ const color=palette[(teams&&team>=0?team:i)%palette.length]
+ return <div key={r.id} className={'sprintLane'+(first?' front':'')} style={{'--paint':color} as CSSProperties}>
+  <div className="sprintCount"><b>{r.n}</b></div>
+  <div className="sprintGauge" role="progressbar" aria-label={who.name} aria-valuenow={r.n} aria-valuemax={goal} aria-valuemin={0}>
+   <div style={{transform:'scaleY('+r.n/goal+')'}}/>
+   {milestone>0&&!ended&&<em key={milestone}><Flame fill="currentColor"/>{milestone*10}</em>}
+  </div>
+  <div className="sprintBadge"><Face n={who.face}/>{first&&<Crown fill="#ffdb49"/>}</div>
+  <b className="sprintName" style={{fontSize:'min('+Math.min(20,147/who.name.length)+'cqw,var(--nameSize))'}}>{who.name}</b>
  </div>
  })}
  </div>
-
- </div>
+ {ended&&best>0&&<Confetti/>}
+ </>
 }
