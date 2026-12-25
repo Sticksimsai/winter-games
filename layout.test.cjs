@@ -59,13 +59,13 @@ for(const n of [3,10,12,16,24]){
  for(const html of [draw(undefined,true),draw(players[0])])assert(html.includes('Bank or No Bank')&&html.includes('class="bk '))
  for(const kind of ['price','race','bash']){
  const playersInGame=ids.map(id=>({id,n:1,seq:0,beat:-1,at:-500,best:1,chain:1}))
- const f={kind,start:0,until:15000,phase:'play',round:0,runs:playersInGame,items:[{img:'a21',name:'Teddy',price:23},{img:'d12',name:'Bike'}],rank:ids.map((id,i)=>({ids:[id],i,n:1}))}
+ const f={kind,start:0,until:15000,phase:'play',round:0,runs:playersInGame,items:[{img:'/photos/apple.webp',name:'Apple',price:.55},{img:'/photos/kiwi.webp',name:'Kiwi'}],rank:ids.map((id,i)=>({ids:[id],i,n:1}))}
  const studio=self=>render(<StudioBoard f={f} g={{...g,names:kind==='bash'?['Blue','Gold']:[],teams}} self={self} host={!self} now={()=>500}/>)
  const phone=studio(players[0]),tv=studio()
  assert(!phone.includes('GuestNumber01'))
  assert(!phone.includes('Save league result'))
- if(kind==='price')assert(phone.includes('Higher')&&phone.includes('Lower')&&tv.includes('shopScores'))
- if(kind==='race')assert(phone.includes('shapeKeys')&&(tv.match(/role="progressbar"/g)||[]).length===n)
+ if(kind==='price')assert(phone.includes('Higher')&&phone.includes('Lower')&&tv.includes('shopScores')&&tv.includes('src="/photos/apple.webp"')&&phone.includes('src="/photos/kiwi.webp"'))
+ if(kind==='race')assert(phone.includes('tapTarget')&&(tv.match(/role="progressbar"/g)||[]).length===n)
  if(kind==='bash')assert(phone.includes('pullBeat')&&tv.includes('tugGround'))
  f.phase='final'
  assert(studio().includes('Save league result'))

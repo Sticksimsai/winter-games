@@ -1,24 +1,22 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUp,ArrowDown,Star,Diamond,Heart,Zap,Lock,Check,Crown} from 'lucide-react'
+import {ArrowUp,ArrowDown,Lock,Check,Crown} from 'lucide-react'
 import {Face} from './art'
-import {Clue} from './clue'
 import {PlayerButton} from './player-menu'
 import {Confetti} from './festive'
 import {playerKey,timedRequest} from './connection'
-import {beat,target,move} from './pulse'
+import {beat,pull} from './pulse'
 import {ToyTV} from './block-party'
-import {Lanes} from './tap-race'
+import {Lanes,TapPad} from './tap-race'
 import type {Game,Player} from './game'
 import type {Run} from './arena'
 
 type Runner=Run&{seq:number,beat:number,delta:number,locked:boolean,vote?:number}
 type Event={seq:number,key:number,ms:number}
-type Frame={epoch:number,version:number,now:number,start:number,until:number,kind:'price'|'race'|'bash',phase:'play'|'reveal'|'final',round:number,seed:number,
+type Frame={epoch:number,version:number,now:number,start:number,until:number,kind:'price'|'race'|'bash',phase:'play'|'reveal'|'final',round:number,
  runs:Runner[],rank:{i:number,n:number,ids:string[]}[],items?:{img:string,name:string,price?:number}[]}
 type Props={g:Game,self?:Player,host:boolean,online:boolean,go:(act:string,data?:Record<string,unknown>)=>Promise<void>,tone?:(n:number)=>void}
-const money=(n:number)=>'£'+n.toLocaleString('en-GB')
-const shapes=[Star,Heart,Diamond,Zap],names=['Star','Heart','Diamond','Bolt']
-const titles={race:'Shape Rush',bash:'Tug of War',price:'Price Panic'}
+const money=(n:number)=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:Number.isInteger(n)?0:2})
+const titles={race:'Tap Race',bash:'Tug of War',price:'Price Panic'}
 const send=(epoch:number,data:object)=>timedRequest('/studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:playerKey(),epoch,...data})},2600,async r=>await r.json() as Frame|null)
 
 function Pad({f,me,now,sendEvents,tone}:{f:Frame,me:Runner,now:()=>number,sendEvents:(events:Event[])=>Promise<Frame|null>,tone:Props['tone']}){
@@ -27,7 +25,7 @@ function Pad({f,me,now,sendEvents,tone}:{f:Frame,me:Runner,now:()=>number,sendEv
  if(me.seq>=latest.current.seq)latest.current=me
  function preview(){
  const r={...latest.current}
- for(const e of queue.current)if(e.seq===r.seq)move(f.kind,f.seed,r,e)
+ for(const e of queue.current)if(e.seq===r.seq)pull(r,e)
  return r
  }
  async function flush(){
@@ -47,32 +45,26 @@ function Pad({f,me,now,sendEvents,tone}:{f:Frame,me:Runner,now:()=>number,sendEv
  const t=setInterval(()=>{void flush()},100)
  return()=>clearInterval(t)
  },[])
- const ms=now()-f.start,r=preview(),b=beat(ms),p=target(f.seed,r.seq)
- const tug=f.kind==='bash',spent=r.beat===b.index
+ const ms=now()-f.start,r=preview(),b=beat(ms)
+ const spent=r.beat===b.index
  const feedback=r.delta>0?'+'+r.delta:r.delta===0?'Miss!':'−3'
  function hit(key:number){
  const a=preview(),time=now()-f.start
- if(time<0||time-a.at<70||now()>=f.until||queue.current.length>=20||(!tug&&a.n>=100)||tug&&a.beat===beat(time).index)return
+ if(time<0||time-a.at<70||now()>=f.until||queue.current.length>=20||a.beat===beat(time).index)return
  const input={seq:a.seq,key,ms:time}
- move(f.kind,f.seed,a,input)
+ pull(a,input)
  queue.current.push(input)
  draw(i=>i+1)
  tone?.(a.delta<=0?130:a.delta===5?990:530)
  try{navigator.vibrate?.(a.delta>0?12:45)}catch{}
  void flush()
  }
- const Icon=shapes[p.slot]
  return <div className="studioPad">
- <div className="studioStats"><b>{r.n}{tug?' power':' / 100'}</b><span>{r.chain} streak</span><b key={r.seq}>{r.seq?feedback:'Ready'}</b></div>
- {tug?<><strong>{spent?r.delta===5?'Perfect!':r.delta?'Good pull!':'Off beat!':'Hit the gold zone'}</strong>
+ <div className="studioStats"><b>{r.n} power</b><span>{r.chain} streak</span><b key={r.seq}>{r.seq?feedback:'Ready'}</b></div>
+ <strong>{spent?r.delta===5?'Perfect!':r.delta?'Good pull!':'Off beat!':'Hit the gold zone'}</strong>
  <div className="pullBeat"><i style={{left:b.center*100+'%'}}/><b style={{left:b.position*100+'%'}}/></div>
  <button className="pullKey" disabled={spent} onPointerDown={e=>{e.preventDefault();hit(0)}} onClick={e=>{if(!e.detail)hit(0)}}>{spent?'WAIT':'PULL'}</button>
- <small>One pull per sweep · Green 2 · Gold 5</small></>:<>
- <div className="shapeCall" data-shape={p.slot} key={r.seq}><Icon fill="currentColor"/>{r.n===100?'Finished!':names[p.slot]}</div>
- <div className="shapeKeys">{Array.from({length:p.count},(_,i)=>{
- const slot=(i+p.rotate)%p.count,Symbol=shapes[slot]
- return <button key={i} disabled={r.n===100} data-shape={slot} aria-label={names[slot]} onPointerDown={e=>{e.preventDefault();hit(slot)}} onClick={e=>{if(!e.detail)hit(slot)}}><Symbol fill="currentColor"/></button>
- })}</div><small>{r.seq>=25?'Watch for swaps!':'Match the shape'} · Every fifth hit earns 5</small></>}
+ <small>One pull per sweep · Green 2 · Gold 5</small>
  </div>
 }
 
@@ -85,9 +77,9 @@ function Shop({f,me,submit}:{f:Frame,me?:Runner,submit:(vote:number)=>Promise<bo
  try{if(await submit(n))set(n);else warn(true)}catch{warn(true)}finally{lock(false)}
  }
  return <div className="shop">
- <div className="shopPrompt">{last?'Closest price wins 4 stars':open?'Is the second price higher or lower?':items[1].price!>items[0].price!?'Higher!':'Lower!'}</div>
+ <div className="shopPrompt">{last?'Closest price wins 4 stars':open?'Is the second price higher or lower?':(items[1].price!>items[0].price!?'Higher by ':'Lower by ')+money(Math.round(Math.abs(items[1].price!-items[0].price!)*100)/100)}</div>
  <div className="shopWindow">{items.map(({img,name,price},i)=><div key={img} className="shopItem">
- <div><Clue src={'/clue-'+img[0]+'.webp#'+img.slice(1)}/></div>
+ <div><img src={img} alt={name}/></div>
  <b>{name}</b><strong className={i===0&&!last?'known':''} key={String(price)}>{price===undefined?'£ ?':money(price)}</strong></div>)}</div>
  {me&&open&&(locked?<div className="shopLocked"><Lock/>Locked in {choice!==undefined?(last?money(choice):choice?'Higher':'Lower'):''}</div>:last?
  <form className="studioButtons" onSubmit={e=>{e.preventDefault();void vote(Number(new FormData(e.currentTarget).get('bid')))}}><input name="bid" type="number" aria-label="Price in pounds" min="0" max="9999" inputMode="numeric" placeholder="£" required/><button disabled={busy}>Lock price</button></form>:
@@ -98,7 +90,7 @@ function Shop({f,me,submit}:{f:Frame,me?:Runner,submit:(vote:number)=>Promise<bo
  </div>
 }
 
-export function Studio({g,self,host,go,tone}:Props){
+export function Studio({g,self,host,go,tone,online}:Props){
  const [f,set]=useState<Frame>(),[busy,lock]=useState(false),[,tick]=useState(0)
  const skew=useRef(0),version=useRef(-1),sound=useRef(tone)
  sound.current=tone
@@ -132,9 +124,9 @@ export function Studio({g,self,host,go,tone}:Props){
  },[f?.phase,f?.round])
  const exit=host&&<button disabled={busy} onClick={()=>go('close')}>Game menu</button>
  if(!f)return <section className="studio">Connecting to the stage…{exit}</section>
- return <StudioBoard {...{g,self,host,go,tone,f,busy,lock,now,receive}}/>
+ return <StudioBoard {...{g,self,host,go,tone,online,f,busy,lock,now,receive}}/>
 }
-export function StudioBoard({g,self,host,go,tone,f,busy,lock,now,receive}:Omit<Props,'online'>&{
+export function StudioBoard({g,self,host,go,tone,online,f,busy,lock,now,receive}:Props&{
  f:Frame,busy:boolean,lock:(v:boolean)=>void,now:()=>number,receive:(value:Frame|null)=>void
 }){
  const exit=host&&<button disabled={busy} onClick={()=>go('close')}>Game menu</button>
@@ -145,7 +137,8 @@ export function StudioBoard({g,self,host,go,tone,f,busy,lock,now,receive}:Omit<P
  const result=!f.rank[0]?.n?'No score':leaders.length===1?name(leaders[0])+' wins!':'Draw · '+leaders.map(name).join(' · ')
  const seconds=Math.max(0,Math.ceil((f.until-now())/1000))
  if(self&&!me||f.runs.some(r=>!person(r.id)))return <section className="studio">Updating players…{exit}</section>
- const copy={...g,session:{...g.session!,party:{...g.session!.party,runs:f.runs,summary:result}}}
+ const copy={...g,session:{...g.session!,party:{...g.session!.party,runs:f.runs,summary:result,finishAt:ended?f.until:undefined,champions:top}}}
+ if(f.kind==='race'&&self&&me)return <TapPad g={copy} self={self} ended={ended} online={online} now={now} tied={leaders.length>1} won={ended&&!!f.rank[0]?.n&&top.includes(self.id)} send={async(total,chain)=>receive(await send(g.epoch,{total,chain}))}/>
  const record=async()=>{
  lock(true)
  try{await go('record',{round:g.round,results:Object.fromEntries(f.runs.map(r=>[r.id,top.includes(r.id)?leaders.length===1?'W':'D':'L']))})}finally{lock(false)}

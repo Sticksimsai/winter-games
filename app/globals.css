@@ -2581,16 +2581,6 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .studioPad{width:min(100%,460px);margin:auto;display:grid;gap:2.5vh;justify-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .studioStats{width:100%;justify-content:space-evenly;font-size:1.15em}
 .studioStats b:last-child{color:var(--gold);animation:studioPop .24s both}
-.studioPad [data-shape="0"]{--tile:#ffda42}
-.studioPad [data-shape="1"]{--tile:#ff7997}
-.studioPad [data-shape="2"]{--tile:#57d6ff}
-.studioPad [data-shape="3"]{--tile:#69f7bc}
-.shapeCall{display:flex;gap:.35em;align-items:center;font-size:1.6em;color:var(--tile)}
-.studio .shapeCall svg{width:2.1em;height:2.1em;animation:studioPop .12s}
-.shapeKeys{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;grid-auto-rows:clamp(84px,15svh,160px)}
-.studioPad .shapeKeys button{width:100%;height:100%;background:linear-gradient(#fff5,transparent),var(--tile);border-radius:26px;border:3px solid #fff6;box-shadow:0 6px #0c0c35,inset 0 -6px #0002;touch-action:none}
-.studioPad .shapeKeys button:nth-child(3):last-child{grid-column:1/-1}
-.studioPad .shapeKeys button svg{width:clamp(44px,8svh,94px);height:clamp(44px,8svh,94px);pointer-events:none}
 .pullBeat{position:relative;background:#42163e;border:3px solid white;border-radius:24px;width:96%;height:48px;box-shadow:inset 0 4px 6px #0005}
 .pullBeat i,.pullBeat b{position:absolute;top:0;transform:translateX(-50%);height:100%;background:#1db98a;border-radius:16px;width:42%}
 .pullBeat i:before{content:"";display:block;background:var(--gold);width:40.48%;height:100%;margin:auto;box-shadow:0 0 16px #ffd542}
@@ -2603,8 +2593,8 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .shopItem{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:space-between;gap:.4em;background:#fff;color:#22174c;padding:.55em .3em .7em;width:48%;max-width:40vh;border-radius:20px;border:4px solid #f6bd49;box-shadow:0 6px #882d6e;animation:studioPop .35s backwards}
 .shopItem:nth-child(2){animation-delay:.12s}
 .shopItem>div{width:min(90%,23vh);aspect-ratio:1}
-.shopItem>div svg{display:block;width:100%;height:100%;overflow:hidden}
-.shopItem strong{display:block;color:white;background:#bb2264;font-size:1.75em;padding:.1em .55em;border-radius:14px;animation:studioPop .4s backwards}
+.shopItem>div img{object-fit:contain;display:block;width:100%;height:100%;overflow:hidden}
+.shopItem strong{display:block;max-width:100%;padding-inline:.35em;color:white;background:#bb2264;font-size:1.75em;padding:.1em .55em;border-radius:14px;animation:studioPop .4s backwards}
 .shopItem strong.known{background:#283289}
 .shopScores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:.3em;max-height:55vh;overflow:auto;font-size:clamp(14px,2.2vh,30px)}
 .shopScores>div{display:grid;align-items:center;grid-template-columns:auto 1fr auto auto;gap:.4em;background:#160b41aa;border-radius:14px;padding:.32em .55em;text-align:left}
@@ -2626,7 +2616,6 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 @keyframes studioPop{0%{transform:scale(.84);opacity:.3}65%{transform:scale(1.045)}}
 @media(prefers-reduced-motion:reduce){.studio *{animation:none!important}}
 .board:has(>.studio){padding:0;background:transparent;border:0;box-shadow:none}
-.studio .shapeKeys button:active{transform:scale(.94);box-shadow:none}
 .studio .shopScores:has(>div:nth-child(13)){font-size:clamp(12px,1.9vh,25px);grid-template-columns:repeat(2,minmax(0,1fr))}
 .studio .shopScores:has(>div:nth-child(13))>div{padding:.2em;gap:.18em}
 .studio .shopScores:has(>div:nth-child(13))>div>:first-child{width:1.65em;height:1.65em}
@@ -2636,6 +2625,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
  .studio.hand .studioPad{grid-template-columns:1fr 1fr;max-width:100%;width:100%;align-items:center}
  .studio.hand .studioStats,.studio.hand .studioPad small{grid-column:1/-1}
  .studio.hand .pullKey{grid-area:2/2/4/3;width:32svh;height:32svh}
- .studio.hand .shapeKeys{grid-auto-rows:22svh}
- .studio.hand .shapeKeys button{padding:0}
 }
+
+.studio .shopItem strong{padding-inline:.32em;font-size:clamp(18px,3.8vh,56px)}
+.studio.hand .shopItem strong{font-size:clamp(16px,5.6vw,28px)}

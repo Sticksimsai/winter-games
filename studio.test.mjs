@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {studio} from './studio.mjs'
-import {target,beat} from './app/pulse.js'
+import {readFileSync} from 'node:fs'
+import {beat} from './app/pulse.js'
 
 let now=100000,rev=0,epoch=0
 const game=studio(()=>now)
@@ -44,35 +45,38 @@ for(let i=0;i<9;i++){
 assert.equal(game.peek().phase,'final')
 assert.equal(game.peek().rank[0].n,45)
 const g=start('race')
-const seed=game.peek().seed
-assert(!event('screen',0,0))
-assert(!game.act({key:ids[0],epoch:epoch-1,events:[]}))
-for(let i=0;i<50&&game.peek().phase==='play';i++){
- now+=150
- const k=target(seed,i).slot
- for(const id of ids.slice(1))event(id,i,(k+1)%4)
- event(ids[0],i,k)
- event(ids[0],i,k)
+assert(!game.act({key:'screen',epoch,total:1}))
+assert(!game.act({key:ids[0],epoch:epoch-1,total:1}))
+assert(!game.act({key:ids[0],epoch,total:100}))
+for(let total=1;total<=100;total++){
+ now+=70
+ assert(game.act({key:ids[0],epoch,total,chain:total}))
+ assert(!game.act({key:ids[0],epoch,total}))
 }
 assert.equal(game.peek().rank[0].n,100)
 assert.equal(game.peek().rank[1].n,0)
 assert.equal(game.peek().phase,'final')
 start('race')
 now+=600
-const batch=Array.from({length:5},(_,seq)=>({key:target(game.peek().seed,seq).slot,seq,ms:seq*100}))
-for(const key of ids)for(let j=0;j<2;j++)game.act({epoch,key,events:batch})
-assert(game.peek().runs.every(r=>r.n===13&&r.best===5))
+for(const key of ids){
+ assert(game.act({epoch,key,total:5,chain:5}))
+ assert(!game.act({epoch,key,total:3}))
+ assert(!game.act({epoch,key,total:5}))
+}
+assert(game.peek().runs.every(r=>r.n===5&&r.best===5))
+const catalogue=readFileSync('app/api/game/picture.ts','utf8')
 game.observe({rev:rev-1,g,me:ids[0]},ids[0])
 assert.equal(game.peek().epoch,epoch)
 for(let k=0;k<12;k++){
  start('price',k%2?teams:[])
+ let previous=Infinity
  const used=new Set()
  for(let round=0;round<9;round++){
  const before=game.peek()
  assert.equal(before.phase,'play')
  assert.equal(before.round,round)
  assert.equal(before.items.at(-1).price,undefined)
- for(const item of before.items){assert(!used.has(item.img));used.add(item.img)}
+ for(const item of before.items){assert(catalogue.includes(item.img));assert(!used.has(item.img));used.add(item.img)}
  for(const [i,key] of ids.entries()){
  const vote=round===8?i*25:i%2
  assert(game.act({epoch,key,vote,round}))
@@ -84,7 +88,10 @@ for(let k=0;k<12;k++){
  assert.equal(after.phase,'reveal')
  if(round<8){
  const [a,b]=after.items
- assert.notEqual(a.price,b.price)
+ const gap=Math.max(a.price,b.price)/Math.min(a.price,b.price)-1
+ assert(gap>0&&gap<previous)
+ previous=gap
+ if(round===7)assert(gap<.035)
  assert.equal(after.runs.filter(r=>r.delta).length,6)
  assert.equal(Math.max(...after.runs.map(r=>r.delta)),round<4?1:2)
  }else assert.equal(Math.max(...after.runs.map(r=>r.delta)),4)

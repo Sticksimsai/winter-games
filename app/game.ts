@@ -88,7 +88,7 @@ export function move(s:Session,index:number){
  return true
 }
 
-export const partyNames={kart:'Amin Grand Prix',hunt:'Lantern Watch',snap:'Snapfish',vault:'Bank or No Bank',bash:'Tug of War',circuit:'Skyline Scramble',race:'Shape Rush',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
+export const partyNames={kart:'Amin Grand Prix',hunt:'Lantern Watch',snap:'Snapfish',vault:'Bank or No Bank',bash:'Tug of War',circuit:'Skyline Scramble',race:'Tap Race',golf:'Mini Golf',imposter:'Imposter',mafia:'Mafia',charades:'Charades',draw:'Draw & Guess',hang:'Hangman',cards:'Twenty-One'}
 // "Are You Smarter Than a 12 Year Old?" rides on a Type answer round: the league server holds the round and
 // the teams, the web server runs the show. The question text carries the marker and the number of questions.
 export const smartTag='#smarter',smartName='Are You Smarter Than a 12 Year Old?'

@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises'
 import {relay} from './circuit.mjs'
 import {quizShow} from './quiz.mjs'
 import {bankShow} from './bank.mjs'
-const live=studio(),course=relay(),quiz=quizShow(),bank=bankShow()
+const course=relay(),quiz=quizShow(),bank=bankShow()
 const jobs=new Map()
 async function makeCast(job){
  const headers={Authorization:'Key '+process.env.HF_CREDENTIALS,'Content-Type':'application/json'}
@@ -49,6 +49,7 @@ function castFor(data,payload){
 }
 const api='https://merry-games-club-84.sticksimsai.chatgpt.site/api/game'
 const photos=JSON.parse(await readFile('render-dist/photos.json','utf8').catch(()=>'{}'))
+const live=studio(Date.now,photos)
 const types={webp:'image/webp',jpg:'image/jpeg',html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain',mp3:'audio/mpeg',mp4:'video/mp4',json:'application/json',png:'image/png'}
 const server=createServer(async(req,res)=>{
  try{
